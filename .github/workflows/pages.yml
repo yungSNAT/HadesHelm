@@ -50,6 +50,8 @@ jobs:
         run: |
           mkdir _site
           cp site/index.html site/register.html site/register.js site/style.css .github/assets/banner.svg .github/assets/banner-phone.svg _site/
+      # rustup reads the pinned version from rust-toolchain.toml.
+      - run: rustup toolchain install
       # The day the weekly form check or the monthly evidence check last ran to the end on
       # main, having filed anything it found in its issue. A failed or skipped run leaves
       # the date as it was, so a check that stops running shows its age.
@@ -61,13 +63,7 @@ jobs:
           last='.workflow_runs[0].run_started_at // empty'
           form=$(gh api "$runs/form-check.yml/runs?branch=main&status=success&per_page=1" --jq "$last")
           drift=$(gh api "$runs/evidence-drift.yml/runs?branch=main&status=success&per_page=1" --jq "$last")
-          checked=$(printf '%s\n%s\n' "$form" "$drift" | sort | tail -n 1 | cut -c1-10)
-          if ! printf '%s' "$checked" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
-            echo "::error::No successful register check run was found"
-            exit 1
-          fi
-          echo "Register checked $checked"
-          sed "s/YYYY-MM-DD/$checked/g" site/register-checked.svg.in > _site/register-checked.svg
+          cargo run --locked -p xtask -- register-checked "$form" "$drift" _site/register-checked.svg
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
