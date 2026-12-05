@@ -460,9 +460,9 @@ fn crude_runs_skip_nothing_and_stay_within_twice_the_page() {
     assert_eq!(
         crude_runs("<!-- <input type=file> --><label>Pass<b>port</b></label><OPTION>Id&#32;card"),
         [
-            "<label>pass<b>port</b>",
-            "<input type=file> -->",
-            "<option>id card"
+            "<label>Pass<b>port</b>",
+            "<input type=file>",
+            "<OPTION>Id card"
         ]
     );
     // A start tag ends where HTML's attribute rules end it, not at a quoted `>`.

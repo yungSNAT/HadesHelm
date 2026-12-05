@@ -51,6 +51,12 @@ fn names_identity_documents_by_their_many_words() {
         "ImmiCard number",
         "TFN",
         "Utility bill",
+        "passport_no",
+        "Passport2",
+        "Tax file  number",
+        "Driver's licence",
+        "driversLicence",
+        "IDCard",
     ] {
         let page = read(&format!("<input name=x aria-label=\"{words}\">"));
         assert_eq!(
@@ -174,10 +180,58 @@ fn counts_frames_and_a_srcdoc_frame_is_unclear() {
     let page = read("<IFRAME src=a></iframe><frame/><frameset><iframes><iframe");
     assert_eq!(page.frames, 3);
     assert_eq!(page.account, Answer::Unclear); // the last tag is unterminated
-    let page = read("<iframe src=\"https://forms.example/1\" title=srcdoc></iframe>");
-    assert_eq!((page.frames, page.account), (1, Answer::Unclear));
-    let page = read("<iframe src=\"https://forms.example/1\"></iframe><p>srcdoc</p>");
-    assert_eq!((page.frames, page.account), (1, Answer::NoneFound));
+    for html in [
+        "<iframe SRCDOC=x>",
+        "<iframe/srcdoc>",
+        "<iframe a=\"b\"srcdoc =x>",
+    ] {
+        assert_eq!(read(html).account, Answer::Unclear, "{html}");
+    }
+    for html in [
+        "<iframe src=\"https://forms.example/1\" title=srcdoc></iframe>",
+        "<iframe src=\"/help/srcdoc.html\"></iframe>",
+        "<iframe srcdocs=x data-srcdoc=y></iframe>",
+        "<iframe src=\"https://forms.example/1\"></iframe><p>srcdoc</p>",
+    ] {
+        let page = read(html);
+        assert_eq!(
+            (page.frames, page.account),
+            (1, Answer::NoneFound),
+            "{html}"
+        );
+    }
+}
+
+#[test]
+fn prose_after_a_field_is_not_read_as_its_sign() {
+    let page = read("<td><input name=email>Australian Credit Licence 123456</td>");
+    assert_eq!(page.identity_document, Answer::NoneFound);
+}
+
+#[test]
+fn a_document_name_inside_other_words_is_not_one() {
+    for words in [
+        "Bus pass portal email",
+        "Compass portal",
+        "bypass portal login",
+        "Sidney licensee name",
+        "Licenced venue name",
+        "Homedicare provider",
+        "Deidentification consent",
+        "Kimmi Cardinal",
+        "Proof of agent authority",
+        "Utility billing account",
+    ] {
+        let page = read(&format!("<input name=x aria-label=\"{words}\">"));
+        assert_ne!(
+            page.fields[0].personal,
+            Some(Personal::IdentityDocument),
+            "{words}"
+        );
+        assert_eq!(page.identity_document, Answer::NoneFound, "{words}");
+    }
+    let page = read("<input name=x aria-label=\"Bus pass portal email\">");
+    assert_eq!(page.fields[0].personal, Some(Personal::Email));
 }
 
 #[test]
