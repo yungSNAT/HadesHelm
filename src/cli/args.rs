@@ -449,9 +449,10 @@ pub enum RegistryCommand {
     /// needs an account or an identity document ('yes', 'unclear' or 'none found in the
     /// saved page', never 'no'; a file upload it finds counts). 'None found' means only that
     /// this reader found none: look at the form yourself before you send anything.
-    /// HadesHelm makes no connection, submits nothing and reads no profile. It does not
-    /// read hidden sections, forms a script draws, a form inside a frame, later steps or the
-    /// page's text. Page text is shown with control characters escaped.
+    /// HadesHelm makes no connection, submits nothing and reads no profile. Fields in hidden
+    /// sections are left out of the list, though a sign in one still counts or gives
+    /// 'unclear'; it does not read forms a script draws, a form inside a frame, later steps
+    /// or the page's other text. Page text is shown with control characters escaped.
     CheckForm {
         /// A register entry's ID, or a form's address (http or https only).
         target: String,
