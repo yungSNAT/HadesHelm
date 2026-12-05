@@ -83,6 +83,7 @@ pub fn read(page: &str) -> FormPage {
     let (mut crude_upload, mut crude_password, mut crude_document) = (false, false, false);
     for run in html::crude_runs(page) {
         let squashed: String = run
+            .to_lowercase()
             .chars()
             .filter(|&c| c.is_alphanumeric() || c == '=')
             .collect();
@@ -116,9 +117,16 @@ pub fn read(page: &str) -> FormPage {
     }
 }
 
-/// Words that name an identity document wherever they appear in a field's words, whatever
-/// spaces or punctuation fall between their letters.
-const DOCUMENTS: [&str; 14] = [
+/// Words that name an identity document as whole words, with any spaces or punctuation
+/// between their own words or none ('Tax file  number', `tax_file_number`, 'IDCard'), but
+/// never inside a longer word: 'Bus pass portal' holds no passport, 'paid card' no ID card,
+/// and a 'customer ID' is no identity document.
+const DOCUMENTS: [&str; 19] = [
+    "photo id",
+    "proof of id",
+    "id card",
+    "id document",
+    "tfn",
     "licence",
     "license",
     "passport",
@@ -134,37 +142,46 @@ const DOCUMENTS: [&str; 14] = [
     "utility bill",
     "tax file number",
 ];
-/// Short words that name one only as whole words: 'paid card' holds no 'id card', and a
-/// 'customer ID' is no identity document.
-const DOCUMENT_WORDS: [&str; 5] = ["photo id", "proof of id", "id card", "id document", "tfn"];
 
-/// Whether `text` names an identity document: a phrase in [`DOCUMENTS`] with spaces and
-/// punctuation ignored, or a whole word in [`DOCUMENT_WORDS`].
+/// Whether `text` names an identity document: whether a run of its words spells a name in
+/// [`DOCUMENTS`], or its plural, with the spaces dropped. Words split at anything not a letter or digit,
+/// where a lower-case letter meets a capital and where letters meet digits.
 fn names_document(text: &str) -> bool {
-    let lower = text.to_lowercase();
-    let squashed: String = lower.chars().filter(|c| c.is_alphanumeric()).collect();
-    let whole: String = lower
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .fold(" ".to_owned(), |all, w| all + w + " ");
-    DOCUMENTS
-        .iter()
-        .any(|d| squashed.contains(&d.replace(' ', "")))
-        || DOCUMENT_WORDS
-            .iter()
-            .any(|w| whole.contains(&format!(" {w} ")))
+    let mut words: Vec<String> = Vec::new();
+    let mut last = ' ';
+    for c in text.chars() {
+        let joined = last.is_alphanumeric()
+            && !(last.is_lowercase() && c.is_uppercase())
+            && last.is_numeric() == c.is_numeric();
+        match words.last_mut() {
+            _ if !c.is_alphanumeric() => {}
+            Some(word) if joined => word.extend(c.to_lowercase()),
+            _ => words.push(c.to_lowercase().collect()),
+        }
+        last = c;
+    }
+    DOCUMENTS.iter().any(|name| {
+        let name = name.replace(' ', "");
+        (0..words.len()).any(|i| {
+            let mut spelt = String::new();
+            words[i..].iter().any(|word| {
+                spelt.push_str(word);
+                spelt.len() >= name.len()
+            }) && spelt.strip_suffix('s').unwrap_or(&spelt) == name
+        })
+    })
 }
 
 /// The personal detail `field` asks for, by its type and words. The order matters: an
 /// 'email address' is an email, not an address, and a 'business name' is no one's name.
 fn personal(field: &Field) -> Option<Personal> {
-    let words = format!(
+    let raw = format!(
         "{} {} {} {}",
         field.name, field.id, field.autocomplete, field.label
-    )
-    .to_lowercase();
+    );
+    let words = raw.to_lowercase();
     let has = |list: &[&str]| list.iter().any(|w| words.contains(w));
-    if field.kind == "file" || names_document(&words) {
+    if field.kind == "file" || names_document(&raw) {
         Some(Personal::IdentityDocument)
     } else if field.kind == "password" {
         None

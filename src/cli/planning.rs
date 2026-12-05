@@ -105,9 +105,10 @@ pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Resul
         Some(page) => print_form_page(page),
     }
     println!(
-        "HadesHelm sent nothing and read no profile. It reads the saved page's fields by their \
-         words, not hidden sections, forms a script draws, a form inside a frame, later steps or \
-         the page's text, so check the form itself before you fill it in."
+        "HadesHelm sent nothing and read no profile. It lists the saved page's fields by their \
+         words, leaving out hidden sections (a sign in one still counts or gives 'unclear'), and \
+         does not read forms a script draws, a form inside a frame, later steps or the page's \
+         other text, so check the form itself before you fill it in."
     );
     Ok(())
 }

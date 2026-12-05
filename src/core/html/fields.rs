@@ -62,8 +62,9 @@ pub fn fields(html: &str) -> Vec<Field> {
 /// named or not, in page order, ignoring comments and skipped elements: the fields a page
 /// serves without running a script. Labels are slices of the page, each given to one field,
 /// so memory is linear in the page's size and time near-linear. Also whether the reader met markup it
-/// does not fully handle, where a browser may read the page otherwise: a tag that HTML's
-/// attribute rules end elsewhere, a comment with no `-->` or holding `--!>`, a numeric
+/// does not fully handle, where a browser may read the page otherwise: a tag it visits that
+/// HTML's attribute rules end elsewhere (the end tag of a `script`, `style` or `textarea`,
+/// `<!` markup and tags inside an element it skips are not compared), a comment with no `-->` or holding `--!>`, a numeric
 /// character reference in a field or label that it does not decode, a stray end tag of a
 /// skipped element, `textarea`, `label`, `fieldset`, `select`, `datalist` or `output`, or a
 /// tag, `label`, `fieldset` or element it skips or reads as a value left open at the end of
@@ -324,10 +325,10 @@ fn control(source: &str, element: &str, shown: bool) -> Option<Field> {
 
 /// The start tags of `input`, `select`, `textarea` and `option` elements and the `label`
 /// elements of a page, found by plain text search with nothing skipped as hidden, commented
-/// or raw text, each lowercased with its character references decoded by [`decode_any`]. A
-/// start tag runs to the later of the `>` that HTML's attribute rules end it at
-/// ([`html_tag_end`]) and the next `<`, a label to its `</label`, each no further than the
-/// next of its kind, so the runs together are at most twice the page.
+/// or raw text, each with its character references decoded by [`decode_any`]. A start tag
+/// runs to the `>` that HTML's attribute rules end it at ([`html_tag_end`]), an `option` on
+/// to the next `<` to take its text, a label to its `</label`, each no further than the next
+/// of its kind, so the runs together are at most twice the page.
 pub fn crude_runs(html: &str) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut runs = Vec::new();
@@ -336,10 +337,15 @@ pub fn crude_runs(html: &str) -> Vec<String> {
             let end = if names == ["label"] {
                 run.find("</label").unwrap_or(run.len())
             } else {
+                let tag = html_tag_end(run, 0).unwrap_or(run.len());
                 let text = run[1..].find('<').map_or(run.len(), |k| k + 1);
-                html_tag_end(run, 0).unwrap_or(run.len()).max(text)
+                if run.starts_with("<option") {
+                    tag.max(text)
+                } else {
+                    tag
+                }
             };
-            runs.push(decode_any(&html[j..j + end]).to_lowercase());
+            runs.push(decode_any(&html[j..j + end]));
         }
     }
     runs
@@ -371,16 +377,18 @@ fn tags_named<'a>(
         .collect()
 }
 
-/// How many `iframe` and `frame` start tags the page holds, by plain text search, and
-/// whether one has `srcdoc`, which writes a whole page into the attribute: a form framed in
-/// either is not read.
+/// How many `iframe` and `frame` start tags the page holds, by plain text search (so a
+/// commented-out frame counts), and whether one has a `srcdoc` attribute, which writes a
+/// whole page into its value: a form framed in either is not read.
 pub fn frames(html: &str) -> (usize, bool) {
     let lower = html.to_ascii_lowercase();
     let boundary = |b: Option<u8>| b.is_none_or(|b| b.is_ascii_whitespace() || b"/>".contains(&b));
     let frames = tags_named(&lower, &["iframe", "frame"], boundary);
-    let srcdoc = frames
-        .iter()
-        .any(|(_, run)| run[..html_tag_end(run, 0).unwrap_or(run.len())].contains("srcdoc"));
+    let srcdoc = frames.iter().any(|(_, run)| {
+        let mut srcdoc = false;
+        html_tag(run, 0, |name| srcdoc |= name == "srcdoc");
+        srcdoc
+    });
     (frames.len(), srcdoc)
 }
 
@@ -412,16 +420,28 @@ enum In {
 /// allowed), an unquoted value runs to white space or `>`, and an `=` that starts a name is
 /// part of it. The reader's own tag end instead opens a value at any `=` and quote.
 pub(super) fn html_tag_end(lower: &str, from: usize) -> Option<usize> {
+    html_tag(lower, from, |_| ())
+}
+
+/// [`html_tag_end`], giving `name` each attribute name the tag holds.
+fn html_tag(lower: &str, from: usize, mut name: impl FnMut(&str)) -> Option<usize> {
     let bytes = lower.as_bytes();
     let mut state = In::TagName;
     let mut i = from + 1 + usize::from(bytes.get(from + 1) == Some(&b'/'));
+    let mut start = i;
     while let Some(&b) = bytes.get(i) {
         i += 1;
         let space = b.is_ascii_whitespace();
+        let last = state;
         state = match (state, b) {
             (In::Quoted(quote), _) if b == quote => In::Gap,
             (In::Quoted(_), _) => state,
-            (_, b'>') => return Some(i),
+            (_, b'>') => {
+                if let In::Name = state {
+                    name(&lower[start..i - 1]);
+                }
+                return Some(i);
+            }
             (In::BeforeValue, b'"' | b'\'') => In::Quoted(b),
             (In::TagName | In::Unquoted, _) if space => In::Gap,
             (In::TagName | In::Gap | In::Name | In::AfterName, b'/') => In::Gap,
@@ -433,6 +453,12 @@ pub(super) fn html_tag_end(lower: &str, from: usize) -> Option<usize> {
             (In::BeforeValue, _) => In::Unquoted,
             (In::Gap | In::AfterName, _) => In::Name,
         };
+        match (last, state) {
+            (In::Name, In::Name) => {}
+            (_, In::Name) => start = i - 1,
+            (In::Name, _) => name(&lower[start..i - 1]),
+            _ => {}
+        }
     }
     None
 }

@@ -57,6 +57,8 @@ fn names_identity_documents_by_their_many_words() {
         "Driver's licence",
         "driversLicence",
         "IDCard",
+        "Identity documents",
+        "Upload passports",
     ] {
         let page = read(&format!("<input name=x aria-label=\"{words}\">"));
         assert_eq!(
