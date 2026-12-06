@@ -15,14 +15,14 @@ recheck_months = 12
 [[links]]
 name = "ABR: Request non-disclosure of ABN details"
 url = "https://www.abr.gov.au/business-super-funds-charities/applying-abn/your-business-information-abr/request-non-disclosure-abn-details"
-checked = 2026-11-24
+checked = 2026-12-06
 
 [[links]]
 name = "ABN Lookup"
 url = "https://abr.business.gov.au/"
-checked = 2026-11-24
+checked = 2026-12-06
 
 [[links]]
 name = "ASIC: Hide personal details on the business name register"
-url = "https://asic.gov.au/for-business/updating-your-business-name-details/how-to-update-business-name-details/request-suppression-of-business-name-register-details"
-checked = 2026-11-24
+url = "https://www.asic.gov.au/for-business-and-companies/business-names/register-a-business-name/hide-personal-details-on-the-business-name-register"
+checked = 2026-12-06
