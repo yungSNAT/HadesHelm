@@ -188,6 +188,46 @@ fn an_m2_file_reads_as_format_2_and_the_first_change_replaces_it() {
     assert_eq!(left, [STATE_FILE], "no lock or temporary file is left");
 }
 
+/// A state file written by `hadeshelm init` with age 0.12.1 (main at b32ed55, format 2).
+const AGE_0_12_FILE: &[u8] = include_bytes!("../../../tests/fixtures/state/format-2-age-0.12.age");
+
+#[test]
+fn a_state_saved_with_age_0_12_reads_and_is_saved_the_same_way() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(state_path(dir.path()), AGE_0_12_FILE).unwrap();
+    let state = load(dir.path(), secret("rise and shine, mister")).unwrap();
+    let some = |text: &str| Some(text.to_owned());
+    let expected = Profile {
+        full_name: "Gordon Freeman".to_owned(),
+        alias_names: vec!["Dr Freeman".to_owned()],
+        email: some("gordon@black-mesa.example"),
+        phone: some("0400 000 002"),
+        date_of_birth: some("1970-01-01"),
+        address: some("2 Mesa Road, Example NT 0800"),
+        previous_addresses: vec!["3 Anomalous Way, Example NT 0800".to_owned()],
+        postcode: some("0800"),
+    };
+    assert_eq!((state.format, state.profile), (2, expected));
+    // Same header, recipient type and work factor as the file age 0.12.1 wrote.
+    let header = |bytes: &[u8]| {
+        let text = String::from_utf8_lossy(&bytes[..bytes.len().min(200)]).into_owned();
+        let mut lines = text.lines().map(str::to_owned);
+        let (version, stanza) = (lines.next().unwrap(), lines.next().unwrap());
+        let words: Vec<&str> = stanza.split(' ').collect();
+        (version, words[1].to_owned(), words[3].to_owned())
+    };
+    let saved = encrypt(&State::new(profile()), secret("pass phrase")).unwrap();
+    assert_eq!(header(&saved), header(AGE_0_12_FILE));
+    assert_eq!(
+        header(AGE_0_12_FILE),
+        (
+            "age-encryption.org/v1".to_owned(),
+            "scrypt".to_owned(),
+            WORK_FACTOR.to_string()
+        )
+    );
+}
+
 #[test]
 fn a_draft_is_handed_over_after_save_and_before_the_next_writer() {
     let dir = m2_home();
