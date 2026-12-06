@@ -320,37 +320,62 @@ fn checklist_checked_fails_on_a_link_checked_before_the_release_month() {
 }
 
 #[test]
-fn register_checked_writes_the_badge_or_fails_without_a_run() {
+fn register_checked_dates_each_check_on_its_own_badge() {
     let fixture = Fixture::new("register-checked");
     let out = fixture.run(&[
         "register-checked",
         "2026-11-25T14:43:52Z",
         "2026-12-01T21:11:20Z",
-        "badge.svg",
+        ".",
     ]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
-        "register checked 2026-12-01\n"
+        "forms last checked 2026-11-25\nevidence last checked 2026-12-01\n"
     );
-    let svg = fs::read_to_string(fixture.path.join("badge.svg")).unwrap();
+    let forms = fs::read_to_string(fixture.path.join("forms-checked.svg")).unwrap();
     assert!(
-        svg.contains("<title>register checked: 2026-12-01</title>"),
-        "{svg}"
+        forms.contains("<title>forms last checked: 2026-11-25</title>"),
+        "{forms}"
     );
-    let none = fixture.run(&["register-checked", "", "", "none.svg"]);
-    assert_eq!(none.status.code(), Some(1), "{none:?}");
+    let evidence = fs::read_to_string(fixture.path.join("evidence-checked.svg")).unwrap();
     assert!(
-        String::from_utf8_lossy(&none.stderr)
-            .contains("error: no successful register check run was found")
+        evidence.contains("<title>evidence last checked: 2026-12-01</title>"),
+        "{evidence}"
     );
-    assert!(!fixture.path.join("none.svg").exists());
-    let unwritable = fixture.run(&[
+}
+
+#[test]
+fn register_checked_shows_not_known_for_a_missing_or_unreadable_run_and_succeeds() {
+    let fixture = Fixture::new("register-checked-not-known");
+    let out = fixture.run(&[
         "register-checked",
-        "2026-12-01T21:11:20Z",
         "",
-        "missing/badge.svg",
+        "{\"message\":\"Bad credentials\"}",
+        ".",
     ]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "forms last checked not known\nevidence last checked not known\n"
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("warning: the forms check's last run time \"\" is not a timestamp"),
+        "{stderr}"
+    );
+    let forms = fs::read_to_string(fixture.path.join("forms-checked.svg")).unwrap();
+    assert!(
+        forms.contains("<title>forms last checked: not known</title>"),
+        "{forms}"
+    );
+    let evidence = fs::read_to_string(fixture.path.join("evidence-checked.svg")).unwrap();
+    assert!(
+        evidence.contains("<title>evidence last checked: not known</title>"),
+        "{evidence}"
+    );
+    assert!(!evidence.contains("credentials"), "{evidence}");
+    let unwritable = fixture.run(&["register-checked", "", "", "missing"]);
     assert_eq!(unwritable.status.code(), Some(1), "{unwritable:?}");
     assert!(String::from_utf8_lossy(&unwritable.stderr).contains("error: cannot write missing"));
 }
