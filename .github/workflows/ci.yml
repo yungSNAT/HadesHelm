@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -56,7 +56,7 @@ jobs:
       # reaches the hadeshelm package (see SECURITY.md's threat model).
       - run: cargo run --locked -p xtask -- no-network
       - if: matrix.os != 'ubuntu-latest'
-        run: cargo test --locked --workspace
+        run: cargo test --locked --workspace --no-fail-fast
       # scan --open's Windows opener, run against a page on 127.0.0.1; it opens the browser.
       - if: matrix.os == 'windows-latest'
         run: cargo test --locked --test opener_windows -- --ignored
