@@ -87,7 +87,32 @@ jobs:
           awk -F'[:,]' '/^SF:/ { file = substr($0, 4) }
             /^DA:/ { lines++; if ($3 == 0) { print file ":" $2; missed = 1 } }
             END { exit missed || !lines }' coverage-rust.lcov
-      - run: cargo build --locked --release
+      - if: matrix.os == 'ubuntu-latest'
+        run: cargo build --locked --release
+      # The release builds the Windows executable with the static C runtime and refuses it if
+      # it imports a DLL outside the release policy's Windows system set. Build it the same way
+      # and run the policy's own check, at the commit release.yml pins, so a dependency that
+      # brings in another DLL fails here instead of in the release.
+      - name: Hold the Windows executable's imports to the release policy's system DLLs
+        if: matrix.os == 'windows-latest'
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          set -euo pipefail
+          cargo build --locked --release
+          sha=$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\) .*/\1/p' .github/workflows/release.yml)
+          test -n "$sha"
+          policy="$RUNNER_TEMP/release-policy"
+          git init -q "$policy"
+          git -C "$policy" fetch -q --depth 1 https://github.com/ryanduguid/release-policy.git "$sha"
+          git -C "$policy" checkout -q FETCH_HEAD
+          rustup component add llvm-tools
+          host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
+          readobj="$(rustc --print sysroot | tr -d '\r')/lib/rustlib/$host/bin/llvm-readobj"
+          "$readobj" --file-headers --needed-libs target/release/hadeshelm.exe > "$RUNNER_TEMP/readobj.txt"
+          sed -n '/NeededLibraries \[/,/\]/p' "$RUNNER_TEMP/readobj.txt"
+          python "$policy/scripts/binary_release.py" linkage --target "$host" \
+            --readobj-output "$RUNNER_TEMP/readobj.txt"
 
   # The upload runs apart from the tests so the OIDC token is never available
   # while test code runs.
