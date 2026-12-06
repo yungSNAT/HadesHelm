@@ -20,12 +20,16 @@
 //!                                                     not be checked
 //! cargo run -p xtask -- form-fields <url>...          print the fields each page serves
 //! cargo run -p xtask -- no-network                    fail if hadeshelm could open a connection
+//! cargo run -p xtask -- register-checked <form> <drift> <out>
+//!                                                     write the 'register checked' badge for
+//!                                                     the later of 2 run timestamps
 //! ```
 
 mod channels;
 mod emails;
 mod forms;
 mod no_network;
+mod register_checked;
 #[cfg(test)]
 mod registry_table;
 #[cfg(test)]
@@ -467,6 +471,9 @@ fn main() -> ExitCode {
         }
         Some((command, [])) if command == "no-network" => no_network::run(),
         Some((command, [month])) if command == "checklist-checked" => checklist_checked(month),
+        Some((command, [form, drift, out])) if command == "register-checked" => {
+            register_checked::run(form, drift, Path::new(out))
+        }
         _ => {
             eprintln!(
                 "usage: xtask evidence-hash <url>... \
@@ -475,7 +482,8 @@ fn main() -> ExitCode {
                  | xtask form-check [registry dir [forms file [open issue file]]] \
                  | xtask form-fields <url>... \
                  | xtask no-network \
-                 | xtask checklist-checked <YYYY-MM>\n\n\
+                 | xtask checklist-checked <YYYY-MM> \
+                 | xtask register-checked <form run time> <drift run time> <out file>\n\n\
                  Copyright 2026 Ryan Duguid. No warranty.\n\
                  AGPL-3.0-or-later with additional terms (see NOTICE).\n\
                  Licence: https://github.com/yungSNAT/HadesHelm/blob/main/LICENSE"
