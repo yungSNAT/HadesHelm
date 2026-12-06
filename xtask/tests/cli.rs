@@ -318,3 +318,39 @@ fn checklist_checked_fails_on_a_link_checked_before_the_release_month() {
     assert_eq!(bad.status.code(), Some(1), "{bad:?}");
     assert!(String::from_utf8_lossy(&bad.stderr).contains("error: December is not a month"));
 }
+
+#[test]
+fn register_checked_writes_the_badge_or_fails_without_a_run() {
+    let fixture = Fixture::new("register-checked");
+    let out = fixture.run(&[
+        "register-checked",
+        "2026-11-25T14:43:52Z",
+        "2026-12-01T21:11:20Z",
+        "badge.svg",
+    ]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "register checked 2026-12-01\n"
+    );
+    let svg = fs::read_to_string(fixture.path.join("badge.svg")).unwrap();
+    assert!(
+        svg.contains("<title>register checked: 2026-12-01</title>"),
+        "{svg}"
+    );
+    let none = fixture.run(&["register-checked", "", "", "none.svg"]);
+    assert_eq!(none.status.code(), Some(1), "{none:?}");
+    assert!(
+        String::from_utf8_lossy(&none.stderr)
+            .contains("error: no successful register check run was found")
+    );
+    assert!(!fixture.path.join("none.svg").exists());
+    let unwritable = fixture.run(&[
+        "register-checked",
+        "2026-12-01T21:11:20Z",
+        "",
+        "missing/badge.svg",
+    ]);
+    assert_eq!(unwritable.status.code(), Some(1), "{unwritable:?}");
+    assert!(String::from_utf8_lossy(&unwritable.stderr).contains("error: cannot write missing"));
+}
