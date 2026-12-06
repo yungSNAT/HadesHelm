@@ -273,8 +273,11 @@ fn forget_reports_a_folder_it_cannot_clean_and_deletes_the_rest() {
     fs::set_permissions(&out, fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(forgot.status.code(), Some(1));
     let errors = text(&forgot.stderr);
+    // HadesHelm reports the folder by its canonical path: on macOS the temporary folder
+    // under /var is reached through a link to /private/var.
+    let canonical = out.canonicalize().unwrap();
     assert!(
-        errors.contains(&format!("error: cannot delete {}", out.display())),
+        errors.contains(&format!("error: cannot delete {}", canonical.display())),
         "{errors}"
     );
     assert!(errors.contains("1 could not be deleted"), "{errors}");
