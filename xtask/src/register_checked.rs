@@ -25,7 +25,7 @@ pub fn day(form: &str, drift: &str) -> Result<String, String> {
         later = later.max(Some(time));
     }
     later
-        .map(|t| t.to_zoned(TimeZone::UTC).date().to_string())
+        .map(|t| TimeZone::UTC.to_datetime(t).date().to_string())
         .ok_or_else(|| "no successful register check run was found".to_owned())
 }
 
