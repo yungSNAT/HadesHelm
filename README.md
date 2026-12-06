@@ -30,7 +30,30 @@ If a draft folder contains manifests from both versions, HadesHelm leaves the dr
 
 ## Install
 
-There is no prebuilt download yet, so you need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/). This builds HadesHelm and shows what it would send. It needs none of your details and sends nothing.
+Download the archive for your computer from the [latest release](https://github.com/yungSNAT/HadesHelm/releases/latest):
+
+| Computer | Archive |
+|---|---|
+| Linux, x86_64 | `hadeshelm-0.1.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, arm64 | `hadeshelm-0.1.0-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Intel | `hadeshelm-0.1.0-x86_64-apple-darwin.tar.gz` |
+| macOS, Apple silicon | `hadeshelm-0.1.0-aarch64-apple-darwin.tar.gz` |
+| Windows, x86_64 | `hadeshelm-0.1.0-x86_64-pc-windows-msvc.zip` |
+| Windows, arm64 | `hadeshelm-0.1.0-aarch64-pc-windows-msvc.zip` |
+
+Each archive holds the `hadeshelm` executable (`hadeshelm.exe` on Windows) with its licences. On Linux x86_64, for example, this downloads it, checks it against the release's `SHA256SUMS`, and shows what HadesHelm would send. It needs none of your details and sends nothing.
+
+```bash
+curl -LO https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/hadeshelm-0.1.0-x86_64-unknown-linux-musl.tar.gz
+curl -LO https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+tar -xzf hadeshelm-0.1.0-x86_64-unknown-linux-musl.tar.gz hadeshelm
+./hadeshelm plan --pack start-here
+```
+
+On macOS, check with `grep aarch64-apple-darwin.tar.gz SHA256SUMS | shasum -a 256 -c` (`x86_64-apple-darwin.tar.gz` on Intel). Move `hadeshelm` to a folder on your `PATH` to run it as `hadeshelm`. To check where an archive was built, run `gh attestation verify <archive> --repo yungSNAT/HadesHelm --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml`.
+
+To build it yourself instead, you need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/):
 
 ```bash
 cargo install --git https://github.com/yungSNAT/HadesHelm hadeshelm --locked
