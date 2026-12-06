@@ -6,7 +6,8 @@ ignore = [
     # the i18n-embed-fl and i18n-embed-impl proc-macros <- age 0.13.0. It parses age's own
     # i18n configuration at build time, never HadesHelm's files, and is not compiled into the
     # hadeshelm executable. The executable's recorded dependency list still names it, so the
-    # release audit still reports it. 0.4.8 is the latest release of i18n-config
+    # release audit reports it as a warning; it refuses only vulnerable, unsound or yanked
+    # crates, so this does not block a release. 0.4.8 is the latest release of i18n-config
     # (6 December 2026).
     "RUSTSEC-2026-0374",
 ]

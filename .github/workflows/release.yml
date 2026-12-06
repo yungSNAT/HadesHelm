@@ -8,13 +8,17 @@ name: Release
 # refuses a tag that names another version.
 # Its audit of the built executables has no ignore list and reads each
 # executable's recorded dependency list, which includes build-time
-# dependencies. An advisory that .cargo/audit.toml accepts therefore still
-# blocks a tag: RUSTSEC-2026-0374 does until it leaves that list.
+# dependencies. It refuses a vulnerable, unsound or yanked crate; an
+# unmaintained one, such as RUSTSEC-2026-0374 (accepted in .cargo/audit.toml),
+# is reported, not refused.
+# A manual run is always a dry run: it rehearses the checks, builds, audit and
+# attestations on main's head and publishes nothing.
 
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -45,10 +49,11 @@ jobs:
       attestations: write # Record provenance and SBOM attestations for release assets.
       contents: write # Create the draft release, upload assets and publish it.
       id-token: write # Obtain the OIDC identity required to sign attestations.
-    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@ffbeffd5ff595b9b2fcaa885395ffb21108aaa2b # canaries.json binary family pin
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@3324015f7aecb3ad98923f2369e3e2a435c4438f # v0.9.0
     with:
       artifact-stem: hadeshelm
       binary: hadeshelm
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
       # The executable carries fonts/HadesHelmLetter.ttf, whose SIL OFL 1.1 licence travels with it.
       data-files: |
         LICENSE-DATA
