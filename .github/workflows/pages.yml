@@ -2,7 +2,8 @@ name: Pages
 
 # Builds the site in site/ (its home page and the register page xtask generates) with the README banner and, on main, publishes it to
 # GitHub Pages. Until Pages is enabled with GitHub Actions as its source, the deploy job
-# is skipped with a notice, so main's runs stay green.
+# is skipped with a notice, so main's runs stay green. It also rebuilds after each run of
+# the register checks on main, so the README's 'register checked' badge stays current.
 
 on:
   push:
@@ -19,6 +20,12 @@ on:
       - ".github/assets/banner-phone.svg"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+  # The checks run only on main by schedule or dispatch; this workflow checks out main
+  # and reads nothing from the run that triggered it.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ["Form check", "Evidence drift"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -32,6 +39,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # Read when the register checks last succeeded; nothing else.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,6 +50,20 @@ jobs:
         run: |
           mkdir _site
           cp site/index.html site/register.html site/register.js site/style.css .github/assets/banner.svg .github/assets/banner-phone.svg _site/
+      # rustup reads the pinned version from rust-toolchain.toml.
+      - run: rustup toolchain install
+      # The day the weekly form check or the monthly evidence check last ran to the end on
+      # main, having filed anything it found in its issue. A failed or skipped run leaves
+      # the date as it was, so a check that stops running shows its age.
+      - name: Date the last register check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows"
+          last='.workflow_runs[0].run_started_at // empty'
+          form=$(gh api "$runs/form-check.yml/runs?branch=main&status=success&per_page=1" --jq "$last")
+          drift=$(gh api "$runs/evidence-drift.yml/runs?branch=main&status=success&per_page=1" --jq "$last")
+          cargo run --locked -p xtask -- register-checked "$form" "$drift" _site/register-checked.svg
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
