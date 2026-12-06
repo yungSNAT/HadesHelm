@@ -56,9 +56,10 @@
 
   <section aria-labelledby="start">
     <h2 id="start">Start</h2>
-    <p>There is no prebuilt download yet, so you need <a href="https://git-scm.com/">Git</a> and <a href="https://rustup.rs/">Rust</a>. These commands build HadesHelm and show what it would send. They need none of your details and send nothing.</p>
-    <pre><code>cargo install --git https://github.com/yungSNAT/HadesHelm hadeshelm --locked
-hadeshelm plan --pack start-here</code></pre>
+    <p>Download the archive for your computer (Linux, macOS or Windows, x86_64 or arm64) from the <a href="https://github.com/yungSNAT/HadesHelm/releases/latest">latest release</a>, check it against the release's <code>SHA256SUMS</code> and unpack the <code>hadeshelm</code> executable. The <a href="https://github.com/yungSNAT/HadesHelm#install">README</a> lists each archive and the commands. Then this shows what HadesHelm would send. It needs none of your details and sends nothing.</p>
+    <pre><code>hadeshelm plan --pack start-here</code></pre>
+    <p>To build it yourself instead, you need <a href="https://git-scm.com/">Git</a> and <a href="https://rustup.rs/">Rust</a>:</p>
+    <pre><code>cargo install --git https://github.com/yungSNAT/HadesHelm hadeshelm --locked</code></pre>
     <p>That installs the latest commit on the default branch. To build from a clone instead, run <code>git clone https://github.com/yungSNAT/HadesHelm</code>, then <code>cargo install --locked --path .</code> inside it.</p>
     <p>The <a href="https://github.com/yungSNAT/HadesHelm#use">README</a> shows the next steps: <code>hadeshelm init</code> for your encrypted profile, then <code>hadeshelm draft</code>.</p>
   </section>
