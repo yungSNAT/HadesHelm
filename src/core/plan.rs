@@ -448,52 +448,26 @@ entries = ["pollos-au", "fsociety-au"]
     #[test]
     fn detail_is_required_exactly_when_a_lever_takes_it() {
         let register = register();
-        let err = plan_excluding(
-            &register,
-            &select(&[], &["pollos-au"], &[Lever::App13], None),
-            &[],
-        )
-        .unwrap_err();
+        let run = |levers: &[Lever], detail: Option<&str>| {
+            plan_excluding(&register, &select(&[], &["pollos-au"], levers, detail), &[])
+        };
+        let err = run(&[Lever::App13], None).unwrap_err();
         assert!(err.contains("needs --detail"), "{err}");
-        let err = plan_excluding(&register, &select(&[], &["pollos-au"], &[], Some("x")), &[])
-            .unwrap_err();
+        let err = run(&[], Some("x")).unwrap_err();
         assert!(err.contains("--detail is used only"), "{err}");
-        let two = [Lever::App13, Lever::S20kBan];
-        let err = plan_excluding(
-            &register,
-            &select(&[], &["pollos-au"], &two, Some("x")),
-            &[],
-        )
-        .unwrap_err();
+        let err = run(&[Lever::App13, Lever::S20kBan], Some("x")).unwrap_err();
         assert!(err.contains("each need their own --detail"), "{err}");
-        let twice = [Lever::App13, Lever::App13];
-        assert!(
-            plan_excluding(
-                &register,
-                &select(&[], &["pollos-au"], &twice, Some("x")),
-                &[]
-            )
-            .is_ok()
+        assert!(run(&[Lever::App13, Lever::App13], Some("x")).is_ok());
+        assert_eq!(
+            run(&[Lever::App13], Some("  ")).unwrap_err(),
+            "--detail must not be empty"
         );
-        let err = plan_excluding(
-            &register,
-            &select(&[], &["pollos-au"], &[Lever::App13], Some("  ")),
-            &[],
-        )
-        .unwrap_err();
-        assert_eq!(err, "--detail must not be empty");
-        let err = plan_excluding(
-            &register,
-            &select(&[], &["pollos-au"], &[Lever::S20kBan], None),
-            &[],
-        )
-        .unwrap_err();
+        let err = run(&[Lever::S20kBan], None).unwrap_err();
         assert!(
             err.contains("needs --detail"),
             "a ban states its grounds: {err}"
         );
-        let selection = select(&[], &["pollos-au"], &[Lever::App13], Some("x"));
-        let steps = plan_excluding(&register, &selection, &[]).unwrap();
+        let steps = run(&[Lever::App13], Some("x")).unwrap();
         assert_eq!(
             letters(&steps),
             [("privacy@example.com.au", vec![Lever::App13])]
