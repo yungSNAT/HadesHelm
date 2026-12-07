@@ -11,7 +11,9 @@ use std::io::Write;
 use std::path::Path;
 use std::process::Output;
 
-use common::{PASSPHRASE, emls, hadeshelm, hadeshelm_with, init, init_answers, text};
+use common::{
+    PASSPHRASE, done, emls, hadeshelm, hadeshelm_with, init, init_answers, text, with_passphrase,
+};
 
 // This lives in tests/workflow/: under tests/ itself it would be a test target of its own.
 #[path = "workflow/export_forget.rs"]
@@ -143,18 +145,17 @@ fn copy_prints_instead_of_writing() {
     let home = tmp.path().join("home");
     let drafts = tmp.path().join("drafts");
     init(&home);
-    let args = [
-        "draft",
-        "--entry",
-        "experian-marketing-au",
-        "--copy",
-        "--out",
-        drafts.to_str().unwrap(),
-        "--passphrase-stdin",
-    ];
-    let out = hadeshelm(&home, &args, &format!("{PASSPHRASE}\n"));
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    let stdout = text(&out.stdout);
+    let stdout = done(&with_passphrase(
+        &home,
+        &[
+            "draft",
+            "--entry",
+            "experian-marketing-au",
+            "--copy",
+            "--out",
+            drafts.to_str().unwrap(),
+        ],
+    ));
     assert!(stdout.contains("==== experian-marketing-au (web form)"));
     assert!(stdout.contains("==== experian-marketing-au (post)"));
     assert!(stdout.contains("PO Box 7405, St Kilda Road VIC 3004"));

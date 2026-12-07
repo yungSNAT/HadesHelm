@@ -42,8 +42,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use hadeshelm::core::register::{ChannelKind, Entry, SourceFile};
-use hadeshelm::core::{checklist, embedded};
-use hadeshelm::io::drafts::sha256;
+use hadeshelm::core::{checklist, embedded, sha256};
 
 use channels::*;
 use emails::*;

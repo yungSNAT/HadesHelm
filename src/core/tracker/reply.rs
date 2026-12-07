@@ -211,6 +211,19 @@ pub enum Action {
     Abandoned,
 }
 
+impl Action {
+    /// What `status` and `demo` call each action state.
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Overdue => "overdue",
+            Self::Needed => "action needed",
+            Self::Waiting => "waiting",
+            Self::Done => "done",
+            Self::Abandoned => "abandoned",
+        }
+    }
+}
+
 impl Request {
     /// The request's status: the latest status in effect, else `sent` or `drafted` from
     /// whether its message is recorded as sent.

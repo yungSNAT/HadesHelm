@@ -16,7 +16,9 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use age::secrecy::SecretString;
-use common::{PASSPHRASE, emls, hadeshelm, hadeshelm_with, init, text};
+use common::{
+    PASSPHRASE, done, emls, hadeshelm, hadeshelm_with, init, text, with_passphrase as run,
+};
 use hadeshelm::core::law::Deadline;
 use hadeshelm::core::register::{ChannelKind, Lever};
 use hadeshelm::core::tracker::{Send, SendRecord, State};
@@ -26,18 +28,6 @@ use jiff::civil::Date;
 
 /// A state file written by `hadeshelm init` at M2 (format 1), under `PASSPHRASE`.
 const M2_FILE: &[u8] = include_bytes!("fixtures/state/format-1.age");
-
-/// Run a command that asks for the passphrase.
-fn run(home: &Path, args: &[&str]) -> Output {
-    let args = [args, &["--passphrase-stdin"]].concat();
-    hadeshelm(home, &args, &format!("{PASSPHRASE}\n"))
-}
-
-/// The standard output of a command that succeeded.
-fn done(out: &Output) -> String {
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    text(&out.stdout)
-}
 
 /// The error from a command that refused.
 fn refused(out: &Output) -> String {

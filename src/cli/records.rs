@@ -101,17 +101,6 @@ pub(super) fn recorded(new: bool) -> &'static str {
     if new { "recorded" } else { "already recorded" }
 }
 
-/// What `status` calls each action state.
-pub(super) fn action_name(action: tracker::Action) -> &'static str {
-    match action {
-        tracker::Action::Overdue => "overdue",
-        tracker::Action::Needed => "action needed",
-        tracker::Action::Waiting => "waiting",
-        tracker::Action::Done => "done",
-        tracker::Action::Abandoned => "abandoned",
-    }
-}
-
 pub(super) const ACTIONS: [tracker::Action; 5] = [
     tracker::Action::Overdue,
     tracker::Action::Needed,
@@ -184,7 +173,7 @@ fn print_status(mut rows: Vec<StatusRow<'_>>, due_only: bool, json: bool, has_hi
     let totals = json.then(|| {
         ACTIONS
             .iter()
-            .map(|&a| (action_name(a), count(a)))
+            .map(|&a| (a.label(), count(a)))
             .collect::<std::collections::BTreeMap<_, _>>()
     });
     if !json {
@@ -238,7 +227,7 @@ fn status_row_json((action, due, message, request): StatusRow<'_>) -> Value {
     };
     json!({
         "tag": message.tag, "entry": message.entry, "lever": request.lever.name(),
-        "status": named(request.status(message.sent().is_some())), "action": action_name(action),
+        "status": named(request.status(message.sent().is_some())), "action": action.label(),
         "due_kind": due_kind, "due_date": due_date(due), "unfinished": message.unfinished
     })
 }
@@ -394,7 +383,7 @@ pub(super) fn checklist_item(
 pub(super) fn counts(count: impl Fn(tracker::Action) -> String) -> String {
     let parts: Vec<String> = ACTIONS
         .iter()
-        .map(|&a| format!("{} {}", action_name(a), count(a)))
+        .map(|&a| format!("{} {}", a.label(), count(a)))
         .collect();
     parts.join("  ")
 }
@@ -413,7 +402,7 @@ pub(super) fn status_line(
     };
     format!(
         "{:<15}{}  {}  {}  {}{}{unfinished}",
-        action_name(action),
+        action.label(),
         message.tag,
         message.entry,
         request.lever.name(),
