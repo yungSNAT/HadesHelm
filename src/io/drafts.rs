@@ -19,6 +19,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::core::sha256;
 use crate::io::state::{Lock, create_private_dir};
 
 mod manifest_replace;
@@ -252,11 +253,6 @@ fn sync_dir(dir: &Path) -> io::Result<()> {
     #[cfg(not(unix))]
     let _ = dir;
     Ok(())
-}
-
-/// The SHA-256 of `bytes` in lowercase hex.
-pub fn sha256(bytes: &[u8]) -> String {
-    crate::core::sha256(bytes)
 }
 
 /// Open options for a file only the user can read (mode 600 on Unix).

@@ -20,7 +20,7 @@ _A helm of invisibility for your details._
 
 HadesHelm is a free, local-first tool that helps people in Australia reclaim their privacy. It prepares Privacy Act requests to data brokers, recruiters and other businesses for you to send from your own mailbox, tracks each deadline and reply, guides you through the data hygiene steps email cannot fix, and exports a tamper-evident OAIC escalation bundle when a business does not respond.
 
-**Status: milestones M0 to M2, M3a and M4 complete.** HadesHelm has a sourced [register](registry/README.md) of Australian entities, prepares request letters for you to send yourself, opens people-search pages with `scan`, runs a zero-PII `demo`, records each letter, the day you sent it and each answer, lists what to do next with each request's dates, verifies its hash-chained log with `audit`, exports plaintext backups and OAIC escalation bundles (`export --escalation`), and keeps a checklist of data hygiene steps with your progress. The [plan](docs/plan.md) sets out what comes next.
+**Status: milestones M0 to M2, M3a and M4 complete.** The [plan](docs/plan.md) sets out what comes next.
 
 ## Formerly GhostSoap
 
@@ -161,13 +161,7 @@ The skill is guidance, not a lock. It does not stop an agent that can read your 
 
 ## What leaves your machine
 
-Nothing from HadesHelm itself: it makes no network connections, and you send each letter yourself. CI holds it to that: it fails if a known network crate or socket use reaches HadesHelm, and runs the Linux tests with no network. An AI agent you use is separate: what it reads may reach its provider. [SECURITY.md](SECURITY.md#threat-model) has the threat model.
-
-## What it will do
-
-- Send requests under the Australian Privacy Principles and the credit reporting rules in Part IIIA of the Privacy Act: stop direct marketing, tell me where you got my information, destroy what you no longer need, give me access, correct it.
-- Keep a register of Australian data brokers, recruiters and large consumer businesses, each entry sourced and dated.
-- Track deadlines and replies in an encrypted file on your computer, and export an escalation pack.
+Nothing from HadesHelm itself: it makes no network connections and you send each letter yourself. An AI agent you use is separate: what it reads may reach its provider. [SECURITY.md](SECURITY.md#threat-model) has the threat model.
 
 ## What it will not do
 
@@ -205,11 +199,7 @@ Each claim below has a public record or a command you can run from a clone.
 
 ## Development
 
-HadesHelm is written in Rust; `rust-toolchain.toml` pins the compiler.
-
-```bash
-cargo build --release
-```
+HadesHelm is written in Rust (`rust-toolchain.toml` pins the compiler); see [CONTRIBUTING.md](CONTRIBUTING.md) for the build, check and register rules.
 
 ## Credits
 

@@ -7,6 +7,7 @@
 //! A test fails when the page is out of date; `UPDATE_SITE_REGISTER=1 cargo test -p xtask`
 //! rewrites it.
 
+use hadeshelm::core::html::escape_html;
 use hadeshelm::core::register::{Entry, Register};
 
 /// The serialised name of a register value, such as `people-search` or `medium`.
@@ -15,22 +16,6 @@ fn named(value: serde_json::Result<serde_json::Value>) -> String {
         .ok()
         .and_then(|v| v.as_str().map(str::to_owned))
         .expect("a register value serialises as its name")
-}
-
-/// Text safe inside an element or a double-quoted attribute.
-fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            _ => out.push(c),
-        }
-    }
-    out
 }
 
 /// How a user reaches the entry: the channels its letters can go by, its own form, or why
@@ -63,14 +48,14 @@ fn row(entry: &Entry) -> String {
     // `noreferrer noopener`: the business is not told its visitor came from this register.
     let name = format!(
         "<a href=\"{}\" rel=\"noreferrer noopener\">{}</a>",
-        escape(url),
-        escape(&entry.name)
+        escape_html(url),
+        escape_html(&entry.name)
     );
     format!(
         "      <tr><td>{name}</td><td>{}</td><td>{}</td><td>{}</td><td class=\"date\">{}</td></tr>\n",
-        escape(&kinds.join(", ")),
-        escape(&route(entry)),
-        escape(&format!("{:?}", entry.effort).to_lowercase()),
+        escape_html(&kinds.join(", ")),
+        escape_html(&route(entry)),
+        escape_html(&format!("{:?}", entry.effort).to_lowercase()),
         entry.verified_at
     )
 }

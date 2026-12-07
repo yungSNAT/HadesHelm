@@ -9,7 +9,7 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{PASSPHRASE, emls, hadeshelm, init, text};
+use common::{PASSPHRASE, done, emls, hadeshelm, init, text, with_passphrase};
 
 fn files(dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
@@ -26,7 +26,7 @@ fn a_postal_letter_is_written_as_a_pdf_that_clean_removes() {
     let tmp = tempfile::tempdir().unwrap();
     let (home, drafts) = (tmp.path().join("home"), tmp.path().join("drafts"));
     init(&home);
-    let out = hadeshelm(
+    let out = with_passphrase(
         &home,
         &[
             "draft",
@@ -36,12 +36,9 @@ fn a_postal_letter_is_written_as_a_pdf_that_clean_removes() {
             "pdf",
             "--out",
             drafts.to_str().unwrap(),
-            "--passphrase-stdin",
         ],
-        &format!("{PASSPHRASE}\n"),
     );
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    assert!(text(&out.stdout).contains("print and post to"));
+    assert!(done(&out).contains("print and post to"));
     let written = files(&drafts);
     assert_eq!(written.len(), 1, "{written:?}");
     assert!(emls(&drafts).is_empty());

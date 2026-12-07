@@ -16,6 +16,22 @@ pub use fields::{
 const SKIPPED: [&str; 6] = ["script", "style", "noscript", "template", "svg", "iframe"];
 /// Skipped elements whose content is raw text, which ends at the first matching end tag.
 const RAW_TEXT: [&str; 4] = ["script", "style", "noscript", "iframe"];
+/// Escape text for safe insertion into HTML elements and attributes.
+pub fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 /// Whether a response is HTML: its media type names HTML in any letter case or, with no
 /// `Content-Type`, its body starts like an HTML document.
 pub fn is_html(content_type: Option<&str>, body: &[u8]) -> bool {

@@ -43,6 +43,18 @@ pub fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// Run a command that asks for the passphrase.
+pub fn with_passphrase(home: &Path, args: &[&str]) -> Output {
+    let args = [args, &["--passphrase-stdin"]].concat();
+    hadeshelm(home, &args, &format!("{PASSPHRASE}\n"))
+}
+
+/// The standard output of a command that succeeded.
+pub fn done(out: &Output) -> String {
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    text(&out.stdout)
+}
+
 /// Answers to `init`: name, other names, email, phone, date of birth, address, previous
 /// addresses, postcode, then the passphrase twice.
 pub fn init_answers(passphrase: &str) -> String {
@@ -53,12 +65,11 @@ pub fn init_answers(passphrase: &str) -> String {
 }
 
 pub fn init(home: &Path) {
-    let out = hadeshelm(
+    done(&hadeshelm(
         home,
         &["init", "--passphrase-stdin"],
         &init_answers(PASSPHRASE),
-    );
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    ));
 }
 
 /// The `.eml` drafts in `dir`.

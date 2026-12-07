@@ -43,11 +43,7 @@ pub enum Step<'a> {
     Skip { entry: &'a Entry, reason: String },
 }
 
-/// Turn a selection into steps, in the order the entries were named.
-pub fn plan<'a>(register: &'a Register, selection: &Selection) -> Result<Vec<Step<'a>>, String> {
-    plan_excluding(register, selection, &[])
-}
-
+/// Turn a selection into steps, in the order the entries were named, omitting `exclude`.
 pub(crate) fn plan_excluding<'a>(
     register: &'a Register,
     selection: &Selection,
@@ -340,7 +336,7 @@ entries = ["pollos-au", "fsociety-au"]
             .channels
             .retain(|channel| channel.kind == ChannelKind::Phone);
         entry.channels[0].levers = vec![Lever::App7NoMarketing];
-        let steps = plan(&register, &selection).unwrap();
+        let steps = plan_excluding(&register, &selection, &[]).unwrap();
         assert!(matches!(&steps[..], [Step::Skip { reason, .. }]
             if reason == "no written channel for app7-no-marketing"));
 
@@ -348,7 +344,7 @@ entries = ["pollos-au", "fsociety-au"]
             reason: ObsoleteReason::OutOfScope,
             replaced_by: None,
         });
-        let steps = plan(&register, &selection).unwrap();
+        let steps = plan_excluding(&register, &selection, &[]).unwrap();
         assert!(matches!(&steps[..], [Step::Skip { reason, .. }]
             if reason == "obsolete (out-of-scope)"));
     }
@@ -382,7 +378,8 @@ entries = ["pollos-au", "fsociety-au"]
     #[test]
     fn a_pack_gets_default_levers_by_preferred_channel_and_overseas_steps() {
         let register = register();
-        let steps = plan(&register, &select(&["start-here"], &[], &[], None)).unwrap();
+        let steps =
+            plan_excluding(&register, &select(&["start-here"], &[], &[], None), &[]).unwrap();
         assert_eq!(
             letters(&steps),
             [(
@@ -399,7 +396,7 @@ entries = ["pollos-au", "fsociety-au"]
     fn a_removal_request_goes_only_when_named() {
         let register = register();
         let selection = select(&["start-here"], &[], &[Lever::App11Destroy], None);
-        let steps = plan(&register, &selection).unwrap();
+        let steps = plan_excluding(&register, &selection, &[]).unwrap();
         assert_eq!(
             letters(&steps),
             [("privacy@example.com.au", vec![Lever::App11Destroy])]
@@ -410,31 +407,36 @@ entries = ["pollos-au", "fsociety-au"]
     fn a_lever_named_twice_is_asked_for_once() {
         let register = register();
         let levers = [Lever::App11Destroy, Lever::App11Destroy];
-        let steps = plan(&register, &select(&[], &["pollos-au"], &levers, None)).unwrap();
+        let steps =
+            plan_excluding(&register, &select(&[], &["pollos-au"], &levers, None), &[]).unwrap();
         assert_eq!(
             letters(&steps),
             [("privacy@example.com.au", vec![Lever::App11Destroy])]
         );
         let twice = [Lever::App12, Lever::App12];
-        let err = plan(&register, &select(&["start-here"], &[], &twice, None)).unwrap_err();
+        let err = plan_excluding(&register, &select(&["start-here"], &[], &twice, None), &[])
+            .unwrap_err();
         assert!(err.starts_with("app12 must be chosen"), "{err}");
     }
 
     #[test]
     fn guarded_levers_need_a_single_entry_and_no_pack() {
         let register = register();
-        let err = plan(
+        let err = plan_excluding(
             &register,
             &select(&["start-here"], &[], &[Lever::App12], None),
+            &[],
         )
         .unwrap_err();
         assert!(err.contains("one entity at a time"), "{err}");
         let both = ["pollos-au", "fsociety-au"];
-        let err = plan(&register, &select(&[], &both, &[Lever::App12], None)).unwrap_err();
+        let err =
+            plan_excluding(&register, &select(&[], &both, &[Lever::App12], None), &[]).unwrap_err();
         assert!(err.contains("one entity at a time"), "{err}");
-        let steps = plan(
+        let steps = plan_excluding(
             &register,
             &select(&[], &["pollos-au"], &[Lever::App12], None),
+            &[],
         )
         .unwrap();
         assert_eq!(
@@ -446,28 +448,44 @@ entries = ["pollos-au", "fsociety-au"]
     #[test]
     fn detail_is_required_exactly_when_a_lever_takes_it() {
         let register = register();
-        let err = plan(
+        let err = plan_excluding(
             &register,
             &select(&[], &["pollos-au"], &[Lever::App13], None),
+            &[],
         )
         .unwrap_err();
         assert!(err.contains("needs --detail"), "{err}");
-        let err = plan(&register, &select(&[], &["pollos-au"], &[], Some("x"))).unwrap_err();
+        let err = plan_excluding(&register, &select(&[], &["pollos-au"], &[], Some("x")), &[])
+            .unwrap_err();
         assert!(err.contains("--detail is used only"), "{err}");
         let two = [Lever::App13, Lever::S20kBan];
-        let err = plan(&register, &select(&[], &["pollos-au"], &two, Some("x"))).unwrap_err();
+        let err = plan_excluding(
+            &register,
+            &select(&[], &["pollos-au"], &two, Some("x")),
+            &[],
+        )
+        .unwrap_err();
         assert!(err.contains("each need their own --detail"), "{err}");
         let twice = [Lever::App13, Lever::App13];
-        assert!(plan(&register, &select(&[], &["pollos-au"], &twice, Some("x"))).is_ok());
-        let err = plan(
+        assert!(
+            plan_excluding(
+                &register,
+                &select(&[], &["pollos-au"], &twice, Some("x")),
+                &[]
+            )
+            .is_ok()
+        );
+        let err = plan_excluding(
             &register,
             &select(&[], &["pollos-au"], &[Lever::App13], Some("  ")),
+            &[],
         )
         .unwrap_err();
         assert_eq!(err, "--detail must not be empty");
-        let err = plan(
+        let err = plan_excluding(
             &register,
             &select(&[], &["pollos-au"], &[Lever::S20kBan], None),
+            &[],
         )
         .unwrap_err();
         assert!(
@@ -475,7 +493,7 @@ entries = ["pollos-au", "fsociety-au"]
             "a ban states its grounds: {err}"
         );
         let selection = select(&[], &["pollos-au"], &[Lever::App13], Some("x"));
-        let steps = plan(&register, &selection).unwrap();
+        let steps = plan_excluding(&register, &selection, &[]).unwrap();
         assert_eq!(
             letters(&steps),
             [("privacy@example.com.au", vec![Lever::App13])]
@@ -486,16 +504,16 @@ entries = ["pollos-au", "fsociety-au"]
     fn unknown_names_and_unlisted_levers() {
         let register = register();
         assert_eq!(
-            plan(&register, &select(&["nope"], &[], &[], None)).unwrap_err(),
+            plan_excluding(&register, &select(&["nope"], &[], &[], None), &[]).unwrap_err(),
             "unknown pack `nope`"
         );
         assert_eq!(
-            plan(&register, &select(&[], &["nope-au"], &[], None)).unwrap_err(),
+            plan_excluding(&register, &select(&[], &["nope-au"], &[], None), &[]).unwrap_err(),
             "unknown entry `nope-au`"
         );
-        assert!(plan(&register, &select(&[], &[], &[], None)).is_err());
+        assert!(plan_excluding(&register, &select(&[], &[], &[], None), &[]).is_err());
         let selection = select(&[], &["pollos-au"], &[Lever::App7NoFacilitation], None);
-        let steps = plan(&register, &selection).unwrap();
+        let steps = plan_excluding(&register, &selection, &[]).unwrap();
         assert!(
             matches!(&steps[..], [Step::Skip { reason, .. }] if reason.contains("accepts app7-no-marketing"))
         );
@@ -505,7 +523,12 @@ entries = ["pollos-au", "fsociety-au"]
     fn levers_split_across_channels_become_separate_letters() {
         let register = register();
         let levers = [Lever::App7Source, Lever::App13];
-        let steps = plan(&register, &select(&[], &["pollos-au"], &levers, Some("x"))).unwrap();
+        let steps = plan_excluding(
+            &register,
+            &select(&[], &["pollos-au"], &levers, Some("x")),
+            &[],
+        )
+        .unwrap();
         assert_eq!(
             letters(&steps),
             [

@@ -11,7 +11,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use common::{PASSPHRASE, emls, hadeshelm, init, text};
+use common::{PASSPHRASE, done, emls, hadeshelm, init, text, with_passphrase};
 
 #[path = "workflow_features/audit.rs"]
 mod audit;
@@ -24,13 +24,8 @@ fn extract_tag(stdout: &str) -> String {
 fn setup_escalated_vault(home: &Path) -> (String, String) {
     init(home);
     let pass = format!("{PASSPHRASE}\n");
-    let drafted = hadeshelm(
-        home,
-        &["draft", "--entry", "cotality-au", "--passphrase-stdin"],
-        &pass,
-    );
-    assert_eq!(drafted.status.code(), Some(0), "{}", text(&drafted.stderr));
-    let tag = extract_tag(&text(&drafted.stdout));
+    let drafted = with_passphrase(home, &["draft", "--entry", "cotality-au"]);
+    let tag = extract_tag(&done(&drafted));
     for args in [
         &["sent", tag.as_str(), "--passphrase-stdin"][..],
         &["sent", tag.as_str(), "--passphrase-stdin"][..],

@@ -7,8 +7,8 @@
 use crate::core::checklist::{self, Progress};
 use crate::core::deadline::Due;
 use crate::core::demo::DemoSnapshot;
+use crate::core::html::escape_html;
 use crate::core::named;
-use crate::core::tracker::Action;
 
 const DEMO_CSS: &str = ":root{--black:#000000;--platinum:#e5e4e2;\
 --gold:#ffd32a;--crimson:#990024}\
@@ -22,16 +22,6 @@ th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--platinu
 th{color:var(--gold)}pre{overflow-x:auto;padding:1rem;border:1px solid var(--platinum)}\
 code{font-family:ui-monospace,\"Cascadia Mono\",Consolas,monospace;font-size:.92em}";
 
-fn action_label(action: Action) -> &'static str {
-    match action {
-        Action::Overdue => "overdue",
-        Action::Needed => "action needed",
-        Action::Waiting => "waiting",
-        Action::Done => "done",
-        Action::Abandoned => "abandoned",
-    }
-}
-
 fn due_label(due: Due) -> String {
     match due {
         Due::Statutory(day) => format!("law's last day {day}"),
@@ -39,22 +29,6 @@ fn due_label(due: Due) -> String {
         Due::Unknown => "5 business days after sending".to_owned(),
         Due::None => "not sent yet".to_owned(),
     }
-}
-
-/// Escape text for safe insertion into HTML elements and attributes.
-pub(crate) fn escape_html(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            other => out.push(other),
-        }
-    }
-    out
 }
 
 fn append_checklist_text(out: &mut String, snapshot: &DemoSnapshot) {
@@ -90,7 +64,7 @@ pub fn render_text(snapshot: &DemoSnapshot) -> String {
     for row in &snapshot.rows {
         out.push_str(&format!(
             "{:<15}{}  {:<22}{}  {}  ({})\n",
-            action_label(row.action),
+            row.action.label(),
             row.tag,
             row.entry,
             row.lever.name(),
@@ -124,7 +98,7 @@ fn html_rows(snapshot: &DemoSnapshot) -> (String, String, String) {
     for row in &snapshot.rows {
         status.push_str(&format!(
             "<tr><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>\n",
-            escape_html(action_label(row.action)),
+            escape_html(row.action.label()),
             escape_html(&row.tag),
             escape_html(&row.entry),
             escape_html(row.lever.name()),
@@ -221,7 +195,7 @@ mod tests {
             escape_html("<a href=\"x\" & 'y'>"),
             "&lt;a href=&quot;x&quot; &amp; &#39;y&#39;&gt;"
         );
-        assert_eq!(action_label(Action::Abandoned), "abandoned");
+        assert_eq!(crate::core::tracker::Action::Abandoned.label(), "abandoned");
         assert_eq!(due_label(Due::Unknown), "5 business days after sending");
     }
 }

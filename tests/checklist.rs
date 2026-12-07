@@ -8,10 +8,8 @@
 mod common;
 
 use std::fs;
-use std::path::Path;
-use std::process::Output;
 
-use common::{PASSPHRASE, hadeshelm, init, text};
+use common::{done, hadeshelm, init, text, with_passphrase};
 
 const ITEMS: [&str; 15] = [
     "breach-check",
@@ -30,16 +28,6 @@ const ITEMS: [&str; 15] = [
     "ai-training",
     "doxxing",
 ];
-
-fn done(out: &Output) -> String {
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    text(&out.stdout)
-}
-
-fn with_passphrase(home: &Path, args: &[&str]) -> Output {
-    let args = [args, &["--passphrase-stdin"]].concat();
-    hadeshelm(home, &args, &format!("{PASSPHRASE}\n"))
-}
 
 #[test]
 fn without_a_state_the_checklist_lists_every_item_and_asks_no_passphrase() {
