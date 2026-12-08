@@ -31,5 +31,5 @@ levers = ["app7-no-marketing"]
 
 [[evidence]]
 url = "https://www.canva.com/policies/privacy-policy/"
-checked_at = 2026-11-02
-sha256 = "c06899afe969c0503724158b07be3f46bc002fade3161d321820ef59c3f7f93f"
+checked_at = 2026-12-08
+sha256 = "e0eb67cb3882bc171853e1fd131deb95431a4b6203655914804d406e92744071"

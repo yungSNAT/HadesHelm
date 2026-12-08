@@ -26,8 +26,8 @@ levers = []
 
 [[evidence]]
 url = "https://www.medibank.com.au/privacy/"
-checked_at = 2026-12-04
-sha256 = "34353e5ae1793df3064b6e36a713e277c21991e2357a059f264161ce9500e95a"
+checked_at = 2026-12-08
+sha256 = "49cd84c82d7b552ae6045b78590c6241e8dd42e4874189c5aa73933bc2350f75"
 
 [[evidence]]
 url = "https://ahm.com.au/privacy-policy"

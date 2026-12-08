@@ -32,8 +32,8 @@ levers = []
 
 [[evidence]]
 url = "https://quantium.com/privacy/"
-checked_at = 2026-10-24
-sha256 = "efccb07e0a59a239f41b2e49f457ba9b36da3c9407c7a632119c08979f27ee4f"
+checked_at = 2026-12-08
+sha256 = "3669b2d2af043201797af4e5c31d3f243b97002b995f42877060738eb6d24613"
 
 [[evidence]]
 url = "https://quantium.com/wp-content/uploads/2024/05/Quantium-Privacy-Policy-update-May-2024.pdf"

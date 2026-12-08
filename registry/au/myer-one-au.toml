@@ -44,4 +44,4 @@ levers = []
 [[evidence]]
 url = "https://www.myer.com.au/content/privacy"
 checked_at = 2026-12-08
-sha256 = "200415bfa7d54f52ac16ea5bb860afc7e832c27d20e1006444a79275a6d3b8b4"
+sha256 = "d212498da3170c695f241c0266e5df5e515f1460bcdc2679360111167f69f4d6"

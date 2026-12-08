@@ -43,7 +43,7 @@ levers = []
 [[evidence]]
 url = "https://www.energyaustralia.com.au/privacy"
 checked_at = 2026-12-08
-sha256 = "a412e3f7cc4efff356badb8b7f75c5db561e37e5d330e683be03700e2ca24b6e"
+sha256 = "4f8adf27b8d583df73f43635db1dcafdf14ea1c7fd2f4c3a78a88e4d2ec1c641"
 
 [[evidence]]
 url = "https://www.energyaustralia.com.au/document/privacy-policy-2-dec-2026"

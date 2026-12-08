@@ -31,10 +31,10 @@ levers = ["app12"]
 
 [[evidence]]
 url = "https://www.telstra.com.au/privacy/privacy-statement"
-checked_at = 2026-12-04
-sha256 = "2a2d107d3c1c931c2dc4211ce35492c2226aa7b10628187fd77189d4049f64f8"
+checked_at = 2026-12-08
+sha256 = "af94914fa6a2af9db083ad182b78ff49373094d20a4faa3b164e30301576b98c"
 
 [[evidence]]
 url = "https://www.telstra.com.au/privacy/customer-access"
-checked_at = 2026-10-26
-sha256 = "f8748786a499dfc237c081a008deb29c3acc7769cc6a1f686141c3593a60bb48"
+checked_at = 2026-12-08
+sha256 = "0ad2bfb407c41018b1711c9716861438027e09f39b5fed048ce983bc9486e8b2"

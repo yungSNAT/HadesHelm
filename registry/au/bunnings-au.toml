@@ -27,9 +27,9 @@ levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-des
 [[evidence]]
 url = "https://www.bunnings.com.au/policies/privacy-policy"
 checked_at = 2026-12-08
-sha256 = "732cad83dac251e982f5edd27570b5c22e2c065119674bda41949e187f82a681"
+sha256 = "018bc9317257a4a3bc1b58bed47e8e14a2183f93a2f3bcd752ce6056ca44eee8"
 
 [[evidence]]
 url = "https://www.bunnings.com.au/contact-us"
 checked_at = 2026-12-08
-sha256 = "3573d41dba1d9fe665b7fed9a363c1267162611939f9b073fb91a3172e7695a3"
+sha256 = "adf82111e52ff444756c0f73247aef40ade5d4d946394d067d22f9fc1cc44bae"

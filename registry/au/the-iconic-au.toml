@@ -26,5 +26,5 @@ levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-n
 
 [[evidence]]
 url = "https://www.theiconic.com.au/privacy-policy/"
-checked_at = 2026-11-05
-sha256 = "831c0328100b2977650f415fa338539964b191675f2c457354482be2b4f77617"
+checked_at = 2026-12-08
+sha256 = "dce8c493048d3fd831c632032dd0ac761df020b4e2817e51512a70f5aae6c9a0"

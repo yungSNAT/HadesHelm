@@ -36,5 +36,5 @@ levers = ["app7-no-marketing", "app7-no-facilitation"]
 
 [[evidence]]
 url = "https://zip.co/au/page/privacy"
-checked_at = 2026-10-26
-sha256 = "77741d47e25a9a6452bb0d1e9778221939e4e60ce87a40306cac7d9a1979414a"
+checked_at = 2026-12-08
+sha256 = "732e81d646d02915c02b7f5e4e29d5bace881e60170b1089a3bbe039a10d8775"

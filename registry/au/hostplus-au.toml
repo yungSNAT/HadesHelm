@@ -38,4 +38,4 @@ levers = []
 [[evidence]]
 url = "https://hostplus.com.au/about-us/legals/privacy"
 checked_at = 2026-12-08
-sha256 = "78eede7260fccc0147b16b8826faecd3da2f446803ca5a8ef596b4cc0e524e4f"
+sha256 = "12e1b173a1d5d3caa0bb3de98d40a0a0b40184f362769e07db64e1d5c47cddb2"

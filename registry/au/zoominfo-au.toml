@@ -21,8 +21,8 @@ url = "https://www.zoominfo.com/trust-center/your-privacy"
 
 [[evidence]]
 url = "https://www.zoominfo.com/legal/privacy-policy"
-checked_at = 2026-11-15
-sha256 = "1ba38e15744f11a0c428b9f8e7ff6ff00df2bd2a21c160ee7751e98d93bff886"
+checked_at = 2026-12-08
+sha256 = "4dc17c5a9d851a5a111bee329085f1e523e6113eb47b2c2adac18daafeb262a2"
 
 [[evidence]]
 url = "https://www.zoominfo.com/trust-center/your-privacy"
