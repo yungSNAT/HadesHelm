@@ -12,18 +12,19 @@ opt_in_levers = ["app12"]
 identity_fields = ["full_name", "email", "phone", "address"]
 exemption_risk = "none"
 escalation = ["oaic"]
-effort = "easy"
+effort = "medium"
 
 [[channels]]
 kind = "email"
 address = "unsubscribe@kogan.com.au"
-levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+levers = ["app7-no-marketing"]
 preferred = true
 
 [[channels]]
 kind = "post"
 address = "Attn: Privacy Officer (Kogan), GPO Box 2579, Melbourne VIC 3001"
-levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+levers = ["app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
 
 [[evidence]]
 url = "https://www.kogan.com/au/privacy-policy/"

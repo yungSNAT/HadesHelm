@@ -435,6 +435,7 @@ Independently verified incident references for the 3 entries added to `data-brea
 | `hertz-australia-au` | October–December 2024: Cleo zero-day breach (confirmed February/April 2025; Australian consumer driver's licences, payment cards and passports) | https://www.hertz.com/content/dam/hertz/global/resources/Notice_of_Data_Incident-AU.pdf (verified via Wayback snapshot 2026-10-23) |
 
 - Packs: `energyaustralia-au`, `australian-clinical-labs-au` and `hertz-australia-au` join `data-breaches`; `agl-energy-au`, `energyaustralia-au`, `hertz-australia-au`, `jetstar-au` and `kogan-au` join `retail`; `hesta-au`, `hostplus-au` and `aware-super-au` sit outside packs (selectable with `--entry`) and list `afca` before `oaic` in `escalation`.
+- Channel notes: `kogan-au` restricts `unsubscribe@kogan.com.au` to direct marketing opt-out (`app7-no-marketing`), whilst postal requests to the Privacy Officer (GPO Box 2579, Melbourne VIC 3001) are preferred for the remaining privacy levers (`app7-source`, `app11-destroy`, `app12` and `app13`).
 - Evidence: 11 new `[[evidence]]` hashes across the 9 new entries plus 4 refreshed hashes across `kmart-au`, `bunnings-au` and `myer-one-au`, all dated 8 December 2026.
 
 ### Rejected candidates (M1)
