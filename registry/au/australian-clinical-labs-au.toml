@@ -27,4 +27,4 @@ levers = []
 [[evidence]]
 url = "https://www.clinicallabs.com.au/privacy-policy/"
 checked_at = 2026-12-08
-sha256 = "ed35a969c7c0cc501eb02f1aba235d70243b2cd08dbe65a2ee73f1753e76ba61"
+sha256 = "ac900bb05077128b76301a08d2f2ba3de94817a971ba1ae6041c3d14fc18ea8c"

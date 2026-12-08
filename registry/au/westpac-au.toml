@@ -46,5 +46,5 @@ levers = []
 
 [[evidence]]
 url = "https://www.westpac.com.au/privacy/privacy-statement/"
-checked_at = 2026-10-26
-sha256 = "862c6167b76f72e8df7e832f491c88db14e17226f68df8b85f3a17660776774f"
+checked_at = 2026-12-08
+sha256 = "193c15c02e497bf735dd177e7263762a301bcaa6e9ae79c59de1158e0461ba7c"

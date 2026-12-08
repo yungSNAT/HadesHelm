@@ -38,7 +38,7 @@ levers = []
 [[evidence]]
 url = "https://www.hesta.com.au/privacy-policy"
 checked_at = 2026-12-08
-sha256 = "5f7ae56d0c856ce329410009f2bbbae9f15a42d01741d6840ca07fb1fcb7b3b1"
+sha256 = "ed5f15fe70b9c7dfbefab967e75a4d7fe29d6592646acc0ee9151e43d10533a7"
 
 [[evidence]]
 url = "https://www.hesta.com.au/content/dam/hesta/Documents/HESTA-privacy-policy.pdf"

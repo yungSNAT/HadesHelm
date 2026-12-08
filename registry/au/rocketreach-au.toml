@@ -21,8 +21,8 @@ url = "https://rocketreach.co/privacy"
 
 [[evidence]]
 url = "https://rocketreach.co/privacy"
-checked_at = 2026-11-16
-sha256 = "b4546d0cb95307b5194a0de9f90f15d27daca2a6fadb933e30f3ad5900f791fa"
+checked_at = 2026-12-08
+sha256 = "92cd29161d477ff7eea6a00a444d38276717a56febc77751ed96eb1aa9ca5c24"
 
 [[evidence]]
 url = "https://rocketreach.co/terms"

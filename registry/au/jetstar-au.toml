@@ -33,4 +33,4 @@ levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-n
 [[evidence]]
 url = "https://www.jetstar.com/au/en/privacy-policy"
 checked_at = 2026-12-08
-sha256 = "55b11abfe7350883254360cc121fabf2374bcf64698b17eb35d0da3bbecfae6f"
+sha256 = "24726a653da4e6bfb20e0fe99c7fe546daac8c3f45a646c48b26da28282beafa"

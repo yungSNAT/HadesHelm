@@ -27,4 +27,4 @@ levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-des
 [[evidence]]
 url = "https://www.kmart.com.au/privacy-policy-kmart/"
 checked_at = 2026-12-08
-sha256 = "32a344ecf4cd8321c8528d4645bacbb0a2fce16c16c61f8e0b3791abb36c19ee"
+sha256 = "85cc9a0b3071636bc29d22a69cfc8a7cf32940bed64c25817825c5c3a9c9ed37"

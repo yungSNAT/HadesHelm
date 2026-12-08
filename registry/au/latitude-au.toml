@@ -26,5 +26,5 @@ levers = []
 
 [[evidence]]
 url = "https://www.latitudefinancial.com.au/privacy/"
-checked_at = 2026-10-26
-sha256 = "660c53fa6c6d358ba4457511b6a0ac509d5b96bbcfa085ee004a126985877f4d"
+checked_at = 2026-12-08
+sha256 = "33d3dbdbf7208ec335787703ef7f09c14e3d654143c7eb13dda2ed02fa96440b"
