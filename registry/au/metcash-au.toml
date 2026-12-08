@@ -1,0 +1,41 @@
+id = "metcash-au"
+name = "Metcash (IGA, Foodland, Cellarbrations, Mitre 10)"
+legal_entity = "Metcash Trading Limited"
+abn = "61 000 031 569"
+kinds = ["retail"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.metcash.com/legal/privacy-policy/", "https://www.iga.com.au/privacy-notice/", "https://www.metcash.com/contact/"]
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacy@metcash.com"
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Group Privacy Officer, Metcash Trading Limited, PO Box 557, Macquarie Park NSW 1670"
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "+61 2 9741 3000"
+levers = []
+
+[[evidence]]
+url = "https://www.iga.com.au/privacy-notice/"
+checked_at = 2026-12-08
+sha256 = "fdaecfabbd3a9f992bc47726975a118634f2d219cac789a0d9447b443ca3ce4d"
+
+[[evidence]]
+url = "https://www.metcash.com/legal/privacy-policy/"
+checked_at = 2026-12-08
+sha256 = "f36f1bf85a5885a6a16997fadad20f75d537c614bc6618923b0fa8e53dc7ce93"

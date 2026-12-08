@@ -1,0 +1,36 @@
+id = "crown-melbourne-au"
+name = "Crown Melbourne"
+legal_entity = "Crown Melbourne Limited"
+abn = "46 006 973 262"
+kinds = ["loyalty", "retail"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.crownmelbourne.com.au/general/policies/privacy-policy", "https://www.crownresorts.com.au/general/privacy-policy"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacymanager@crownmelbourne.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Privacy Manager, Crown Melbourne Limited, 8 Whiteman Street, Southbank VIC 3006"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[evidence]]
+url = "https://www.crownmelbourne.com.au/general/policies/privacy-policy"
+checked_at = 2026-12-08
+sha256 = "1a63e152d68f630e25c73d73dcbef1e9cf3aec5fd90b78318123fad77e43d878"
+
+[[evidence]]
+url = "https://www.crownresorts.com.au/general/privacy-policy"
+checked_at = 2026-12-08
+sha256 = "843405c3e08f0be0af446c8cad627c743d28b51132cdeb6c57a1dc5bf288bdf3"

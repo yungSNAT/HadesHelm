@@ -1,0 +1,41 @@
+id = "chemist-warehouse-au"
+name = "Chemist Warehouse"
+legal_entity = "ePharmacy Group Pty Limited"
+abn = "25 110 869 059"
+kinds = ["retail"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.chemistwarehouse.com.au/help-centre/terms-and-policies/privacy-statement", "https://www.chemistwarehouse.com.au/help-centre/contact-us"]
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacy@chemistwarehouse.com.au"
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "The Privacy Officer, CW Retail, 6 Albert Street, Preston VIC 3072"
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "web-form"
+address = "https://www.chemistwarehouse.com.au/help-centre/contact-us"
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "1300 367 283"
+levers = []
+
+[[evidence]]
+url = "https://www.chemistwarehouse.com.au/help-centre/terms-and-policies/privacy-statement"
+checked_at = 2026-12-08
+sha256 = "843b5d81adea3a62ff87d24b36aed70a1a718a9edefcc326284f5cb5ce12bca3"

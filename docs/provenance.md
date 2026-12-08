@@ -345,6 +345,68 @@ The December drift check ([issue 158](https://github.com/yungSNAT/HadesHelm/issu
 - `records-finder-au`: Records Finder's Do Not Sell or Share page still served the InfoPay removal form on 4 December 2026, with its first name, last name, state and city fields, so the entry keeps its web-form channel.
 - OAIC recognised EDR schemes register: the xtask got 403, but a fetch with a browser user agent read it on 4 December 2026. It still lists AFCA and the Telecommunications Industry Ombudsman, each to handle complaints about acts or practices of its members 'that may be an interference with the privacy of an individual', so the `afca` and `tio` escalation values and the plan's escalation row stand; the hash in xtask is unchanged.
 
+### Australian retail, loyalty and data-breach additions (8 December 2026)
+
+Checked on 8 December 2026 from public pages only: no form was submitted, no account created and no one signed in. Following the December 2026 Woolworths Group / Everyday Rewards data breach, the maintainer requested broader Australian supermarket, retail, loyalty and data-breach coverage, using the Webber Insurance Australian data breaches list strictly as leads alongside major Australian retail groups. No text, URL or contact detail was copied from any breach list or directory: every entry's legal entity, channels and lever text were read directly from the entity's own Australian privacy policy and contact pages, and every ABN was checked live on ABN Lookup the same day.
+
+| Entry | Lead | Verified from | Entity and ABN Lookup, 8 December 2026 |
+|---|---|---|---|
+| `everyday-rewards-au` (updated) | Maintainer's request (Woolworths breach) | Privacy policy (30 November 2026), privacy hub and cyber-incident notice on www.woolworthsgroup.com.au | 88 000 014 675: WOOLWORTHS GROUP LIMITED, active from 01 Nov 1999 |
+| `coles-au` (updated) | Maintainer's request | Privacy policy (December 2026) and account-deletion help page on www.coles.com.au | 11 004 089 936: COLES GROUP LIMITED, active from 09 Feb 2000 |
+| `flybuys-au` (updated) | Maintainer's request | Privacy policy (1 December 2026) on experience.flybuys.com.au | 82 057 931 334: LOYALTY PACIFIC PTY LTD, active from 01 Nov 1999 |
+| `aldi-au` | Large Australian retailer | Privacy policy and data protection notice on www.aldi.com.au | 90 196 565 019: ALDI STORES (A LIMITED PARTNERSHIP), active from 04 May 2000 |
+| `metcash-au` | Large Australian retailer | Group privacy policy (July 2026) and contact page on www.metcash.com; IGA notice on www.iga.com.au | 61 000 031 569: METCASH TRADING LIMITED, active from 23 Feb 2000 |
+| `costco-au` | Large Australian retailer | Privacy policy (May 2025) on www.costco.com.au | 57 104 012 893: COSTCO WHOLESALE AUSTRALIA, PTY. LTD., active from 07 Jul 2003 |
+| `endeavour-group-au` | Large Australian retailer | Privacy policy (November 2026) on www.endeavourgroup.com.au | 77 159 767 843: ENDEAVOUR GROUP LIMITED, active from 13 Aug 2012 |
+| `onepass-au` | Large Australian loyalty group | Privacy policy (4 November 2026) and privacy hub on onepass.com.au | 39 650 854 845: WESFARMERS ONE PASS PTY LTD, active from 01 Jul 2021 |
+| `officeworks-au` | Large Australian retailer | Privacy policy (8 January 2026) and contact page on www.officeworks.com.au | 36 004 763 526: OFFICEWORKS LTD, active from 09 Feb 2000 |
+| `target-au` | Large Australian retailer | Privacy policy (December 2026) on www.target.com.au | 75 004 250 944: TARGET AUSTRALIA PTY. LTD., active from 09 Feb 2000 |
+| `chemist-warehouse-au` | Large Australian retailer | Privacy statement (3 June 2025) and contact page on www.chemistwarehouse.com.au | 25 110 869 059: EPHARMACY GROUP PTY LIMITED, active from 08 Sep 2004 |
+| `david-jones-au` | Large Australian retailer | Privacy and security policy on www.davidjones.com | 75 000 074 573: DAVID JONES PTY LIMITED, active from 16 Feb 2000 |
+| `australiansuper-au` | Webber Insurance breach list | Privacy policy (14 September 2026) and collection statement on www.australiansuper.com | 94 006 457 987: AUSTRALIANSUPER PTY LTD, active from 06 Jun 2000 |
+| `rest-super-au` | Webber Insurance breach list | Privacy policy (15 June 2026) and complaints page on rest.com.au | 39 001 987 739: RETAIL EMPLOYEES SUPERANNUATION PTY. LIMITED, active from 01 Nov 1999 |
+| `bendigo-bank-au` | Webber Insurance breach list | Full privacy policy (May 2026) and privacy hub on www.bendigobank.com.au | 11 068 049 178: BENDIGO AND ADELAIDE BANK LIMITED, active from 01 Apr 2000 |
+| `origin-energy-au` | Webber Insurance breach list | Privacy hub and privacy policy PDF (October 2025) on www.originenergy.com.au | 30 000 051 696: ORIGIN ENERGY LIMITED, active from 01 Nov 1999 |
+| `flight-centre-au` | Webber Insurance breach list | Privacy notice (17 November 2026) on help.flightcentre.com.au | 25 003 377 188: FLIGHT CENTRE TRAVEL GROUP LIMITED, active from 01 Nov 1999 |
+| `ticketmaster-au` | Webber Insurance breach list | Privacy policy (30 November 2026) on privacy.ticketmaster.com.au | 49 089 258 837: TICKETMASTER AUSTRALASIA PTY LTD, active from 01 Jul 2000 |
+| `tangerine-telecom-au` | Webber Insurance breach list | Policies page and privacy statement PDF (March 2025) on www.tangerine.com.au | 11 602 814 791: TANGERINE TELECOM PTY LTD, active from 12 Nov 2014 |
+| `tixel-au` | Webber Insurance breach list | Privacy policy on tixel.com | 88 625 710 581: TIXEL PTY LTD, active from 20 Apr 2018 |
+| `the-good-guys-au` | Webber Insurance breach list | Privacy policy (May 2026) on www.thegoodguys.com.au | 48 004 880 657: THE GOOD GUYS DISCOUNT WAREHOUSES (AUSTRALIA) PTY LTD, active from 01 Aug 2011 |
+| `pizza-hut-au` | Webber Insurance breach list | Privacy policy on www.pizzahut.com.au | 48 614 499 213: PIZZA PAN GROUP PTY LTD, active from 29 Aug 2016 |
+| `vinomofo-au` | Webber Insurance breach list | Privacy policy on www.vinomofo.com | 69 149 404 197: VINOMOFO (AUSTRALIA) PTY LTD, active from 18 Feb 2011 |
+| `crown-melbourne-au` | Large Australian loyalty group | Privacy policies on www.crownmelbourne.com.au and www.crownresorts.com.au | 46 006 973 262: CROWN MELBOURNE LIMITED, active from 01 Nov 1999 |
+| `lorna-jane-au` | Webber Insurance breach list | Privacy policy (April 2026) on www.lornajane.com.au | 91 065 384 616: LORNA JANE PTY LTD, active from 11 May 2000 |
+| `nick-scali-au` | Webber Insurance breach list | Privacy policy on www.nickscali.com.au | 82 000 403 896: NICK SCALI LIMITED, active from 01 Nov 1999 |
+| `ofx-au` | Webber Insurance breach list | Privacy policy (22 July 2026) and complaints policy on www.ofx.com | 65 092 375 703: OZFOREX LIMITED, active from 07 Apr 2000 |
+| `a2b-13cabs-au` | Webber Insurance breach list | Privacy policies on www.13cabs.com.au and www.cabcharge.com.au | 99 001 958 390: A2B AUSTRALIA LIMITED, active from 18 May 2000 |
+
+Independently verified incident references for the 16 entries added to `data-breaches`:
+
+| Entry | Incident date and verified scope | Reference |
+|---|---|---|
+| `everyday-rewards-au` | December 2026: unauthorised access to Woolworths Group customer database (~14M records) | https://www.woolworthsgroup.com.au/au/en/our-newsroom/media-releases/latest-news/2026/woolworths-group-cyber-incident.html |
+| `australiansuper-au` | March–April 2025: credential-stuffing attack affecting ~600 member accounts | https://www.australiansuper.com/about-us/newsroom/2025/04/safeguarding-your-super-from-scammers |
+| `rest-super-au` | March–April 2025 (~1% of members) and November 2026 Optimizely script compromise | https://rest.com.au/why-rest/about-rest/news/account-security-and-service-information |
+| `bendigo-bank-au` | March 2023: unauthorised access to Alliance Bank customer accounts (APRA $8M penalty, November 2026) | https://www.apra.gov.au/news-and-publications/apra-secures-8-million-penalty-against-bendigo-and-adelaide-bank-over-cyber |
+| `origin-energy-au` | July–August 2026: unauthorised access affecting ~900,000 current and former customer records | https://www.originenergy.com.au/about/investors-media/further-update-on-data-security-incident/ |
+| `flight-centre-au` | November 2026: third-party booking platform breach (~500,000 customer records) | https://www.cyberdaily.au/security/14501-hacked-flight-centre-travel-group-discloses-data-breach-significant-number-of-customers-impacted |
+| `ticketmaster-au` | May 2024: global third-party cloud database breach affecting Australian ticket buyers | https://www.nsw.gov.au/departments-and-agencies/id-support-nsw/learn/data-breaches/data-breach-announcements/ticketmaster-data-breach |
+| `tangerine-telecom-au` | February 2024: legacy database breach affecting ~232,000 current and former customers | https://www.tangerine.com.au/news/media-statement-tangerine-cyber-incident |
+| `tixel-au` | August 2026: third-party Metabase analytics breach exposing user emails and mobile numbers | https://smbtech.au/news/ticket-resale-platform-tixel-warns-users-of-data-breach-in-metabase-zero-day-attack/ |
+| `the-good-guys-au` | February 2023 disclosure (2021 third-party loyalty supplier breach affecting ~1.85M Concierge members) | https://www.thegoodguys.com.au/apologies/my-rewards-data-breach |
+| `pizza-hut-au` | September 2023: misconfigured AWS endpoint exposing ~193,000 customer records | https://www.theguardian.com/australia-news/2023/sep/20/pizza-hut-hack-australia-data-breach-passwords-information-leak |
+| `vinomofo-au` | October 2022: breach affecting 928,760 individuals (OAIC APP 11.1 determination) | https://www.oaic.gov.au/news/media-centre/vinomofo-did-not-protect-personal-information-from-security-risks,-privacy-commissioner-finds |
+| `lorna-jane-au` | November 2026: third-party service provider breach exposing customer contact and order details | https://www.threatintel.co.nz/lorna-jane-discloses-customer-data-breach-following-third-party-provider-compromise/ |
+| `nick-scali-au` | August 2026: unauthorised access to sales order files containing customer contact and delivery details | https://www.nickscali.com.au/security-incident |
+| `ofx-au` | October 2026: unauthorised file access exposing client and applicant personal details | https://www.cyberdaily.au/security/14269-asx-listed-fintech-firm-discloses-cyber-incident-impacting-client-data?v=d84ef9 |
+| `a2b-13cabs-au` | April 2025 (13cabs app accounts) and November 2026 (Cabcharge third-party CMS breach) | https://www.cabcharge.com.au/cabcharge-data-breach |
+
+- Packs and updates: `everyday-rewards-au` now names Woolworths Group (covering Woolworths, Everyday Rewards and BIG W under its 30 November 2026 group policy), adds `app11-destroy`, moves to `priority = "high"` and joins both `data-breaches` and `retail`. `coles-au` reflects the December 2026 policy; `flybuys-au` reflects the 1 December 2026 policy and adds `app11-destroy`. The 15 new confirmed consumer breach entries join `data-breaches`; of those, `australiansuper-au`, `rest-super-au`, `ofx-au` and `a2b-13cabs-au` are in `data-breaches` only, `bendigo-bank-au` also joins `banks-and-lenders`, `tangerine-telecom-au` also joins `telecommunications`, and the remaining 9 join `retail`. `crown-melbourne-au` is scoped explicitly to Crown Melbourne Limited (`privacymanager@crownmelbourne.com.au`) because Crown routes privacy requests by property (Sydney and Perth use separate contacts) and joins `loyalty` only (not `data-breaches`, as its March 2023 Cl0p GoAnywhere incident primarily exposed internal/employee files and a small set of Crown Sydney membership numbers rather than broad Melbourne consumer data).
+- Levers: `app7-no-facilitation` is listed only where the policy states personal information is disclosed to another organisation (including related companies or partners) for that organisation's own direct marketing (`onepass-au`, `officeworks-au`, `target-au`, `chemist-warehouse-au`, `david-jones-au`, `metcash-au`, `costco-au`, `bendigo-bank-au`, `ticketmaster-au`, `tixel-au`), and omitted where disclosures are limited to service providers acting for the entity or unclear (`coles-au`, `aldi-au`, `endeavour-group-au`, `australiansuper-au`, `rest-super-au`, `origin-energy-au`, `flight-centre-au`, `tangerine-telecom-au`, `the-good-guys-au`, `pizza-hut-au`, `vinomofo-au`, `crown-melbourne-au`, `lorna-jane-au`, `nick-scali-au`, `ofx-au`, `a2b-13cabs-au`).
+- Channel notes: `costco-au` restricts `membership@costco.com.au` to direct marketing opt-out (Section 11 of its policy), whilst postal requests to Lidcombe carry all levers. `tangerine-telecom-au` uses the dedicated privacy address from Section 6 (`privacyofficer@tangerinetelecom.com.au`, `1800 733 368`). `australiansuper-au`, `rest-super-au`, `bendigo-bank-au` and `ofx-au` list `afca` before `oaic` in `escalation`, and `tangerine-telecom-au` lists `tio` before `oaic`, matching each entity's complaints pages.
+- Evidence: 29 deterministic `[[evidence]]` hashes were taken on 8 December 2026 across 22 entries (20 new entries and 2 updated entries, `everyday-rewards-au` and `coles-au`) and confirmed by a second fetch with `cargo run -p xtask -- evidence-hash`. Untracked pages: `flybuys-au`, `flight-centre-au` and `pizza-hut-au` (script-only, 0 characters of main text), `australiansuper-au` (403 to plain fetch), `origin-energy-au` (404 to scripted user agent) and `ticketmaster-au` (hash changed between the 2 fetches).
+- Not added from breach lists: MediSecure (in liquidation), MyDeal (already closed and rejected above), and government, council, hospital and school incidents outside private-sector APP scope.
+
 ### Rejected candidates (M1)
 
 | Candidate | Reason |

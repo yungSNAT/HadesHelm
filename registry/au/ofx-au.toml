@@ -1,0 +1,36 @@
+id = "ofx-au"
+name = "OFX"
+legal_entity = "OzForex Limited"
+abn = "65 092 375 703"
+kinds = ["financial-services"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.ofx.com/en-au/legal/privacy-policy/", "https://www.ofx.com/en-au/legal/complaints-policy/"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["afca", "oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacy@ofx.com"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Attn: Privacy Officer, OzForex Limited (trading as OFX), Level 19, 60 Margaret Street, Sydney NSW 2000"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "+61 2 8667 8090"
+levers = []
+
+[[evidence]]
+url = "https://www.ofx.com/en-au/legal/privacy-policy/"
+checked_at = 2026-12-08
+sha256 = "23d5dcfb23156ef0cf257e2c1bfb87744d6b423a3df689bdecd01606c97ad06e"

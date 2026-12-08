@@ -1,0 +1,36 @@
+id = "rest-super-au"
+name = "Rest Super"
+legal_entity = "Retail Employees Superannuation Pty Limited"
+abn = "39 001 987 739"
+kinds = ["financial-services"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://rest.com.au/why-rest/about-rest/fund-details/privacy-policy", "https://rest.com.au/why-rest/about-rest/contact-us/lodge-a-complaint"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["afca", "oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "contact@rest.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Privacy Officer, Rest Super, PO Box 350, Parramatta NSW 2124"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "1300 300 778"
+levers = []
+
+[[evidence]]
+url = "https://rest.com.au/why-rest/about-rest/fund-details/privacy-policy"
+checked_at = 2026-12-08
+sha256 = "d2d05c24d32be00c3e2cb46623461fb9803617e0157a8113c04c01029414f4cb"
