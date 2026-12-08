@@ -35,7 +35,7 @@ fn built_in_register_passes() {
         .output()
         .expect("run hadeshelm");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    assert!(text(&out.stdout).contains("Checked 114 entries and 12 packs; errors: 0,"));
+    assert!(text(&out.stdout).contains("Checked 123 entries and 12 packs; errors: 0,"));
 }
 
 #[test]

@@ -1,0 +1,51 @@
+id = "energyaustralia-au"
+name = "EnergyAustralia"
+legal_entity = "EnergyAustralia Pty Ltd"
+abn = "99 086 014 968"
+kinds = ["retail"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.energyaustralia.com.au/privacy", "https://www.energyaustralia.com.au/document/privacy-policy-2-dec-2026", "https://www.energyaustralia.com.au/home/help-and-support/contact-us"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "enq@energyaustralia.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "email"
+address = "resolutions@energyaustralia.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "web-form"
+address = "https://www.energyaustralia.com.au/home/help-and-support/contact-us"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "post"
+address = "The Privacy Officer, EnergyAustralia, Locked Bag 14060, Melbourne City Mail Centre VIC 8001"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "133 466"
+levers = []
+
+[[evidence]]
+url = "https://www.energyaustralia.com.au/privacy"
+checked_at = 2026-12-08
+sha256 = "a412e3f7cc4efff356badb8b7f75c5db561e37e5d330e683be03700e2ca24b6e"
+
+[[evidence]]
+url = "https://www.energyaustralia.com.au/document/privacy-policy-2-dec-2026"
+checked_at = 2026-12-08
+sha256 = "5426c53bfd0a7e5eaf8ec1ead8b51a83cebbc5fd20bddecba62b3e8c30ba081a"
