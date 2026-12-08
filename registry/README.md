@@ -61,6 +61,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `acxiom-au` | Acxiom | marketing-list | `marketing` | its own web form | 2026-11-24 |
 | `adecco-au` | Adecco | recruitment | `recruitment` | letter | 2026-10-26 |
 | `afterpay-au` | Afterpay | financial-services | `banks-and-lenders` | letter | 2026-10-26 |
+| `agl-energy-au` | AGL Energy | retail | `retail` | letter | 2026-12-08 |
 | `aldi-au` | ALDI Australia | retail | `retail` | letter | 2026-12-08 |
 | `allianz-au` | Allianz Australia | insurance | `insurers` | letter | 2026-10-26 |
 | `amazon-au` | Amazon Australia | retail | `retail` | letter | 2026-10-26 |
@@ -68,9 +69,11 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `apollo-au` | Apollo.io | marketing-list | `marketing` | its own web form | 2026-12-04 |
 | `aussie-broadband-au` | Aussie Broadband | telecommunications | `telecommunications` | letter | 2026-12-04 |
 | `australia-post-au` | Australia Post (data services, National Change of Address) | marketing-list | `marketing` | letter | 2026-10-24 |
+| `australian-clinical-labs-au` | Australian Clinical Labs | online-service | `data-breaches` | letter | 2026-12-08 |
 | `australiansuper-au` | AustralianSuper | financial-services | `data-breaches` | letter | 2026-12-08 |
+| `aware-super-au` | Aware Super | financial-services |  | letter | 2026-12-08 |
 | `bendigo-bank-au` | Bendigo Bank | financial-services | `banks-and-lenders`, `data-breaches` | letter | 2026-12-08 |
-| `bunnings-au` | Bunnings | retail | `retail` | letter | 2026-10-26 |
+| `bunnings-au` | Bunnings | retail | `retail` | letter | 2026-12-08 |
 | `bupa-au` | Bupa Health Insurance | insurance | `insurers` | letter | 2026-10-26 |
 | `canva-au` | Canva | online-service | `data-breaches`, `retail` | letter | 2026-11-02 |
 | `careerone-au` | CareerOne | recruitment | `recruitment` | letter | 2026-10-26 |
@@ -89,6 +92,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `dymocks-au` | Dymocks | retail | `data-breaches`, `retail` | letter | 2026-11-02 |
 | `ebay-au` | eBay Australia | retail | `retail` | letter | 2026-10-26 |
 | `endeavour-group-au` | Endeavour Group (Dan Murphy's, BWS) | retail, loyalty | `loyalty`, `retail` | letter | 2026-12-08 |
+| `energyaustralia-au` | EnergyAustralia | retail | `data-breaches`, `retail` | letter | 2026-12-08 |
 | `equifax-au` | Equifax | credit-reporting-body | `credit` | letter | 2026-11-02 |
 | `equifax-marketing-au` | Equifax Data-driven Marketing | marketing-list | `marketing`, `start-here` | letter | 2026-11-02 |
 | `everyday-rewards-au` | Woolworths Group (Woolworths, Everyday Rewards, BIG W) | retail, loyalty | `data-breaches`, `loyalty`, `retail` | letter | 2026-12-08 |
@@ -100,6 +104,9 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `harvey-norman-au` | Harvey Norman Online | retail | `retail` | letter | 2026-11-02 |
 | `hays-au` | Hays | recruitment | `recruitment` | letter | 2026-10-26 |
 | `hcf-au` | HCF | insurance | `insurers` | letter | 2026-10-26 |
+| `hertz-australia-au` | Hertz Australia | retail | `data-breaches`, `retail` | letter | 2026-12-08 |
+| `hesta-au` | HESTA | financial-services |  | letter | 2026-12-08 |
+| `hostplus-au` | Hostplus | financial-services |  | letter | 2026-12-08 |
 | `hudson-au` | Hudson | recruitment | `recruitment` | letter | 2026-10-26 |
 | `iag-au` | NRMA Insurance (IAG) | insurance | `insurers` | letter | 2026-10-26 |
 | `id4me-au` | iD4me | people-search, marketing-list | `people-search`, `start-here` | letter | 2026-10-24 |
@@ -107,7 +114,9 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `infotracer-au` | InfoTracer Australia | people-search | `people-search` | its own email address | 2026-12-04 |
 | `infotrack-au` | InfoTrack | property-data | `property` | letter | 2026-10-24 |
 | `jb-hi-fi-au` | JB Hi-Fi | retail, loyalty | `retail` | letter | 2026-10-26 |
-| `kmart-au` | Kmart | retail | `retail` | letter | 2026-10-26 |
+| `jetstar-au` | Jetstar | retail | `retail` | letter | 2026-12-08 |
+| `kmart-au` | Kmart | retail | `retail` | letter | 2026-12-08 |
+| `kogan-au` | Kogan | retail | `retail` | letter | 2026-12-08 |
 | `landchecker-au` | Landchecker | property-data | `property` | letter | 2026-10-24 |
 | `latitude-au` | Latitude Financial Services | financial-services | `banks-and-lenders`, `data-breaches` | letter | 2026-10-26 |
 | `lead-lists-au` | Lead Lists | marketing-list | `marketing` | letter | 2026-11-02 |
@@ -122,7 +131,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `medibank-au` | Medibank | insurance | `data-breaches`, `insurers` | letter | 2026-12-04 |
 | `metcash-au` | Metcash (IGA, Foodland, Cellarbrations, Mitre 10) | retail | `retail` | letter | 2026-12-08 |
 | `michael-page-au` | Michael Page | recruitment | `recruitment` | letter | 2026-12-04 |
-| `myer-one-au` | MYER one | loyalty | `loyalty` | letter | 2026-12-04 |
+| `myer-one-au` | MYER one | loyalty | `loyalty` | letter | 2026-12-08 |
 | `nab-au` | NAB | financial-services | `banks-and-lenders` | letter | 2026-10-26 |
 | `nib-au` | nib | insurance | `insurers` | letter | 2026-12-04 |
 | `nick-scali-au` | Nick Scali | retail | `data-breaches`, `retail` | letter | 2026-12-08 |

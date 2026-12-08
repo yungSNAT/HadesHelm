@@ -1,0 +1,36 @@
+id = "hertz-australia-au"
+name = "Hertz Australia"
+legal_entity = "Hertz Australia Pty. Limited"
+abn = "31 004 407 087"
+kinds = ["retail"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.hertz.com.au/rentacar/privacypolicy/index.jsp?targetPage=privacyPolicyView.jsp", "https://privacy-central.eu.securiti.ai/notice-embed/5a49ecf1-aa80-4a82-8a48-5d82ef3718ae", "https://www.hertz.com.au/rentacar/customersupport/index.jsp?targetPage=GDPR.jsp"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "APACprivacy@hertz.com"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "web-form"
+address = "https://www.hertz.com.au/rentacar/customersupport/index.jsp?targetPage=GDPR.jsp"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "post"
+address = "APAC Privacy/Legal, Hertz Australia Pty. Ltd, L1, 105 York Street, South Melbourne, VIC 3205, Australia"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[evidence]]
+url = "https://privacy-central.eu.securiti.ai/notice-embed/5a49ecf1-aa80-4a82-8a48-5d82ef3718ae"
+checked_at = 2026-12-08
+sha256 = "ea41a96ca88b083d7b6246316e4635579ec91974814b5e09a9d71be7fe970149"

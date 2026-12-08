@@ -407,6 +407,37 @@ Independently verified incident references for the 16 entries added to `data-bre
 - Evidence: 29 deterministic `[[evidence]]` hashes were taken on 8 December 2026 across 22 entries (20 new entries and 2 updated entries, `everyday-rewards-au` and `coles-au`) and confirmed by a second fetch with `cargo run -p xtask -- evidence-hash`. Untracked pages: `flybuys-au`, `flight-centre-au` and `pizza-hut-au` (script-only, 0 characters of main text), `australiansuper-au` (403 to plain fetch), `origin-energy-au` (404 to scripted user agent) and `ticketmaster-au` (hash changed between the 2 fetches).
 - Not added from breach lists: MediSecure (in liquidation), MyDeal (already closed and rejected above), and government, council, hospital and school incidents outside private-sector APP scope.
 
+### Utilities, superannuation, travel, retail and data breaches wave 2 (8 December 2026)
+
+Checked on 8 December 2026 from public pages only: no form was submitted, no account created and no one signed in. Every entry's legal entity, channels, ABN and privacy policy text were read directly from the entity's own pages and verified on ABN Lookup.
+
+| Entry | Lead | Verified from | Entity and ABN, 8 December 2026 |
+|---|---|---|---|
+| `agl-energy-au` | Large Australian energy retailer | Privacy policy (updated 14 October 2026) and contact page on www.agl.com.au | 74 115 061 375: AGL Energy Limited |
+| `energyaustralia-au` | Large Australian energy retailer and data breach | Privacy page, privacy policy PDF (2 December 2026) and contact page on www.energyaustralia.com.au | 99 086 014 968: EnergyAustralia Pty Ltd |
+| `hesta-au` | Large Australian superannuation fund | Privacy policy, privacy policy PDF and complaints page on www.hesta.com.au | 66 006 818 695: H.E.S.T. Australia Ltd (trustee for HESTA) |
+| `hostplus-au` | Large Australian superannuation fund | Privacy page (July 2026) and contact page on hostplus.com.au | 79 008 634 704: Host-Plus Pty Limited (trustee for Hostplus Superannuation Fund) |
+| `aware-super-au` | Large Australian superannuation fund | Privacy policy (December 2025) and complaints page on aware.com.au | 11 118 202 672: Aware Super Pty Ltd (trustee for Aware Super) |
+| `australian-clinical-labs-au` | Large Australian data breach | Privacy policy and contact page on www.clinicallabs.com.au | 94 645 711 128: Australian Clinical Labs Limited |
+| `hertz-australia-au` | Large Australian data breach | Privacy policy (Securiti embed, last updated 18 January 2021) and support form on www.hertz.com.au | 31 004 407 087: Hertz Australia Pty. Limited |
+| `jetstar-au` | Large Australian airline | Privacy policy (November 2026) and contact page on www.jetstar.com | 33 069 720 243: Jetstar Airways Pty Limited |
+| `kogan-au` | Large Australian online retailer | Privacy policy (1 December 2026) on www.kogan.com | 53 152 570 351: Kogan Trading Pty Ltd (formerly Kogan Australia Pty Ltd) |
+| `kmart-au` (updated) | Evidence refresh | Updated privacy policy URL (`/privacy-policy-kmart/`) and evidence hash on www.kmart.com.au | 73 004 700 485: Kmart Australia Limited |
+| `bunnings-au` (updated) | Evidence refresh | Privacy policy and contact page evidence hashes refreshed on www.bunnings.com.au | 26 008 672 179: Bunnings Group Limited |
+| `myer-one-au` (updated) | Evidence refresh | Privacy page evidence hash refreshed on www.myer.com.au | 83 004 143 239: Myer Pty Ltd |
+
+Independently verified incident references for the 3 entries added to `data-breaches`:
+
+| Entry | Incident date and verified scope | Reference |
+|---|---|---|
+| `energyaustralia-au` | 30 September / 21 October 2022: My Account breach affecting 323 accounts | https://www.energyaustralia.com.au/about-us/media/news/energyaustralia-implements-additional-password-complexity-my-account-following |
+| `australian-clinical-labs-au` | February 2022: Medlab ransomware breach (>223,000 individuals; *AIC v Australian Clinical Labs Limited (No 2)* `[2025] FCA 1224`, $5.8M civil penalty) | https://www.oaic.gov.au/news/media-centre/australian-clinical-labs-ordered-to-pay-penalties-in-relation-to-medlab-pathology-data-breach-in-first-for-privacy-act |
+| `hertz-australia-au` | October–December 2024: Cleo zero-day breach (confirmed February/April 2025; Australian consumer driver's licences, payment cards and passports) | https://www.hertz.com/content/dam/hertz/global/resources/Notice_of_Data_Incident-AU.pdf (verified via Wayback snapshot 2026-10-23) |
+
+- Packs: `energyaustralia-au`, `australian-clinical-labs-au` and `hertz-australia-au` join `data-breaches`; `agl-energy-au`, `energyaustralia-au`, `hertz-australia-au`, `jetstar-au` and `kogan-au` join `retail`; `hesta-au`, `hostplus-au` and `aware-super-au` sit outside packs (selectable with `--entry`) and list `afca` before `oaic` in `escalation`.
+- Channel notes: `kogan-au` restricts `unsubscribe@kogan.com.au` to direct marketing opt-out (`app7-no-marketing`), whilst postal requests to the Privacy Officer (GPO Box 2579, Melbourne VIC 3001) are preferred for the remaining privacy levers (`app7-source`, `app11-destroy`, `app12` and `app13`).
+- Evidence: 11 new `[[evidence]]` hashes across the 9 new entries plus 4 refreshed hashes across `kmart-au`, `bunnings-au` and `myer-one-au`, all dated 8 December 2026.
+
 ### Rejected candidates (M1)
 
 | Candidate | Reason |
