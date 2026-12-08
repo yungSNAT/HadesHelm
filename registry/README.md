@@ -83,7 +83,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `contactout-au` | ContactOut | marketing-list | `marketing` | its own web form | 2026-12-04 |
 | `costco-au` | Costco Australia | retail | `retail` | letter | 2026-12-08 |
 | `cotality-au` | Cotality (formerly CoreLogic Australia; brands include RP Data, Cordell, onthehouse.com.au) | property-data, marketing-list | `property`, `start-here` | letter | 2026-10-24 |
-| `crown-resorts-au` | Crown Resorts | loyalty, retail | `data-breaches`, `loyalty` | letter | 2026-12-08 |
+| `crown-melbourne-au` | Crown Melbourne | loyalty, retail | `loyalty` | letter | 2026-12-08 |
 | `david-jones-au` | David Jones | retail | `retail` | letter | 2026-12-08 |
 | `domain-au` | Domain (Allhomes) | property-data | `property` | letter | 2026-10-24 |
 | `dymocks-au` | Dymocks | retail | `data-breaches`, `retail` | letter | 2026-11-02 |
