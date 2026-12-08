@@ -4,8 +4,11 @@ description = "Large loyalty programmes that share member data with partners for
 entries = [
   "flybuys-au",
   "everyday-rewards-au",
+  "onepass-au",
+  "endeavour-group-au",
   "qantas-frequent-flyer-au",
   "velocity-frequent-flyer-au",
   "myer-one-au",
   "priceline-pulse-rewards-au",
+  "crown-resorts-au",
 ]

@@ -1,0 +1,31 @@
+id = "target-au"
+name = "Target"
+legal_entity = "Target Australia Pty Ltd"
+abn = "75 004 250 944"
+kinds = ["retail"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.target.com.au/corporate/privacy"]
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacyofficer@target.com.au"
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Target's Privacy Officer, 1 Middle Road, Chadstone VIC 3148"
+levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[evidence]]
+url = "https://www.target.com.au/corporate/privacy"
+checked_at = 2026-12-08
+sha256 = "09a4d57cd0cce7f0cc06f1681c56d65c774ce14fdd7e14a6337c8b769877d603"

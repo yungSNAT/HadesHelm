@@ -1,0 +1,26 @@
+id = "flight-centre-au"
+name = "Flight Centre"
+legal_entity = "Flight Centre Travel Group Limited"
+abn = "25 003 377 188"
+kinds = ["retail"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://help.flightcentre.com.au/article/privacy-policy-au"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacy@flightcentre.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Chief Privacy Officer, Flight Centre Travel Group Limited, 275 Grey Street, South Brisbane QLD 4101"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]

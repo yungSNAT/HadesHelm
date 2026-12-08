@@ -1,0 +1,36 @@
+id = "nick-scali-au"
+name = "Nick Scali"
+legal_entity = "Nick Scali Limited"
+abn = "82 000 403 896"
+kinds = ["retail"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.nickscali.com.au/privacy-policy"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacy@nickscali.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "The Privacy Officer, Nick Scali Limited, PO Box 6585, North Ryde NSW 2113"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "02 9748 4000"
+levers = []
+
+[[evidence]]
+url = "https://www.nickscali.com.au/privacy-policy"
+checked_at = 2026-12-08
+sha256 = "c61a1c456b6b2c50403bab2616da434aec51d43be23dffc06d7db73442468841"

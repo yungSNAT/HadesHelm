@@ -1,0 +1,41 @@
+id = "aldi-au"
+name = "ALDI Australia"
+legal_entity = "ALDI Stores (A Limited Partnership)"
+abn = "90 196 565 019"
+kinds = ["retail"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.aldi.com.au/privacy-policy", "https://www.aldi.com.au/data-protection"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "dataprotection@aldi.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Data Protection, ALDI Stores, 1 Sargents Road, Minchinbury NSW 2770"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "132 534"
+levers = []
+
+[[evidence]]
+url = "https://www.aldi.com.au/data-protection"
+checked_at = 2026-12-08
+sha256 = "ef8566dfbc7e055a1359da41195a7e9267508199430fe3a3d7a5d9bb84ec58e9"
+
+[[evidence]]
+url = "https://www.aldi.com.au/privacy-policy"
+checked_at = 2026-12-08
+sha256 = "b2d848067780704e003b8cfdd37039f032b6f57c173b84f4340a768963ad0a0c"

@@ -1,0 +1,31 @@
+id = "origin-energy-au"
+name = "Origin Energy"
+legal_entity = "Origin Energy Limited"
+abn = "30 000 051 696"
+kinds = ["retail"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.originenergy.com.au/privacy/", "https://www.originenergy.com.au/wp-content/uploads/191/privacy-policy.pdf"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacy@originenergy.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Attn: The Privacy Officer, Origin Energy, GPO Box 5376, Sydney NSW 2001"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "13 24 61"
+levers = []

@@ -1,0 +1,31 @@
+id = "vinomofo-au"
+name = "Vinomofo"
+legal_entity = "Vinomofo (Australia) Pty Ltd"
+abn = "69 149 404 197"
+kinds = ["retail"]
+priority = "high"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.vinomofo.com/privacy"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "team@vinomofo.com"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Vinomofo Pty Ltd, Suite 103, 220 Ingles St, Port Melbourne VIC 3207"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[evidence]]
+url = "https://www.vinomofo.com/privacy"
+checked_at = 2026-12-08
+sha256 = "b856ce99be8e560264dbc4d058c3b90ebcc6de3ac5d8a5f342f2b8e2449a48ae"

@@ -2,6 +2,7 @@ id = "data-breaches"
 name = "Data breaches"
 description = "Firms whose data breaches exposed Australians' details. Add --lever app11-destroy to ask them to destroy what they no longer need, and send it only to firms you have stopped dealing with (choose them with --entry)."
 entries = [
+  "everyday-rewards-au",
   "optus-au",
   "medibank-au",
   "latitude-au",
@@ -10,4 +11,20 @@ entries = [
   "canva-au",
   "dymocks-au",
   "ticketek-au",
+  "ticketmaster-au",
+  "australiansuper-au",
+  "rest-super-au",
+  "bendigo-bank-au",
+  "origin-energy-au",
+  "flight-centre-au",
+  "tangerine-telecom-au",
+  "tixel-au",
+  "the-good-guys-au",
+  "pizza-hut-au",
+  "vinomofo-au",
+  "crown-resorts-au",
+  "lorna-jane-au",
+  "nick-scali-au",
+  "ofx-au",
+  "a2b-13cabs-au",
 ]

@@ -1,0 +1,36 @@
+id = "endeavour-group-au"
+name = "Endeavour Group (Dan Murphy's, BWS)"
+legal_entity = "Endeavour Group Limited"
+abn = "77 159 767 843"
+kinds = ["retail", "loyalty"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-08
+sources = ["https://www.endeavourgroup.com.au/privacy-at-endeavour-group/privacy-policy"]
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
+opt_in_levers = ["app12"]
+identity_fields = ["full_name", "email", "phone", "address"]
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+
+[[channels]]
+kind = "email"
+address = "privacysupport@edg.com.au"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+preferred = true
+
+[[channels]]
+kind = "post"
+address = "Privacy Officer, Endeavour Group Limited, Level 3, 10 Shelley St, Barangaroo NSW 2000"
+levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
+
+[[channels]]
+kind = "phone"
+address = "1300 780 674"
+levers = []
+
+[[evidence]]
+url = "https://www.endeavourgroup.com.au/privacy-at-endeavour-group/privacy-policy"
+checked_at = 2026-12-08
+sha256 = "6a927846ca6d263ab4af149902c51fd2b5c0de5876b413e07adc5b64008c3878"
