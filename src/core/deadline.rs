@@ -18,7 +18,7 @@ use jiff::civil::{Date, Weekday};
 
 use crate::core::law::Deadline;
 use crate::core::register::Lever;
-use crate::core::tracker::{Message, Request, Status};
+use crate::core::tracker::{Action, Message, Request, Status};
 
 /// What a request's deadline gives as of now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,6 +88,19 @@ pub fn due(message: &Message, request: &Request) -> Due {
             .map_or(Due::None, Due::Guide),
         Deadline::BusinessDays(_) => Due::Unknown,
         Deadline::Reasonable { guide_days: None } | Deadline::NotStated => Due::None,
+    }
+}
+
+/// The earliest date to chase a waiting or overdue request: the day after its
+/// statutory last day or OAIC guide date. Requests that are unsent, answered,
+/// closed, abandoned, or carry no datable deadline return `None`.
+pub fn next_chase_at(action: Action, due: Due) -> Option<Date> {
+    if !matches!(action, Action::Waiting | Action::Overdue) {
+        return None;
+    }
+    match due {
+        Due::Statutory(day) | Due::Guide(day) => day.checked_add(1.days()).ok(),
+        Due::Unknown | Due::None => None,
     }
 }
 
@@ -290,5 +303,29 @@ mod tests {
         );
         let unsent_alone = letter(&[Lever::App13Statement], None);
         assert_eq!(due_of(&unsent_alone, Lever::App13Statement), Due::None);
+    }
+
+    #[test]
+    fn next_chase_at_returns_day_after_deadline_only_for_waiting_or_overdue() {
+        let sent = letter(
+            &[Lever::App12, Lever::App13, Lever::S20rAccess],
+            Some(day(11, 2)),
+        );
+        let app12_due = due_of(&sent, Lever::App12);
+        let s20r_due = due_of(&sent, Lever::S20rAccess);
+        assert_eq!(app12_due, Due::Guide(day(12, 2)));
+        assert_eq!(s20r_due, Due::Statutory(day(11, 12)));
+        assert_eq!(next_chase_at(Action::Waiting, app12_due), Some(day(12, 3)));
+        assert_eq!(next_chase_at(Action::Overdue, app12_due), Some(day(12, 3)));
+        assert_eq!(next_chase_at(Action::Waiting, s20r_due), Some(day(11, 13)));
+        assert_eq!(next_chase_at(Action::Overdue, s20r_due), Some(day(11, 13)));
+        for inactive in [Action::Needed, Action::Done, Action::Abandoned] {
+            assert_eq!(next_chase_at(inactive, app12_due), None, "{inactive:?}");
+            assert_eq!(next_chase_at(inactive, s20r_due), None, "{inactive:?}");
+        }
+        assert_eq!(next_chase_at(Action::Waiting, Due::Unknown), None);
+        assert_eq!(next_chase_at(Action::Waiting, Due::None), None);
+        let max_day = jiff::civil::date(9999, 12, 31);
+        assert_eq!(next_chase_at(Action::Waiting, Due::Guide(max_day)), None);
     }
 }

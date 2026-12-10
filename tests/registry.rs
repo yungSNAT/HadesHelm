@@ -528,3 +528,48 @@ fn check_form_refuses_other_schemes_unknown_entries_and_large_or_missing_pages()
     let out = check_form(&["apollo-au", "--page", limit.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
 }
+
+#[test]
+fn check_form_merges_repeated_identical_radio_group_fields() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("radios.html");
+    std::fs::write(
+        &page,
+        "<!doctype html><form>\
+         <input type=\"radio\" name=\"choice\" aria-label=\"Request type\">\
+         <input type=\"radio\" name=\"choice\" aria-label=\"Request type\" required>\
+         <input type=\"radio\" name=\"choice\" aria-label=\"Request type\">\
+         <input type=\"radio\" name=\"choice\" aria-label=\"Other option\">\
+         <input type=\"email\" name=\"email\" aria-label=\"Email\">\
+         </form>",
+    )
+    .unwrap();
+    let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("Fields in the saved page: 3"), "{stdout}");
+    assert!(
+        stdout.contains("  choice 'Request type' (3 options), required"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("  choice 'Other option'\n"), "{stdout}");
+    assert!(
+        stdout.contains("  email 'Email', asks for email"),
+        "{stdout}"
+    );
+
+    let out_json = check_form(&["apollo-au", "--page", page.to_str().unwrap(), "--json"]);
+    assert_eq!(
+        out_json.status.code(),
+        Some(0),
+        "{}",
+        text(&out_json.stderr)
+    );
+    let json: serde_json::Value = serde_json::from_slice(&out_json.stdout).unwrap();
+    let fields = json["page"]["fields"].as_array().unwrap();
+    assert_eq!(fields.len(), 3);
+    assert_eq!(fields[0]["name"], "choice");
+    assert_eq!(fields[0]["options"], 3);
+    assert_eq!(fields[0]["required"], true);
+    assert!(fields[1].get("options").is_none());
+}

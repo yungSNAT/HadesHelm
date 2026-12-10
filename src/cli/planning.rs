@@ -254,26 +254,75 @@ fn visible(text: &str) -> String {
     shown.chars().take(MAX_LABEL).collect()
 }
 
+struct GroupedField<'a> {
+    asked: &'a form::Asked,
+    required: bool,
+    options: usize,
+}
+
+/// Merge identical classified rows matching `(element, name, kind, label, personal)` when
+/// `name` is non-empty (such as repeated radio-group options), preserving first-seen order.
+fn group_fields(fields: &[form::Asked]) -> Vec<GroupedField<'_>> {
+    use std::collections::HashMap;
+    let mut grouped: Vec<GroupedField<'_>> = Vec::with_capacity(fields.len());
+    let mut index: HashMap<(&str, &str, &str, &str, Option<form::Personal>), usize> =
+        HashMap::with_capacity(fields.len());
+    for asked in fields {
+        if !asked.field.name.is_empty() {
+            let key = (
+                asked.field.element.as_str(),
+                asked.field.name.as_str(),
+                asked.field.kind.as_str(),
+                asked.field.label.as_str(),
+                asked.personal,
+            );
+            if let Some(&pos) = index.get(&key) {
+                grouped[pos].required |= asked.field.required;
+                grouped[pos].options += 1;
+                continue;
+            }
+            index.insert(key, grouped.len());
+        }
+        grouped.push(GroupedField {
+            asked,
+            required: asked.field.required,
+            options: 1,
+        });
+    }
+    grouped
+}
+
+fn format_grouped_field(group: &GroupedField<'_>) -> String {
+    let asked = group.asked;
+    let field = &asked.field;
+    let label = visible(&field.label);
+    let label = if label.is_empty() {
+        String::new()
+    } else {
+        format!(" '{label}'")
+    };
+    let options = if group.options > 1 {
+        format!(" ({} options)", group.options)
+    } else {
+        String::new()
+    };
+    let required = if group.required { ", required" } else { "" };
+    let personal = asked
+        .personal
+        .map_or(String::new(), |p| format!(", asks for {}", named(p)));
+    let name = if field.name.is_empty() {
+        "(no name)".to_owned()
+    } else {
+        visible(&field.name)
+    };
+    format!("  {name}{label}{options}{required}{personal}")
+}
+
 fn print_form_page(page: &form::FormPage) {
-    println!("Fields in the saved page: {}", page.fields.len());
-    for asked in &page.fields {
-        let field = &asked.field;
-        let label = visible(&field.label);
-        let label = if label.is_empty() {
-            String::new()
-        } else {
-            format!(" '{label}'")
-        };
-        let required = if field.required { ", required" } else { "" };
-        let personal = asked
-            .personal
-            .map_or(String::new(), |p| format!(", asks for {}", named(p)));
-        let name = if field.name.is_empty() {
-            "(no name)".to_owned()
-        } else {
-            visible(&field.name)
-        };
-        println!("  {name}{label}{required}{personal}");
+    let grouped = group_fields(&page.fields);
+    println!("Fields in the saved page: {}", grouped.len());
+    for group in &grouped {
+        println!("{}", format_grouped_field(group));
     }
     if page.fields.is_empty() {
         println!(
@@ -321,18 +370,22 @@ fn form_json(entries: &[EntryForms<'_>], page: Option<&form::FormPage>) -> Value
         })
         .collect();
     let page = page.map(|page| {
-        let fields: Vec<Value> = page
-            .fields
-            .iter()
-            .map(|a| {
-                json!({
+        let fields: Vec<Value> = group_fields(&page.fields)
+            .into_iter()
+            .map(|g| {
+                let a = g.asked;
+                let mut obj = json!({
                     "name": visible(&a.field.name),
                     "label": visible(&a.field.label),
                     "element": a.field.element,
                     "type": visible(&a.field.kind),
-                    "required": a.field.required,
+                    "required": g.required,
                     "personal": a.personal,
-                })
+                });
+                if g.options > 1 {
+                    obj["options"] = json!(g.options);
+                }
+                obj
             })
             .collect();
         // `true` when found, `"unclear"` when the person should read the page, else `null`:

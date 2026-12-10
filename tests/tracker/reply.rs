@@ -71,15 +71,15 @@ fn reply_records_answers_lever_by_lever_and_status_lists_them() {
     ));
     assert_eq!(stdout, line("the latest answer is withdrawn"));
 
-    let guide = today + 30.days();
+    let (guide, chase) = (today + 30.days(), today + 31.days());
     assert_guide_status(&home, &tag, guide);
     let stdout = done(&run(&home, &["status"]));
     assert_eq!(
         stdout,
         format!(
             "overdue 0  action needed 0  waiting 2  done 1  abandoned 0\n\
-             waiting        {tag}  cotality-au  app7-no-marketing  acknowledged  OAIC guide {guide}\n\
-             waiting        {tag}  cotality-au  app7-no-facilitation  acknowledged  OAIC guide {guide}\n\
+             waiting        {tag}  cotality-au  app7-no-marketing  acknowledged  OAIC guide {guide}  chase from {chase}\n\
+             waiting        {tag}  cotality-au  app7-no-facilitation  acknowledged  OAIC guide {guide}  chase from {chase}\n\
              done           {tag}  cotality-au  app7-source  fulfilled  OAIC guide {guide}\n"
         )
     );
@@ -105,6 +105,7 @@ fn reply_takes_only_the_answers_reasons_and_withdrawals_it_knows() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn a_credit_correction_shows_the_law_date_and_an_agreed_longer_period_moves_it() {
     use hadeshelm::core::deadline::past_weekend;
 
@@ -124,11 +125,14 @@ fn a_credit_correction_shows_the_law_date_and_an_agreed_longer_period_moves_it()
     done(&run(&home, &["sent", &tag]));
     let today = today();
     // 30 days that start on the day it was sent (s 20T(2)(a)).
-    let law = past_weekend(today + 29.days());
+    let (law, chase) = (
+        past_weekend(today + 29.days()),
+        past_weekend(today + 29.days()) + 1.days(),
+    );
     let stdout = done(&run(&home, &["status", "--due"]));
     assert!(
         stdout.contains(&format!(
-            "waiting        {tag}  equifax-au  s20t-correction  sent  law's last day {law}\n"
+            "waiting        {tag}  equifax-au  s20t-correction  sent  law's last day {law}  chase from {chase}\n"
         )),
         "{stdout}"
     );

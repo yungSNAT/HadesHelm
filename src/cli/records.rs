@@ -228,7 +228,9 @@ fn status_row_json((action, due, message, request): StatusRow<'_>) -> Value {
     json!({
         "tag": message.tag, "entry": message.entry, "lever": request.lever.name(),
         "status": named(request.status(message.sent().is_some())), "action": action.label(),
-        "due_kind": due_kind, "due_date": due_date(due), "unfinished": message.unfinished
+        "due_kind": due_kind, "due_date": due_date(due),
+        "next_chase_at": deadline::next_chase_at(action, due),
+        "unfinished": message.unfinished
     })
 }
 
@@ -400,8 +402,10 @@ pub(super) fn status_line(
     } else {
         ""
     };
+    let chase = deadline::next_chase_at(action, due)
+        .map_or(String::new(), |day| format!("  chase from {day}"));
     format!(
-        "{:<15}{}  {}  {}  {}{}{unfinished}",
+        "{:<15}{}  {}  {}  {}{}{chase}{unfinished}",
         action.label(),
         message.tag,
         message.entry,
