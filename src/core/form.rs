@@ -14,7 +14,7 @@ use serde::Serialize;
 use crate::core::html::{self, Field};
 
 /// A personal detail a form field asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Personal {
     Name,

@@ -260,23 +260,28 @@ struct GroupedField<'a> {
     options: usize,
 }
 
-/// Merge identical classified rows matching `(name, kind, label, personal)` when `name` is
-/// non-empty (such as repeated radio-group options), preserving first-seen order.
+/// Merge identical classified rows matching `(element, name, kind, label, personal)` when
+/// `name` is non-empty (such as repeated radio-group options), preserving first-seen order.
 fn group_fields(fields: &[form::Asked]) -> Vec<GroupedField<'_>> {
+    use std::collections::HashMap;
     let mut grouped: Vec<GroupedField<'_>> = Vec::with_capacity(fields.len());
+    let mut index: HashMap<(&str, &str, &str, &str, Option<form::Personal>), usize> =
+        HashMap::with_capacity(fields.len());
     for asked in fields {
-        if !asked.field.name.is_empty()
-            && let Some(existing) = grouped.iter_mut().find(|g| {
-                g.asked.field.element == asked.field.element
-                    && g.asked.field.name == asked.field.name
-                    && g.asked.field.kind == asked.field.kind
-                    && g.asked.field.label == asked.field.label
-                    && g.asked.personal == asked.personal
-            })
-        {
-            existing.required |= asked.field.required;
-            existing.options += 1;
-            continue;
+        if !asked.field.name.is_empty() {
+            let key = (
+                asked.field.element.as_str(),
+                asked.field.name.as_str(),
+                asked.field.kind.as_str(),
+                asked.field.label.as_str(),
+                asked.personal,
+            );
+            if let Some(&pos) = index.get(&key) {
+                grouped[pos].required |= asked.field.required;
+                grouped[pos].options += 1;
+                continue;
+            }
+            index.insert(key, grouped.len());
         }
         grouped.push(GroupedField {
             asked,
