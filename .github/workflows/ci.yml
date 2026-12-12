@@ -111,7 +111,10 @@ jobs:
           readobj="$(rustc --print sysroot | tr -d '\r')/lib/rustlib/$host/bin/llvm-readobj"
           "$readobj" --file-headers --needed-libs target/release/hadeshelm.exe > "$RUNNER_TEMP/readobj.txt"
           sed -n '/NeededLibraries \[/,/\]/p' "$RUNNER_TEMP/readobj.txt"
-          python "$policy/scripts/binary_release.py" linkage --target "$host" \
+          unset RELEASE_POLICY_BIN
+          . "$policy/scripts/gates.sh"
+          rp="$(release_policy_bin)"
+          "$rp" binary-release linkage --target "$host" \
             --readobj-output "$RUNNER_TEMP/readobj.txt"
 
   # The upload runs apart from the tests so the OIDC token is never available
