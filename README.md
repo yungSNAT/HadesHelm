@@ -30,30 +30,46 @@ If a draft folder contains manifests from both versions, HadesHelm leaves the dr
 
 ## Install
 
-Download the archive for your computer from the [latest release](https://github.com/yungSNAT/HadesHelm/releases/latest):
+### Homebrew on macOS or Linux
+
+Install HadesHelm from the [yungSNAT tap](https://github.com/yungSNAT/homebrew-tap) and check the installed version.
+
+```sh
+brew install yungSNAT/tap/hadeshelm
+hadeshelm --version
+brew test yungSNAT/tap/hadeshelm
+```
+
+### Windows, macOS or Linux downloads
+
+Choose the archive for your computer from the [latest release](https://github.com/yungSNAT/HadesHelm/releases/latest). These filenames are for [v0.2.0](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.2.0).
 
 | Computer | Archive |
 |---|---|
-| Linux, x86_64 | `hadeshelm-0.1.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, arm64 | `hadeshelm-0.1.0-aarch64-unknown-linux-musl.tar.gz` |
-| macOS, Intel | `hadeshelm-0.1.0-x86_64-apple-darwin.tar.gz` |
-| macOS, Apple silicon | `hadeshelm-0.1.0-aarch64-apple-darwin.tar.gz` |
-| Windows, x86_64 | `hadeshelm-0.1.0-x86_64-pc-windows-msvc.zip` |
-| Windows, arm64 | `hadeshelm-0.1.0-aarch64-pc-windows-msvc.zip` |
+| Linux, x86_64 | `hadeshelm-0.2.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, arm64 | `hadeshelm-0.2.0-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Intel | `hadeshelm-0.2.0-x86_64-apple-darwin.tar.gz` |
+| macOS, Apple silicon | `hadeshelm-0.2.0-aarch64-apple-darwin.tar.gz` |
+| Windows, x86_64 | `hadeshelm-0.2.0-x86_64-pc-windows-msvc.zip` |
+| Windows, arm64 | `hadeshelm-0.2.0-aarch64-pc-windows-msvc.zip` |
 
-Each archive holds the `hadeshelm` executable (`hadeshelm.exe` on Windows) with its licences. On Linux x86_64, for example, this downloads it, checks it against the release's `SHA256SUMS`, and shows what HadesHelm would send. It needs none of your details and sends nothing.
+Each archive contains `hadeshelm` (`hadeshelm.exe` on Windows) and its licences. On Linux x86_64, run these commands in an empty folder to download the archive, check its SHA-256 hash and preview a plan. The preview needs none of your details and sends nothing.
 
 ```bash
-curl -LO https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/hadeshelm-0.1.0-x86_64-unknown-linux-musl.tar.gz
-curl -LO https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/SHA256SUMS
-sha256sum --ignore-missing -c SHA256SUMS
-tar -xzf hadeshelm-0.1.0-x86_64-unknown-linux-musl.tar.gz hadeshelm
+release=https://github.com/yungSNAT/HadesHelm/releases/download/v0.2.0
+archive=hadeshelm-0.2.0-x86_64-unknown-linux-musl.tar.gz
+curl -fLO "$release/$archive" &&
+curl -fLO "$release/SHA256SUMS" &&
+awk -v file="$archive" '$2 == file' SHA256SUMS | sha256sum -c - &&
+tar -xzf "$archive" hadeshelm &&
 ./hadeshelm plan --pack start-here
 ```
 
 On macOS, check with `grep aarch64-apple-darwin.tar.gz SHA256SUMS | shasum -a 256 -c` (`x86_64-apple-darwin.tar.gz` on Intel). Move `hadeshelm` to a folder on your `PATH` to run it as `hadeshelm`. To check where an archive was built, run `gh attestation verify <archive> --repo yungSNAT/HadesHelm --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml`.
 
-To build it yourself instead, you need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/):
+### Build from source
+
+You need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/).
 
 ```bash
 cargo install --git https://github.com/yungSNAT/HadesHelm hadeshelm --locked
