@@ -38,6 +38,10 @@ fn names_identity_documents_by_their_many_words() {
         "Driver licence",
         "Passport number",
         "Medicare card",
+        "medicarecard",
+        "passportnumber",
+        "licenceno",
+        "passportid",
         "Proof of identity",
         "Tax file number",
         "Photo ID",
@@ -223,6 +227,10 @@ fn a_document_name_inside_other_words_is_not_one() {
         "Kimmi Cardinal",
         "Proof of agent authority",
         "Utility billing account",
+        "I agree to the licence terms",
+        "Accept the license agreement",
+        "passportnumbering",
+        "compassport",
     ] {
         let page = read(&format!("<input name=x aria-label=\"{words}\">"));
         assert_ne!(
@@ -234,6 +242,43 @@ fn a_document_name_inside_other_words_is_not_one() {
     }
     let page = read("<input name=x aria-label=\"Bus pass portal email\">");
     assert_eq!(page.fields[0].personal, Some(Personal::Email));
+}
+
+#[test]
+fn respects_textarea_contents_in_templates_and_soft_hyphens_in_labels() {
+    let page = read(
+        "<template><textarea></template></textarea><input type=password></template>\
+                     <label>Pass&shy;port<input name=x></label>",
+    );
+    assert_eq!(page.fields.len(), 1);
+    assert_eq!(page.account, Answer::Unclear);
+    assert_eq!(page.identity_document, Answer::Yes);
+}
+
+#[test]
+fn matches_all_labels_in_order_and_keeps_hidden_inputs_out() {
+    let page = read(
+        "<label for=doc&#49;>Passport</label>\
+         <input id=doc1 name=reference placeholder=Fallback>\
+         <label for=doc1>Primary</label>\
+         <input type='hidd&#101;n' name=passport>\
+         <textarea name=notes type=hidden></textarea>\
+         <select name=region type=hidden></select>",
+    );
+    assert_eq!(page.fields.len(), 3);
+    assert_eq!(page.fields[0].field.label, "Passport Primary");
+    assert_eq!(page.fields[0].personal, Some(Personal::IdentityDocument));
+    assert_eq!(page.fields[1].field.name, "notes");
+    assert_eq!(page.fields[2].field.name, "region");
+    assert_eq!(page.identity_document, Answer::Yes);
+}
+
+#[test]
+fn fallback_markup_in_a_frame_is_not_a_confirmed_upload() {
+    let page = read("<iframe><input type=file></iframe><input name=email>");
+    assert_eq!(page.identity_document, Answer::Unclear);
+    assert_eq!(page.frames, 1);
+    assert_eq!(page.fields.len(), 1);
 }
 
 #[test]

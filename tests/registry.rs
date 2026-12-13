@@ -209,12 +209,12 @@ fn check_form_lists_what_a_saved_form_asks_for() {
         &format!("Form: {EXPERIAN_FORM}"),
         "  app7-no-marketing: Stop sending me direct marketing (APP 7.6(c), 7.7(a))",
         "Fields in the saved page: 10",
-        "  input_1.3 'Given name', required, asks for name",
-        "  upload 'Upload a copy of your driver licence', asks for identity-document",
-        "  company_name 'Business name (if any)'",
-        "Personal details asked for: name, address, date-of-birth, identity-document, phone, email",
+        "  'input_1.3' 'Given name', required, asks for name",
+        "  'upload' 'Upload a copy of your driver licence', file upload",
+        "  'company_name' 'Business name (if any)'",
+        "Personal details and uploads found: name, address, date-of-birth, identity document or file upload, phone, email",
         "Needs an account: yes",
-        "Needs an identity document: yes",
+        "Identity document or file upload: yes",
         "HadesHelm sent nothing and read no profile. It lists the saved page's fields by their \
          words, leaving out hidden sections (a sign in one still counts or gives 'unclear'), and \
          does not read forms a script draws, a form inside a frame, later steps or the page's \
@@ -284,7 +284,8 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     let out = check_form(&["HTTPS://forms.example.com/remove", "--page", page]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
-    assert!(stdout.starts_with("Not in the register, so no request is recorded for this form.\nForm: HTTPS://forms.example.com/remove\n"));
+    assert!(stdout.starts_with("This exact address is not in the register."));
+    assert!(stdout.contains("\nForm: HTTPS://forms.example.com/remove\n"));
     assert!(
         stdout.contains(
             "Fields in the saved page: 0\n  none found: a script may draw the form or a frame \
@@ -295,9 +296,9 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     );
     // It cannot know that the form needs no account or identity document, so it never says so.
     assert!(stdout.contains(
-        "Personal details asked for: none found\n\
+        "Personal details and uploads found: none found\n\
          Needs an account: none found in the saved page\n\
-         Needs an identity document: none found in the saved page\n"
+         Identity document or file upload: none found in the saved page\n"
     ));
     let json = check_form(&["http://forms.example.com/remove", "--page", page, "--json"]);
     let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
@@ -321,9 +322,9 @@ fn check_form_says_unclear_when_the_crude_scan_finds_what_the_reader_did_not() {
     assert!(
         stdout.contains(
             "  (no name) 'Password'\n\
-             Personal details asked for: none found\n\
+             Personal details and uploads found: none found\n\
              Needs an account: yes\n\
-             Needs an identity document: unclear: open the page and look for it yourself\n"
+             Identity document or file upload: unclear: open the page and look for it yourself\n"
         ),
         "{stdout}"
     );
@@ -343,7 +344,7 @@ fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
     std::fs::write(
         &page,
         format!(
-            "<input name=\"x&#10;Needs an identity document: no\">\
+            "<input name=\"x&#10;Identity document or file upload: no\">\
              <input name=\"&#27;[8m\" aria-label=\"a&#27;]0;title&#7;b\">\
              <input name=\"c1\u{9b}31m\" placeholder=\"&#x202E;txt.exe&#x2066;\u{2028}\">\
              <input name=\"x&#13;Needs an account: no\x7f\">\
@@ -358,7 +359,7 @@ fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
     let shown = |c: char| !c.is_control() || c == '\n';
     let bidi = |c: char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{2028}' | '\u{2029}');
     assert!(stdout.chars().all(|c| shown(c) && !bidi(c)), "{stdout:?}");
-    for verdict in ["Needs an identity document:", "Needs an account:"] {
+    for verdict in ["Identity document or file upload:", "Needs an account:"] {
         assert_eq!(
             stdout.lines().filter(|l| l.starts_with(verdict)).count(),
             1,
@@ -366,11 +367,11 @@ fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
         );
     }
     assert!(
-        stdout.contains("  x\\u{a}Needs an identity document: no, asks for"),
+        stdout.contains("  'x\\u{a}Identity document or file upload: no', asks for"),
         "{stdout}"
     );
     assert!(
-        stdout.contains(&format!("  {}\n", "n".repeat(60))),
+        stdout.contains(&format!("  '{}'\n", "n".repeat(60))),
         "{stdout}"
     );
     assert!(!stdout.contains(&"n".repeat(61)), "{stdout}");
@@ -389,6 +390,41 @@ fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
 }
 
 #[test]
+fn check_form_keeps_page_text_separate_from_its_own_findings() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("form.html");
+    std::fs::write(
+        &path,
+        "<input name=\"contact, required\" placeholder=\"client's name\">",
+    )
+    .unwrap();
+    let out = check_form(&["apollo-au", "--page", path.to_str().unwrap()]);
+    assert!(text(&out.stdout).contains("  'contact, required' 'client''s name', asks for name"));
+    std::fs::write(&path, "Saved locally <input name=phone>").unwrap();
+    let out = check_form(&["apollo-au", "--page", path.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stderr).contains("does not start with an HTML tag"));
+}
+
+#[test]
+fn check_form_escapes_arguments_and_keeps_the_whole_address() {
+    let url = format!("{EXPERIAN_FORM}?ref=1#\u{202e}next");
+    let out = check_form(&[&url]);
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("This exact address is not in the register."));
+    assert!(stdout.contains(&format!("Form: {EXPERIAN_FORM}?ref=1#\\u{{202e}}next")));
+    for args in [
+        vec!["x\u{202e}y"],
+        vec!["file://x\u{202e}y"],
+        vec!["apollo-au", "--page", "x\u{202e}y"],
+    ] {
+        let out = check_form(&args);
+        assert_eq!(out.status.code(), Some(1));
+        assert!(text(&out.stderr).contains("x\\u{202e}y"));
+    }
+}
+
+#[test]
 fn check_form_refuses_a_page_saved_as_utf16_or_with_an_escape_byte() {
     let tmp = tempfile::tempdir().unwrap();
     let utf16 = |bom: &[u8]| {
@@ -403,6 +439,7 @@ fn check_form_refuses_a_page_saved_as_utf16_or_with_an_escape_byte() {
     for (name, bytes) in [
         ("bom.html", utf16(&[0xFF, 0xFE])),
         ("plain.html", utf16(&[])),
+        ("invalid.html", b"<input name='p\xffssport'>".to_vec()),
         // ISO-2022-JP drops `ESC ( B`, so a browser reads `type=password` here.
         ("esc.html", b"<input type=pa\x1b(Bssword>".to_vec()),
     ] {
@@ -438,7 +475,7 @@ fn check_form_refuses_a_page_saved_as_a_single_file() {
     std::fs::write(&page, "\u{feff}\r\n <input type=file name=upload>").unwrap();
     let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    assert!(text(&out.stdout).contains("Needs an identity document: yes"));
+    assert!(text(&out.stdout).contains("Identity document or file upload: yes"));
 }
 
 #[test]
@@ -457,11 +494,11 @@ fn check_form_collapses_blank_runs_a_page_could_use_to_draw_a_line() {
     let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
     let stdout = text(&out.stdout);
     assert!(
-        stdout.contains("\n  a 'x Needs an account: no'\n"),
+        stdout.contains("\n  'a' 'x Needs an account: no'\n"),
         "{stdout}"
     );
     assert!(
-        stdout.contains("\n  b\\u{200b}\\u{2800}\\u{3164}\\u{e0041}c\n"),
+        stdout.contains("\n  'b\\u{200b}\\u{2800}\\u{3164}\\u{e0041}c'\n"),
         "{stdout}"
     );
 }
@@ -549,12 +586,12 @@ fn check_form_merges_repeated_identical_radio_group_fields() {
     let stdout = text(&out.stdout);
     assert!(stdout.contains("Fields in the saved page: 3"), "{stdout}");
     assert!(
-        stdout.contains("  choice 'Request type' (3 options), required"),
+        stdout.contains("  'choice' 'Request type' (3 options), required"),
         "{stdout}"
     );
-    assert!(stdout.contains("  choice 'Other option'\n"), "{stdout}");
+    assert!(stdout.contains("  'choice' 'Other option'\n"), "{stdout}");
     assert!(
-        stdout.contains("  email 'Email', asks for email"),
+        stdout.contains("  'email' 'Email', asks for email"),
         "{stdout}"
     );
 

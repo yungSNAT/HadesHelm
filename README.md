@@ -128,6 +128,20 @@ Drafts default to `.eml` files (`X-Unsent: 1`, sanitised RFC 5322 headers) your 
 
 If you edit a draft or write your own words, `hadeshelm check <file>` warns of claims the law table does not support: a sentence that holds a word for erasing and a legal source or a word of duty, the GDPR, California's privacy law, foreign article numbers and time periods written as a number and a unit. A flag may be harmless. To check `--detail` text, save it to a file first. The check matches words and never stops you sending. It passes the law table's own wording wherever it appears, even where that row does not apply to the business you are writing to, and it refuses a file it cannot match, with the same warnings: an empty file, HTML, or a base64 or quoted-printable mail body. No warning does not mean a letter is accurate or legally sound, and the check is not legal advice.
 
+### How can I check a privacy form before filling it in?
+
+Save the blank form as UTF-8 HTML (up to 5 MiB). Run this in the folder where you saved it.
+
+```bash
+hadeshelm registry check-form experian-marketing-au --page saved.html
+```
+
+Use a business ID from `hadeshelm registry list` or put the form's public URL in quotes in its place. HadesHelm looks up the business in its Australian register and reads the local file. You can do this before `init`. It never visits the URL, fills in the form or submits it.
+
+Check which fields are marked as required. Add `--json` for a field list you can filter. A password field sets `page.account` to `true`. An optional upload alone can set `page.identity_document` to `true`, so check what the business actually wants before sharing ID.
+
+Read the live form yourself too. A script or a frame can hide fields from the saved copy. In JSON, `"unclear"` means the reader found a possible sign or could not interpret the page fully. `null` means it found no sign in that copy.
+
 ## What replies mean
 
 HadesHelm is draft-only by design: it never reads your mailbox, sends replies or chases businesses for you. You review and send each letter from your own mailbox, record each answer with `hadeshelm reply <tag> <answer>`, and `hadeshelm status` then lists what to do next. It sorts each request into one of 5 states (`action` in [`src/core/tracker/reply.rs`](src/core/tracker/reply.rs)):

@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! What a saved form page would ask of the user: its fields, which ask for personal
-//! details, and whether it needs an account or an identity document. The rules are word
+//! details, and signs of a password, identity document or file upload. The rules are word
 //! patterns over each field's name, `id`, `autocomplete` and label, so they can miss a field
 //! or misname one; a form drawn by a script shows no fields at all. Neither answer is 'none
 //! found' unless a crude second scan of the raw page agrees and the reader met nothing it
@@ -47,7 +47,7 @@ pub enum Answer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FormPage {
     pub fields: Vec<Asked>,
-    /// A password field: the form needs an account.
+    /// A password field, which may mean the user needs an account.
     pub account: Answer,
     /// A file upload anywhere in the page, shown or not, or a field naming an identity
     /// document.
@@ -144,7 +144,7 @@ const DOCUMENTS: [&str; 19] = [
 ];
 
 /// Whether `text` names an identity document: whether a run of its words spells a name in
-/// [`DOCUMENTS`], or its plural, with the spaces dropped. Words split at anything not a letter or digit,
+/// [`DOCUMENTS`], its plural or a field name like `passportnumber`. Words split at anything not a letter or digit,
 /// where a lower-case letter meets a capital and where letters meet digits.
 fn names_document(text: &str) -> bool {
     let mut words: Vec<String> = Vec::new();
@@ -164,10 +164,21 @@ fn names_document(text: &str) -> bool {
         let name = name.replace(' ', "");
         (0..words.len()).any(|i| {
             let mut spelt = String::new();
+            // A licence agreement asks for consent.
+            if matches!(name.as_str(), "licence" | "license")
+                && words
+                    .get(i + 1)
+                    .is_some_and(|w| matches!(w.as_str(), "agreement" | "terms"))
+            {
+                return false;
+            }
             words[i..].iter().any(|word| {
                 spelt.push_str(word);
                 spelt.len() >= name.len()
-            }) && spelt.strip_suffix('s').unwrap_or(&spelt) == name
+            }) && matches!(
+                spelt.strip_prefix(&name),
+                Some("" | "s" | "number" | "no" | "id" | "card")
+            )
         })
     })
 }

@@ -445,9 +445,9 @@ pub enum RegistryCommand {
     ///
     /// Names the form's address and the requests the register says it carries. With
     /// --page, it also reads a copy of the form page you saved from your browser and lists
-    /// its fields: which are required, which ask for personal details, and whether the form
-    /// needs an account or an identity document ('yes', 'unclear' or 'none found in the
-    /// saved page', never 'no'; a file upload it finds counts). 'None found' means only that
+    /// its fields, including which are marked required. Look for account, identity document
+    /// and upload prompts. In JSON, identity_document also counts optional file uploads.
+    /// An upload alone does not mean you need to provide ID. 'None found' means only that
     /// this reader found none: look at the form yourself before you send anything.
     /// HadesHelm makes no connection, submits nothing and reads no profile. Fields in hidden
     /// sections are left out of the list, though a sign in one still counts or gives

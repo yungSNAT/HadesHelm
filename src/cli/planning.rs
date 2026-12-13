@@ -79,8 +79,10 @@ pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Resul
         return Ok(());
     }
     if entries.is_empty() {
-        println!("Not in the register, so no request is recorded for this form.");
-        println!("Form: {target}");
+        println!(
+            "This exact address is not in the register. Check the form address, including any query or fragment."
+        );
+        println!("Form: {}", printable(target, false));
     }
     for (entry, forms) in &entries {
         println!("{}: {}", entry.id, entry.name);
@@ -120,7 +122,8 @@ fn form_target<'a>(register: &'a Register, target: &str) -> Result<Vec<EntryForm
     if !target.contains(':') {
         let entry = register.entries.get(target).ok_or_else(|| {
             format!(
-                "no register entry `{target}`; `hadeshelm registry list --query <name>` finds one"
+                "no register entry `{}`; `hadeshelm registry list --query <name>` finds one",
+                printable(target, false)
             )
         })?;
         return Ok(vec![(entry, forms_of(entry))]);
@@ -129,7 +132,10 @@ fn form_target<'a>(register: &'a Register, target: &str) -> Result<Vec<EntryForm
         .split_once("://")
         .map(|(s, _)| s.to_ascii_lowercase());
     if !matches!(scheme.as_deref(), Some("http" | "https")) {
-        return Err(format!("`{target}` is not an http or https address"));
+        return Err(format!(
+            "`{}` is not an http or https address",
+            printable(target, false)
+        ));
     }
     let wanted = address_key(target);
     Ok(register
@@ -177,7 +183,8 @@ fn address_key(url: &str) -> String {
 /// byte or saved as a single file (MHTML).
 fn read_page(path: &Path) -> Result<form::FormPage, String> {
     use std::io::Read;
-    let cannot = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
+    let name = printable(&path.to_string_lossy(), false);
+    let cannot = |e: std::io::Error| format!("cannot read {name}: {e}");
     let mut bytes = Vec::new();
     std::fs::File::open(path)
         .map_err(cannot)?
@@ -186,31 +193,31 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
         .map_err(cannot)?;
     if bytes.len() as u64 > MAX_PAGE {
         return Err(format!(
-            "{} is over 5 MiB; save the form page as HTML only",
-            path.display()
+            "{name} is over 5 MiB. Save the form page as HTML only."
         ));
     }
     // HTML holds no NUL byte; UTF-16 text holds one in every other byte of its markup. An
     // ISO-2022 page's escape sequences vanish as a browser decodes it, even inside a tag.
     if bytes.starts_with(&[0xFE, 0xFF])
         || bytes.starts_with(&[0xFF, 0xFE])
-        || bytes.iter().take(512).any(|&b| b == 0)
+        || bytes.contains(&0)
         || bytes.contains(&0x1B)
     {
         return Err(format!(
-            "{} is not UTF-8 text (it looks like UTF-16 or ISO-2022); save the form page again as HTML in UTF-8",
-            path.display()
+            "{name} is not UTF-8 text suitable for review. Save the form page again as HTML in UTF-8."
         ));
     }
     // A page saved as a single file is MHTML: mail headers, then quoted-printable HTML.
     let start = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     if start.trim_ascii_start().first().is_some_and(|&b| b != b'<') {
         return Err(format!(
-            "{} is not an HTML page (a page saved as a single file is MHTML); save the form page again as 'HTML only' or 'complete'",
-            path.display()
+            "{name} does not start with an HTML tag. For a single-file MHTML archive, save the form page again as 'HTML only' or 'complete'."
         ));
     }
-    Ok(form::read(&String::from_utf8_lossy(&bytes)))
+    let html = std::str::from_utf8(start).map_err(|_| {
+        format!("{name} is not UTF-8 text. Save the form page again as HTML in UTF-8.")
+    })?;
+    Ok(form::read(html))
 }
 
 /// Text from a saved page as it may be shown: each control, bidirectional and line
@@ -218,6 +225,11 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
 /// its `\u{..}` escape and each run of other whitespace as one space, so the page can
 /// neither forge nor hide nor reorder a line, cut at [`MAX_LABEL`] characters.
 fn visible(text: &str) -> String {
+    printable(text, true).chars().take(MAX_LABEL).collect()
+}
+
+/// Escape control characters even in arguments. Keep the full path or URL intact.
+fn printable(text: &str, collapse_spaces: bool) -> String {
     let mut shown = String::new();
     let mut space = false;
     for c in text.chars() {
@@ -242,7 +254,7 @@ fn visible(text: &str) -> String {
             );
         if hidden {
             shown.extend(c.escape_unicode());
-        } else if c.is_whitespace() {
+        } else if collapse_spaces && c.is_whitespace() {
             if !space {
                 shown.push(' ');
             }
@@ -251,7 +263,7 @@ fn visible(text: &str) -> String {
         }
         space = !hidden && c.is_whitespace();
     }
-    shown.chars().take(MAX_LABEL).collect()
+    shown
 }
 
 struct GroupedField<'a> {
@@ -295,11 +307,11 @@ fn group_fields(fields: &[form::Asked]) -> Vec<GroupedField<'_>> {
 fn format_grouped_field(group: &GroupedField<'_>) -> String {
     let asked = group.asked;
     let field = &asked.field;
-    let label = visible(&field.label);
-    let label = if label.is_empty() {
+    let quote = |s: &str| format!("'{}'", visible(s).replace('\'', "''"));
+    let label = if field.label.is_empty() {
         String::new()
     } else {
-        format!(" '{label}'")
+        format!(" {}", quote(&field.label))
     };
     let options = if group.options > 1 {
         format!(" ({} options)", group.options)
@@ -307,13 +319,15 @@ fn format_grouped_field(group: &GroupedField<'_>) -> String {
         String::new()
     };
     let required = if group.required { ", required" } else { "" };
-    let personal = asked
-        .personal
-        .map_or(String::new(), |p| format!(", asks for {}", named(p)));
+    let personal = match asked.personal {
+        Some(_) if field.kind == "file" => ", file upload".to_owned(),
+        Some(p) => format!(", asks for {}", named(p)),
+        None => String::new(),
+    };
     let name = if field.name.is_empty() {
         "(no name)".to_owned()
     } else {
-        visible(&field.name)
+        quote(&field.name)
     };
     format!("  {name}{label}{options}{required}{personal}")
 }
@@ -332,7 +346,14 @@ fn print_form_page(page: &form::FormPage) {
     if let n @ 1.. = page.frames {
         println!("Frames in the saved page: {n}; their forms are not read");
     }
-    let personal: Vec<String> = page.personal().into_iter().map(named).collect();
+    let personal: Vec<String> = page
+        .personal()
+        .into_iter()
+        .map(|p| match p {
+            form::Personal::IdentityDocument => "identity document or file upload".to_owned(),
+            _ => named(p),
+        })
+        .collect();
     let listed = if personal.is_empty() {
         "none found".to_owned()
     } else {
@@ -344,10 +365,10 @@ fn print_form_page(page: &form::FormPage) {
         form::Answer::Unclear => "unclear: open the page and look for it yourself",
         form::Answer::NoneFound => "none found in the saved page",
     };
-    println!("Personal details asked for: {listed}");
+    println!("Personal details and uploads found: {listed}");
     println!("Needs an account: {}", found(page.account));
     println!(
-        "Needs an identity document: {}",
+        "Identity document or file upload: {}",
         found(page.identity_document)
     );
 }

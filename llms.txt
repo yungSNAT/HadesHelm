@@ -18,6 +18,14 @@ for Windows, macOS or Linux. On macOS or Linux you can also run
 `brew test yungSNAT/tap/hadeshelm`. The [installation guide](https://github.com/yungSNAT/HadesHelm#install)
 explains how to check an archive or build from source.
 
+## Check a privacy form offline
+
+Save a blank form as UTF-8 HTML (up to 5 MiB). Run
+`hadeshelm registry check-form experian-marketing-au --page saved.html --json`
+before entering personal details. No profile is needed. An optional file upload
+can set `page.identity_document` to `true`. Check the live page for fields added
+by scripts or held in frames. See [how to check a saved form](https://github.com/yungSNAT/HadesHelm#how-can-i-check-a-privacy-form-before-filling-it-in).
+
 ## Start
 
 - [README](https://github.com/yungSNAT/HadesHelm#readme): commands, safety, what leaves your machine and what it will not do.

@@ -279,7 +279,7 @@ fn skip_element(lower: &str, start: &Tag) -> Option<usize> {
                 j
             });
         }
-        if !tag.closing && RAW_TEXT.contains(&tag.name.as_str()) {
+        if !tag.closing && (RAW_TEXT.contains(&tag.name.as_str()) || tag.name == "textarea") {
             i = raw_text_end(lower, i, &tag.name)?;
         } else if tag.name == name {
             if tag.closing {
@@ -429,6 +429,7 @@ fn entity(name: &str) -> Option<char> {
         "quot" => Some('"'),
         "apos" => Some('\''),
         "nbsp" => Some('\u{a0}'),
+        "shy" => Some('\u{ad}'),
         _ => match name.strip_prefix("#x").or_else(|| name.strip_prefix("#X")) {
             Some(hex) => numeric(hex, 16),
             None => name.strip_prefix('#').and_then(|dec| numeric(dec, 10)),

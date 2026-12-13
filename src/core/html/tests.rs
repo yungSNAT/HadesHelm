@@ -84,6 +84,7 @@ fn the_weekly_check_reads_type_as_written_and_only_inputs_have_a_kind() {
     let html = "<input type=\"&#104;idden\" name=a><textarea type=hidden name=t></textarea>\
         <textarea type=password name=p></textarea>";
     assert_eq!(field_names(html), ["a", "p"]);
+    assert_eq!(fields(html)[0].name, "t");
     assert_eq!(fields(html)[1].kind, "");
 }
 
