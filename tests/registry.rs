@@ -679,11 +679,13 @@ fn check_form_stops_before_an_escape_that_would_not_fit() {
     let fits = "x".repeat(52);
     let long = "x".repeat(57);
     let padding = "\u{fe0f} ".repeat(31);
+    let selectors = "\u{fe0f}".repeat(52);
     std::fs::write(
         &path,
         format!(
             "<input name='{fits}\u{e000}' aria-label='{long}\u{e000}'>\
-             <input name=area aria-label='{padding}Region'>"
+             <input name=area aria-label='{padding}Region'>\
+             <input name=country aria-label='\u{200b}{selectors}Country\u{2061} code'>"
         ),
     )
     .unwrap();
@@ -694,6 +696,7 @@ fn check_form_stops_before_an_escape_that_would_not_fit() {
     assert!(stdout.contains(&format!("'{expected}'")));
     assert!(stdout.contains(&format!("'{long}…'")));
     assert!(stdout.contains("'Region'"));
+    assert!(stdout.contains("'Country\\u{2061} code'"));
 
     let out = check_form(&["apollo-au", "--page", page, "--json"]);
     let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -701,6 +704,7 @@ fn check_form_stops_before_an_escape_that_would_not_fit() {
     assert_eq!(field["name"], expected);
     assert_eq!(field["label"], format!("{long}…"));
     assert_eq!(data["page"]["fields"][1]["label"], "Region");
+    assert_eq!(data["page"]["fields"][2]["label"], "Country\\u{2061} code");
 }
 
 #[test]

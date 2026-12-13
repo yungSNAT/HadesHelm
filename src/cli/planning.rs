@@ -255,19 +255,14 @@ fn hidden(c: char) -> bool {
         )
 }
 
-// A variation selector can change a visible character, but is no prompt by itself.
+// Start the preview at the prompt. A selector without a base or a run of hidden
+// characters can otherwise push all the readable text past the limit.
 fn label_text(label: &str) -> &str {
-    // A selector without a base must not use up the preview before the prompt.
-    let padding = |c: char| {
-        (c.is_whitespace() && !hidden(c))
+    label.trim_start_matches(|c: char| {
+        c.is_whitespace()
+            || hidden(c)
             || matches!(c, '\u{180b}'..='\u{180d}' | '\u{180f}' | '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}')
-    };
-    let label = label.trim_start_matches(padding);
-    if label.chars().all(|c| hidden(c) || padding(c)) {
-        ""
-    } else {
-        label
-    }
+    })
 }
 
 /// Escape control characters even in arguments. Keep the full path or URL intact.
