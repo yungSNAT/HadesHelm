@@ -134,6 +134,10 @@ impl Region {
 /// whole document, ignoring comments and skipped elements; tags removed; entities
 /// decoded; whitespace collapsed to single spaces.
 pub fn main_text(html: &str) -> String {
+    page_text(html, false)
+}
+
+fn page_text(html: &str, label: bool) -> String {
     // ASCII lowercasing keeps every byte offset, so indexes into `lower` fit `html`.
     let lower = html.to_ascii_lowercase();
     let (mut main, mut body, mut all) = (Region::new("main"), Region::new("body"), String::new());
@@ -151,7 +155,7 @@ pub fn main_text(html: &str) -> String {
                 body.tag(&tag);
                 tag.end
             } else {
-                skip_element(&lower, &tag).unwrap_or(lower.len())
+                skip_element(&lower, &tag, label).unwrap_or(lower.len())
             };
             " "
         } else {
@@ -172,6 +176,13 @@ pub fn main_text(html: &str) -> String {
         body.text
     } else {
         all
+    };
+    // In label text, legacy soft hyphens do not need a semicolon. Keep attribute
+    // values and the register's evidence hash normalisation rules unchanged.
+    let text = if label {
+        text.replace("&shy;", "&#173;").replace("&shy", "&#173;")
+    } else {
+        text
     };
     decode_entities(&text)
         .split_whitespace()
@@ -244,7 +255,7 @@ fn attribute(tag: &str, wanted: &str) -> Option<String> {
 /// The index just past the end of the skipped element that `start` opens, or `None` if the
 /// document ends first. Raw-text elements end at their first end tag; `template` and `svg`
 /// nest, skipping comments and CDATA sections, and `<svg/>` closes itself.
-fn skip_element(lower: &str, start: &Tag) -> Option<usize> {
+fn skip_element(lower: &str, start: &Tag, saved_form: bool) -> Option<usize> {
     let name = start.name.as_str();
     if RAW_TEXT.contains(&name) {
         return raw_text_end(lower, start.end, name);
@@ -279,7 +290,9 @@ fn skip_element(lower: &str, start: &Tag) -> Option<usize> {
                 j
             });
         }
-        if !tag.closing && (RAW_TEXT.contains(&tag.name.as_str()) || tag.name == "textarea") {
+        if !tag.closing
+            && (RAW_TEXT.contains(&tag.name.as_str()) || saved_form && tag.name == "textarea")
+        {
             i = raw_text_end(lower, i, &tag.name)?;
         } else if tag.name == name {
             if tag.closing {
@@ -429,7 +442,6 @@ fn entity(name: &str) -> Option<char> {
         "quot" => Some('"'),
         "apos" => Some('\''),
         "nbsp" => Some('\u{a0}'),
-        "shy" => Some('\u{ad}'),
         _ => match name.strip_prefix("#x").or_else(|| name.strip_prefix("#X")) {
             Some(hex) => numeric(hex, 16),
             None => name.strip_prefix('#').and_then(|dec| numeric(dec, 10)),

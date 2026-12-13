@@ -79,6 +79,14 @@ fn an_empty_for_labels_nothing() {
 }
 
 #[test]
+fn evidence_hashes_keep_their_original_character_reference_rules() {
+    assert_eq!(
+        main_text("<p>&shy; &shyport &colon;</p>"),
+        "&shy; &shyport &colon;"
+    );
+}
+
+#[test]
 fn the_weekly_check_reads_type_as_written_and_only_inputs_have_a_kind() {
     // As the weekly form check always has: `type` is not entity-decoded for its tests.
     let html = "<input type=\"&#104;idden\" name=a><textarea type=hidden name=t></textarea>\

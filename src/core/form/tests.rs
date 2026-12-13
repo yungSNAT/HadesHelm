@@ -228,6 +228,7 @@ fn a_document_name_inside_other_words_is_not_one() {
         "Proof of agent authority",
         "Utility billing account",
         "I agree to the licence terms",
+        "I accept the licence’s terms",
         "Accept the license agreement",
         "passportnumbering",
         "compassport",
@@ -245,6 +246,16 @@ fn a_document_name_inside_other_words_is_not_one() {
 }
 
 #[test]
+fn separate_labels_do_not_turn_a_licence_into_a_licence_agreement() {
+    for (a, b) in [("Licence", "Terms apply"), ("Terms apply", "Licence")] {
+        let page = read(&format!(
+            "<input id=x name=ref><label for=x>{a}</label><label for=x>{b}</label>"
+        ));
+        assert_eq!(page.identity_document, Answer::Yes);
+    }
+}
+
+#[test]
 fn respects_textarea_contents_in_templates_and_soft_hyphens_in_labels() {
     let page = read(
         "<template><textarea></template></textarea><input type=password></template>\
@@ -253,6 +264,12 @@ fn respects_textarea_contents_in_templates_and_soft_hyphens_in_labels() {
     assert_eq!(page.fields.len(), 1);
     assert_eq!(page.account, Answer::Unclear);
     assert_eq!(page.identity_document, Answer::Yes);
+    let page = read("<input id='form:doc'><label for='form&colon;doc'>Pass&shyport</label>");
+    assert_eq!(page.identity_document, Answer::Yes);
+    let page = read("<input id='form&colon;doc'><label for='form:doc'>Passport</label>");
+    assert_eq!(page.identity_document, Answer::Yes);
+    let page = read("<input aria-label='Pass&shyport'>");
+    assert_eq!(page.fields[0].field.label, "Pass&shyport");
 }
 
 #[test]
@@ -266,7 +283,7 @@ fn matches_all_labels_in_order_and_keeps_hidden_inputs_out() {
          <select name=region type=hidden></select>",
     );
     assert_eq!(page.fields.len(), 3);
-    assert_eq!(page.fields[0].field.label, "Passport Primary");
+    assert_eq!(page.fields[0].field.label, "Passport | Primary");
     assert_eq!(page.fields[0].personal, Some(Personal::IdentityDocument));
     assert_eq!(page.fields[1].field.name, "notes");
     assert_eq!(page.fields[2].field.name, "region");

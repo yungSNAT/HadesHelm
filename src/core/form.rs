@@ -164,10 +164,11 @@ fn names_document(text: &str) -> bool {
         let name = name.replace(' ', "");
         (0..words.len()).any(|i| {
             let mut spelt = String::new();
-            // A licence agreement asks for consent.
+            // A licence agreement, or the licence's terms, asks for consent.
+            let after = i + 1 + usize::from(words.get(i + 1).is_some_and(|w| w == "s"));
             if matches!(name.as_str(), "licence" | "license")
                 && words
-                    .get(i + 1)
+                    .get(after)
                     .is_some_and(|w| matches!(w.as_str(), "agreement" | "terms"))
             {
                 return false;
@@ -192,7 +193,11 @@ fn personal(field: &Field) -> Option<Personal> {
     );
     let words = raw.to_lowercase();
     let has = |list: &[&str]| list.iter().any(|w| words.contains(w));
-    if field.kind == "file" || names_document(&raw) {
+    // An independent 'Licence' label still counts beside a 'Terms apply' label.
+    if field.kind == "file"
+        || names_document(&raw)
+        || field.label.contains(" | ") && field.label.split(" | ").any(names_document)
+    {
         Some(Personal::IdentityDocument)
     } else if field.kind == "password" {
         None

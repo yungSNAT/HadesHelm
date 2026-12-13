@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use super::{
-    SKIPPED, Tag, attribute, comment_end, decode_entities, entity, main_text, or_end, raw_text_end,
+    SKIPPED, Tag, attribute, comment_end, decode_entities, entity, or_end, page_text, raw_text_end,
     skip_element, tag_at,
 };
 
@@ -39,7 +39,7 @@ pub struct Field {
     pub required: bool,
     pub id: String,
     pub autocomplete: String,
-    /// The text of its `label`, else its `aria-label`, else its `placeholder`.
+    /// Labels in page order, else the `aria-label` or `placeholder`.
     pub label: String,
 }
 
@@ -105,7 +105,7 @@ fn scan_fields(html: &str, weekly: bool) -> (Vec<Field>, bool) {
             // skips to the end of the document, so later fields read as missing: a false
             // alarm that fails the run, never a field counted as served, and a doubt for
             // check-form. Track implied end tags if a listed form ever trips it.
-            i = or_end(skip_element(&lower, &tag), &lower, &mut unsure);
+            i = or_end(skip_element(&lower, &tag, !weekly), &lower, &mut unsure);
             if hidden {
                 labels.cut(j..i);
             }
@@ -251,7 +251,7 @@ impl Labels {
     /// reference that is not decoded.
     fn tag(&mut self, html: &str, tag: &Tag, at: usize, fields: usize) -> bool {
         if !tag.closing {
-            let target = attribute(&html[at..tag.end], "for").map(|id| decode_entities(&id));
+            let target = attribute(&html[at..tag.end], "for").map(|id| field_id(&id));
             self.open = Some((target, tag.end, fields));
             return false;
         }
@@ -272,7 +272,8 @@ impl Labels {
             from = cut.end.min(at).max(from);
         }
         text.push_str(&html[from..at]);
-        self.closed.push((target, main_text(&text), first..fields));
+        self.closed
+            .push((target, page_text(&text, true), first..fields));
         !references_ok(&text)
     }
 
@@ -297,12 +298,17 @@ impl Labels {
                 if named.insert(n) {
                     *label = text;
                 } else {
-                    label.push(' ');
+                    label.push_str(" | ");
                     label.push_str(&text);
                 }
             }
         }
     }
+}
+
+/// Resolve the same references on both sides of a label's `for` and a field's `id`.
+fn field_id(raw: &str) -> String {
+    decode_entities(&raw.replace("&colon;", "&#58;"))
 }
 
 /// The field a start tag `source` of `element` serves, or `None` if a user cannot fill it
@@ -335,7 +341,7 @@ fn control(source: &str, element: &str, shown: bool, weekly: bool) -> Option<Fie
         kind,
         required: attribute(source, "required").is_some()
             || text("aria-required").eq_ignore_ascii_case("true"),
-        id: text("id"),
+        id: attribute(source, "id").map_or_else(String::new, |id| field_id(&id)),
         autocomplete: text("autocomplete").to_ascii_lowercase(),
         label: [text("aria-label"), text("placeholder")]
             .into_iter()
