@@ -20,6 +20,10 @@ explains how to check an archive or build from source. The [Windows walkthrough]
 checks the ZIP against `SHA256SUMS` and previews a plan in PowerShell 7.
 No profile is needed for the preview.
 
+Neither v0.2.0 macOS binary has an Apple Developer ID signature. The Apple
+silicon binary has an ad hoc signature. The Intel binary has no embedded
+signature. See the [source build instructions](https://github.com/yungSNAT/HadesHelm#build-from-source).
+
 ## Check a privacy form offline
 
 Save a blank form as UTF-8 HTML (up to 5 MiB). Run
@@ -30,7 +34,9 @@ by scripts or held in frames. See [how to check a saved form](https://github.com
 
 If a field has a blank `label` in `page.fields`, check the live form for a
 heading, a table cell or a prompt linked with `aria-labelledby`. A missing
-prompt can hide a request for ID.
+prompt can hide a request for ID. The text view on main counts fields with
+no label text, including labels containing only spaces and zero-width spaces.
+The v0.2.0 release omits this count.
 
 ## Track a partial reply
 

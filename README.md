@@ -9,7 +9,7 @@
 
 <div align="center">
 
-[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) [![Codecov coverage](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm) [![Mutation score (CLI arguments)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FyungSNAT%2FHadesHelm%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md) [![SonarCloud quality gate](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_GhostSoap&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard) [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/yungSNAT/GhostSoap.svg)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/GhostSoap) [![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml) [![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml)<br>
+[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) [![Codecov coverage](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm) [![Mutation score (CLI arguments)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FyungSNAT%2FHadesHelm%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md) [![SonarCloud quality gate](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_GhostSoap&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/yungSNAT/HadesHelm/badge)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/HadesHelm) [![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml) [![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml)<br>
 [![rust: 1.99+](.github/assets/badges/rust.svg)](https://www.rust-lang.org/) [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](#licences) [![forms last checked](https://yungsnat.github.io/HadesHelm/forms-checked.svg)](#checks-you-can-repeat) [![evidence last checked](https://yungsnat.github.io/HadesHelm/evidence-checked.svg)](#checks-you-can-repeat)
 
 [Web page](https://yungsnat.github.io/HadesHelm/) · [Install](#install) · [Use](#use) · [What replies mean](#what-replies-mean) · [With an AI agent](#with-an-ai-agent) · [Safety](#safety) · [What leaves your machine](#what-leaves-your-machine) · [When to choose something else](#when-to-choose-something-else) · [Development](#development) · [Credits](#credits) · [Licences](#licences)
@@ -92,6 +92,8 @@ tar -xzf "$archive" hadeshelm &&
 
 On macOS, check with `grep aarch64-apple-darwin.tar.gz SHA256SUMS | shasum -a 256 -c` (`x86_64-apple-darwin.tar.gz` on Intel). Move `hadeshelm` to a folder on your `PATH` to run it as `hadeshelm`. To check where an archive was built, run `gh attestation verify <archive> --repo yungSNAT/HadesHelm --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml`.
 
+**Are the macOS downloads signed?** Neither v0.2.0 binary has an Apple Developer ID signature. The Apple silicon binary has an ad hoc signature. The Intel binary has no embedded signature. The archive checksum and build attestation are separate checks. You can also [build from source](#build-from-source).
+
 ### Build from source
 
 You need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/).
@@ -168,9 +170,12 @@ Check which fields are marked as required. Add `--json` for a field list you can
 **What if a field has no label?** Check the live form for instructions in a
 heading, a table cell or text linked with `aria-labelledby`. These can ask for
 ID even when the saved page check finds no sign of it. Look for a blank
-`label` in `page.fields` in JSON. The text view on main also counts listed
-fields where it found no label text. A group of identical radio options counts
-once. HadesHelm can use `aria-label` or placeholder text when a label is absent.
+`label` in `page.fields` in JSON. HadesHelm can use `aria-label` or placeholder
+text when a label is absent.
+
+The text view on main counts fields with no label text. A label containing
+only spaces and zero-width spaces counts as blank. A group of identical radio
+options counts once. The v0.2.0 release omits this count.
 
 Read the live form yourself too. A script or a frame can hide fields from the saved copy. In JSON, `"unclear"` means the reader found a possible sign or could not interpret the page fully. `null` means it found no sign in that copy.
 
