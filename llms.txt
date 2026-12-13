@@ -26,6 +26,12 @@ before entering personal details. No profile is needed. An optional file upload
 can set `page.identity_document` to `true`. Check the live page for fields added
 by scripts or held in frames. See [how to check a saved form](https://github.com/yungSNAT/HadesHelm#how-can-i-check-a-privacy-form-before-filling-it-in).
 
+## Track a partial reply
+
+Run `hadeshelm status` to find the tag and request IDs. Use `hadeshelm reply`
+with `--lever` for each affected request. Without it, the answer applies to the
+whole letter. See [how to record and correct a partial reply](https://github.com/yungSNAT/HadesHelm#how-do-i-track-a-reply-that-covers-only-part-of-a-letter).
+
 ## Start
 
 - [README](https://github.com/yungSNAT/HadesHelm#readme): commands, safety, what leaves your machine and what it will not do.

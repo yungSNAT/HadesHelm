@@ -175,6 +175,54 @@ Run `hadeshelm law --replies` (or `hadeshelm law --replies --json`) for the full
 
 To leave a business out of a pack, add `--exclude-entry` with its ID to both your plan and your draft. For example, `hadeshelm plan --pack start-here --exclude-entry cotality-au` previews that pack without Cotality. You can repeat the option. Each exclusion applies to that run.
 
+### How do I track a reply that covers only part of a letter?
+
+Run `hadeshelm status` and find the rows with your letter’s tag. Each row has
+a request ID, called a lever. Use `--lever` once for each request the reply
+covers. **Omitting it records the answer against every request in the letter.**
+
+Suppose you have already recorded a letter as sent. It asks a business to
+stop marketing to you, stop helping others market to you and tell you where
+it got your details. The business confirms the first and third requests only.
+Use your own tag in place of `HH-7K3QX` and record only what happened.
+
+```sh
+hadeshelm reply HH-7K3QX fulfilled --lever app7-no-marketing --lever app7-source
+hadeshelm status
+```
+
+The 2 answered requests show as `done`. Only `app7-no-facilitation` is still
+outstanding. A duplicate of the same reply needs no new entry.
+
+If you discover that you marked the source request as fulfilled by mistake,
+withdraw just that answer. HadesHelm keeps the original entry in the history.
+
+```sh
+hadeshelm reply HH-7K3QX --withdraw status --lever app7-source
+hadeshelm status
+```
+
+Both `app7-source` and `app7-no-facilitation` are now outstanding. If the
+business then confirms it has stopped helping others market to you, record
+that answer separately.
+
+```sh
+hadeshelm reply HH-7K3QX fulfilled --lever app7-no-facilitation
+hadeshelm status
+```
+
+Only `app7-source` remains outstanding. If the next reply answers only part
+of that request, record it as partial.
+
+```sh
+hadeshelm reply HH-7K3QX partial --lever app7-source
+hadeshelm status
+```
+
+The row shows `action needed`. Keep a private checklist of the missing
+details. Status shows the request as a whole and leaves out reply notes.
+These commands update your local records. They send nothing.
+
 ## With an AI agent
 
 [`skills/hadeshelm/SKILL.md`](skills/hadeshelm/SKILL.md) lets an AI agent help you choose requests and explain them, using `hadeshelm plan --pack start-here --json` and `hadeshelm law --json`, which need no profile. You still run `init` and `draft` and send every letter yourself.
