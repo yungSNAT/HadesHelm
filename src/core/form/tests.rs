@@ -190,6 +190,32 @@ fn checks_a_formatted_fallback_prompt_without_showing_it() {
 }
 
 #[test]
+fn checks_skipped_prompts_without_listing_their_controls() {
+    use Answer::{NoneFound, Unclear};
+
+    for (prompt, account, document) in [
+        ("Pass<b>word</b>", Unclear, NoneFound),
+        ("Tax <b>fi</b>le number", NoneFound, Unclear),
+        ("Area or region", NoneFound, NoneFound),
+    ] {
+        let label = format!("<LABEL>{prompt}<select name=q></select></LABEL>");
+        for html in [
+            format!("<!-- {label} -->"),
+            format!("<div hidden>{label}</div>"),
+            format!("<template>{label}</template>"),
+        ] {
+            let page = read(&html);
+            assert!(page.fields.is_empty(), "{html}");
+            assert_eq!(
+                (page.account, page.identity_document),
+                (account, document),
+                "{html}"
+            );
+        }
+    }
+}
+
+#[test]
 fn names_details_by_type_autocomplete_and_words() {
     let page = read(
         "<input name=a autocomplete=tel-national><input name=passport_no>\

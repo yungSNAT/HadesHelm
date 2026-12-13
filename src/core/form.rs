@@ -157,6 +157,14 @@ pub fn read(page: &str) -> FormPage {
     });
     for run in html::crude_runs(&raw) {
         check(&run);
+        // The field reader skips hidden and commented labels. Their markup can
+        // still split a warning across tags.
+        if run
+            .get(..6)
+            .is_some_and(|s| s.eq_ignore_ascii_case("<label"))
+        {
+            check(&html::main_text(&run));
+        }
     }
     let answer = |found: bool, sign: bool| {
         if found {
