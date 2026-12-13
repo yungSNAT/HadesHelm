@@ -207,6 +207,22 @@ Run `hadeshelm law --replies` (or `hadeshelm law --replies --json`) for the full
 
 To leave a business out of a pack, add `--exclude-entry` with its ID to both your plan and your draft. For example, `hadeshelm plan --pack start-here --exclude-entry cotality-au` previews that pack without Cotality. You can repeat the option. Each exclusion applies to that run.
 
+### How do I check a tracker backup?
+
+With HadesHelm closed, copy `state.age` from your data folder to a separate
+private folder. This encrypted file holds the tracker. Keep the passphrase
+and any draft letters you need. A plaintext `export` is a readable record.
+HadesHelm cannot import it.
+
+To check the copy, open a fresh terminal and set `HADESHELM_HOME` to the
+folder containing the copy. Run `hadeshelm status` and check for a letter
+tag you recognise. Close that terminal afterwards so later commands use
+your usual tracker.
+
+If status reports `DEGRADED`, the counts are unknown. Check the folder and
+passphrase. Keep the original file intact whilst you check a backup.
+Reading a backup does not recover changes made after the copy.
+
 ### How do I track a reply that covers only part of a letter?
 
 Run `hadeshelm status` and find the rows with your letter’s tag. Each row has

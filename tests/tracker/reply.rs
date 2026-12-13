@@ -253,12 +253,39 @@ fn a_status_that_cannot_read_the_state_is_degraded_not_empty() {
         &["status", "--json", "--passphrase-stdin"],
         "wrong\n",
     );
+    assert_degraded_json(&out);
+}
+
+fn assert_degraded_json(out: &Output) {
     assert!(!out.status.success());
     let degraded: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
         degraded,
         serde_json::json!({"degraded": true, "counts": null, "requests": null, "notice": null})
     );
+}
+
+#[test]
+fn a_damaged_tracker_stays_intact_and_a_separate_backup_still_opens() {
+    let (tmp, home, _drafts, tag, _file) = start_drafted();
+    let path = state::state_path(&home);
+    let original = fs::read(&path).unwrap();
+    let backup = tmp.path().join("backup");
+    fs::create_dir(&backup).unwrap();
+    fs::copy(&path, state::state_path(&backup)).unwrap();
+
+    let mut changed = original.clone();
+    *changed.last_mut().unwrap() ^= 1;
+    for damaged in [&original[..original.len() - 1], &changed[..]] {
+        fs::write(&path, damaged).unwrap();
+        assert_degraded_json(&run(&home, &["status", "--json"]));
+        refused(&run(&home, &["sent", &tag]));
+        assert!(fs::read(&path).unwrap() == damaged);
+    }
+
+    let status = done(&run(&backup, &["status"]));
+    assert!(status.contains(&tag));
+    assert!(fs::read(state::state_path(&backup)).unwrap() == original);
 }
 
 #[test]

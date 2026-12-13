@@ -38,6 +38,12 @@ Run `hadeshelm status` to find the tag and request IDs. Use `hadeshelm reply`
 with `--lever` for each affected request. Without it, the answer applies to the
 whole letter. See [how to record and correct a partial reply](https://github.com/yungSNAT/HadesHelm#how-do-i-track-a-reply-that-covers-only-part-of-a-letter).
 
+## Check a tracker backup
+
+HadesHelm reads the encrypted `state.age` file. It cannot import a plaintext
+export. If status says `DEGRADED`, the counts are unknown. Keep the original
+file and [check a separate copy](https://github.com/yungSNAT/HadesHelm#how-do-i-check-a-tracker-backup).
+
 ## Start
 
 - [README](https://github.com/yungSNAT/HadesHelm#readme): commands, safety, what leaves your machine and what it will not do.
