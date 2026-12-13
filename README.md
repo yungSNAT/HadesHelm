@@ -185,17 +185,24 @@ Use a business ID from `hadeshelm registry list` or put the form's public URL in
 
 Check which fields are marked as required. Add `--json` for a field list you can filter. A listed password field sets `page.account` to `true`, even if it is optional. An optional upload alone can set `page.identity_document` to `true`, so check what the business actually wants before sharing ID.
 
-**What if a field has no label?** Check the live form for instructions in a
-heading, a table cell or text linked with `aria-labelledby`. These can ask for
-ID even when the saved page check finds no sign of it. Look for a blank
-`label` in `page.fields` in JSON. HadesHelm can use `aria-label` or placeholder
-text when a label is absent.
+**What if a field has no label?** Look for a blank `label` in `page.fields`.
+HadesHelm can use `aria-label` or placeholder text when a label is absent.
+Check the live form too. A heading or a table cell can ask for ID.
 
-The text view on main counts fields with no label text. A label containing
+On main, the text view counts fields with no label text. A label containing
 only spaces and zero-width spaces counts as blank. A group of identical radio
-options counts once. The v0.2.0 release omits this count.
+options counts once. A field can also link to a name or instruction elsewhere
+on the page. On main, `aria-labelledby` and `aria-describedby` can trigger a
+warning without adding that text to the field list. The v0.2.0 release lacks
+the blank label count and this linked prompt check.
 
-Read the live form yourself too. A script or a frame can hide fields from the saved copy. In JSON, `"unclear"` means the reader found a possible sign or could not interpret the page fully. `null` means it found no sign in that copy.
+**What does the frame count mean?** `page.frames` counts `iframe` and `frame`
+start tags in the saved HTML. Even a comment can contain one. HadesHelm
+cannot tell how many frames you see or read a form inside one. Check the live
+page for fields in frames, added by scripts or shown at a later step.
+
+In JSON, `"unclear"` means the reader found a possible sign or could not
+interpret the page fully. `null` means it found no sign in that copy.
 
 ## What replies mean
 

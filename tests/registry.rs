@@ -215,10 +215,9 @@ fn check_form_lists_what_a_saved_form_asks_for() {
         "Personal details and uploads found: name, address, date-of-birth, identity document or file upload, phone, email",
         "Password field: yes",
         "Identity document or file upload: yes",
-        "HadesHelm sent nothing and read no profile. It lists the saved page's fields by their \
-         words, leaving out hidden sections (a sign in one still counts or gives 'unclear'), and \
-         does not read forms a script draws, a form inside a frame, later steps or the page's \
-         other text, so check the form itself before you fill it in.",
+        "HadesHelm sent nothing and read no profile. The list omits hidden sections. \
+         Hidden or linked prompts can still trigger a warning. Check the live form for fields \
+         added by scripts, inside frames or on later pages.",
     ] {
         assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
     }
@@ -278,7 +277,8 @@ fn check_form_without_a_page_names_the_forms_and_their_levers() {
 fn check_form_reads_a_page_for_a_form_outside_the_register() {
     let tmp = tempfile::tempdir().unwrap();
     let page = tmp.path().join("app.html");
-    let html = "<div id=app></div><script>draw()</script><IFRAME src=/f></iframe><frameset>";
+    let html = "<div id=app></div><script>draw()</script><IFRAME src=/f></iframe><frameset>\
+                <!-- <iframe src=/old></iframe> -->";
     std::fs::write(&page, html).unwrap();
     let page = page.to_str().unwrap();
     let out = check_form(&["HTTPS://forms.example.com/remove", "--page", page]);
@@ -289,8 +289,8 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     assert!(
         stdout.contains(
             "Fields in the saved page: 0\n  none found: a script may draw the form or a frame \
-             may hold it. Save the page again once the form shows.\nFrames in the saved page: 1; \
-             their forms are not read\n"
+             may hold it. Save the page again once the form shows.\n\
+             Frame tags in saved HTML: 2 (includes matches in comments)\n"
         ),
         "{stdout}"
     );
@@ -305,7 +305,7 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     assert_eq!(json["entries"], serde_json::json!([]));
     assert_eq!(json["page"]["account"], serde_json::Value::Null);
     assert_eq!(json["page"]["identity_document"], serde_json::Value::Null);
-    assert_eq!(json["page"]["frames"], 1);
+    assert_eq!(json["page"]["frames"], 2);
 }
 
 #[test]

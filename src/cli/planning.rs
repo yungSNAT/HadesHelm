@@ -117,10 +117,9 @@ pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Resul
         Some(page) => print_form_page(page),
     }
     println!(
-        "HadesHelm sent nothing and read no profile. It lists the saved page's fields by their \
-         words, leaving out hidden sections (a sign in one still counts or gives 'unclear'), and \
-         does not read forms a script draws, a form inside a frame, later steps or the page's \
-         other text, so check the form itself before you fill it in."
+        "HadesHelm sent nothing and read no profile. The list omits hidden sections. \
+         Hidden or linked prompts can still trigger a warning. Check the live form for fields \
+         added by scripts, inside frames or on later pages."
     );
     Ok(())
 }
@@ -399,7 +398,7 @@ fn print_form_page(page: &form::FormPage) {
         );
     }
     if let n @ 1.. = page.frames {
-        println!("Frames in the saved page: {n}; their forms are not read");
+        println!("Frame tags in saved HTML: {n} (includes matches in comments)");
     }
     let personal: Vec<String> = page
         .personal()
