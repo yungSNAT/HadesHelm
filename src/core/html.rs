@@ -192,8 +192,12 @@ fn page_text(html: &str, label: bool) -> String {
 }
 
 /// The value of attribute `wanted` (lowercase) in `tag`, the source of one start tag.
-#[allow(clippy::too_many_lines)] // one scan over the tag, moved unchanged from xtask
 fn attribute(tag: &str, wanted: &str) -> Option<String> {
+    attribute_range(tag, wanted).map(|r| tag[r].to_owned())
+}
+
+#[allow(clippy::too_many_lines)] // one scan over the tag, moved unchanged from xtask
+pub(crate) fn attribute_range(tag: &str, wanted: &str) -> Option<std::ops::Range<usize>> {
     let bytes = tag.as_bytes();
     // Past `<` and the element name.
     let mut i = 1 + bytes[1..]
@@ -243,12 +247,12 @@ fn attribute(tag: &str, wanted: &str) -> Option<String> {
                 }
             };
             i = (to + 1).min(bytes.len());
-            &tag[from..to]
+            from..to
         } else {
-            ""
+            i..i
         };
         if key == wanted {
-            return Some(value.to_owned());
+            return Some(value);
         }
     }
 }

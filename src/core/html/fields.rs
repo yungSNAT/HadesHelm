@@ -46,7 +46,7 @@ pub struct Field {
 /// Named fields for the weekly check, each once, using the literal `type` attribute.
 pub fn field_names(html: &str) -> Vec<String> {
     let mut names = HashSet::new();
-    scan_fields(html, true, |_, _| {})
+    scan_fields(html, true, |_, _| {}, |_| {})
         .0
         .into_iter()
         .map(|field| field.name)
@@ -71,21 +71,21 @@ pub fn fields(html: &str) -> Vec<Field> {
 /// tag, `label`, `fieldset` or element it skips or reads as a value left open at the end of
 /// the page.
 pub fn read_fields(html: &str) -> (Vec<Field>, bool) {
-    scan_fields(html, false, |_, _| {})
+    scan_fields(html, false, |_, _| {}, |_| {})
 }
 
-/// Visit each associated label before joining the text for display.
+/// Visit each fillable start tag and each associated label before joining the text.
 pub(crate) fn scan_fields(
     html: &str,
     weekly: bool,
     on_label: impl FnMut(usize, &str),
+    mut on_control: impl FnMut(Range<usize>),
 ) -> (Vec<Field>, bool) {
     let lower = html.to_ascii_lowercase();
     let mut fields: Vec<Field> = Vec::new();
     let mut labels = Labels::default();
     let mut fieldsets = Fieldsets::default();
-    let mut unsure = false;
-    let mut i = 0;
+    let (mut unsure, mut i) = (false, 0);
     while let Some(j) = lower[i..].find('<').map(|j| i + j) {
         if lower[j..].starts_with("<!--") {
             i = comment_end(&lower, j, &mut unsure);
@@ -135,7 +135,8 @@ pub(crate) fn scan_fields(
         if !tag.closing && ["input", "textarea", "select"].contains(&element) {
             unsure |= !references_ok(source);
             let shown = !hidden && fieldsets.disabled == 0;
-            fields.extend(control(source, element, shown, weekly));
+            let field = control(source, element, shown, weekly);
+            fields.extend(field.inspect(|_| on_control(j..tag.end)));
         }
     }
     unsure |= labels.value.is_some() || labels.open.is_some() || !fieldsets.open.is_empty();

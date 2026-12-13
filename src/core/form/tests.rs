@@ -246,6 +246,34 @@ fn a_document_name_inside_other_words_is_not_one() {
 }
 
 #[test]
+fn a_consent_checkbox_named_licence_leaves_other_evidence_intact() {
+    let terms = "<label>I agree to the licence terms<input type=checkbox name=licence></label>";
+    for html in [
+        terms,
+        "<label>Accept the licence terms<input id=LICENCE type=checkbox name=accept></label>",
+        "<input id=license name=license type=checkbox aria-label='Accept the license agreement'>",
+        "<input name='license' type='checkbox' aria-label='Accept the license agreement'>",
+    ] {
+        let page = read(html);
+        assert_eq!(page.fields[0].personal, None);
+        assert_eq!(page.identity_document, Answer::NoneFound);
+    }
+    for extra in [
+        "<input name=licence>",
+        "<input name=licenceno>",
+        "<input name='licence_number'>",
+        "<input type=checkbox name=licence aria-label='Driver licence'>",
+    ] {
+        assert_eq!(
+            read(&format!("{terms}{extra}")).identity_document,
+            Answer::Yes
+        );
+    }
+    let hidden = format!("{terms}<input type=hidden name=licence>");
+    assert_eq!(read(&hidden).identity_document, Answer::Unclear);
+}
+
+#[test]
 fn separate_labels_do_not_turn_a_licence_into_a_licence_agreement() {
     for html in [
         "<label>Licence | Terms apply<input name=ref></label>",

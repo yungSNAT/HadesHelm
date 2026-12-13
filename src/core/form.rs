@@ -9,6 +9,7 @@
 //! found' unless a crude second scan of the raw page agrees and the reader met nothing it
 //! does not fully handle.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use serde::Serialize;
@@ -68,34 +69,78 @@ impl FormPage {
     }
 }
 
-fn asked_fields(page: &str) -> (Vec<Asked>, bool) {
+fn asked_fields(page: &str) -> (Vec<Asked>, bool, Cow<'_, str>) {
     // A separate 'Terms apply' label must not turn 'Licence' into a consent prompt.
     let mut documents = HashSet::new();
-    let (fields, unsure) = html::scan_fields(page, false, |i, label| {
-        if names_document(label) {
-            documents.insert(i);
-        }
-    });
+    let mut controls = Vec::new();
+    let (fields, unsure) = html::scan_fields(
+        page,
+        false,
+        |i, label| {
+            if names_document(label) {
+                documents.insert(i);
+            }
+        },
+        |tag| controls.push(tag),
+    );
+    let mut raw = Cow::Borrowed(page);
     let fields: Vec<Asked> = fields
         .into_iter()
         .enumerate()
-        .map(|(i, field)| Asked {
-            personal: personal(&field, documents.contains(&i)),
-            field,
+        .map(|(i, field)| {
+            let consent = licence_consent(&field);
+            if consent {
+                // Discount only this checkbox's bare identifiers in the second scan. Keep
+                // other prompts, including hidden controls with the same name.
+                let tag = controls[i].clone();
+                for (key, value) in [("name", &field.name), ("id", &field.id)] {
+                    if bare_licence(value)
+                        && let Some(r) = html::attribute_range(&page[tag.clone()], key)
+                    {
+                        let start = tag.start + r.start;
+                        raw.to_mut()
+                            .replace_range(start..start + r.len(), &"x".repeat(r.len()));
+                    }
+                }
+            }
+            Asked {
+                personal: personal(&field, documents.contains(&i), consent),
+                field,
+            }
         })
         .collect();
-    (fields, unsure)
+    (fields, unsure, raw)
+}
+
+fn bare_licence(value: &str) -> bool {
+    value.eq_ignore_ascii_case("licence") || value.eq_ignore_ascii_case("license")
+}
+
+fn licence_consent(field: &Field) -> bool {
+    if field.kind != "checkbox" || !(bare_licence(&field.name) || bare_licence(&field.id)) {
+        return false;
+    }
+    let words = field_words(&field.label);
+    (0..words.len()).any(|i| licence_terms(&words[i..]))
+}
+
+fn licence_terms(words: &[String]) -> bool {
+    let after = 1 + usize::from(words.get(1).is_some_and(|w| w == "s"));
+    matches!(words[0].as_str(), "licence" | "license")
+        && words
+            .get(after)
+            .is_some_and(|w| matches!(w.as_str(), "agreement" | "terms"))
 }
 
 /// Read the fields of a saved form page.
 pub fn read(page: &str) -> FormPage {
-    let (fields, unsure) = asked_fields(page);
+    let (fields, unsure, raw) = asked_fields(page);
     let (upload, unsure_upload) = html::has_file_input(page);
     // A frame's `srcdoc` holds a page of its own, which neither scan reads.
     let (frames, srcdoc) = html::frames(page);
     // The crude scan: signs in the tags and labels as written, hidden, commented or not.
     let (mut crude_upload, mut crude_password, mut crude_document) = (false, false, false);
-    for run in html::crude_runs(page) {
+    for run in html::crude_runs(&raw) {
         let squashed: String = run
             .to_lowercase()
             .chars()
@@ -157,10 +202,9 @@ const DOCUMENTS: [&str; 19] = [
     "tax file number",
 ];
 
-/// Whether `text` names an identity document: whether a run of its words spells a name in
-/// [`DOCUMENTS`], its plural or a field name like `passportnumber`. Words split at anything not a letter or digit,
+/// Words split at anything not a letter or digit,
 /// where a lower-case letter meets a capital and where letters meet digits.
-fn names_document(text: &str) -> bool {
+fn field_words(text: &str) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     let mut last = ' ';
     for c in text.chars() {
@@ -174,17 +218,18 @@ fn names_document(text: &str) -> bool {
         }
         last = c;
     }
+    words
+}
+
+/// Look for a name in [`DOCUMENTS`], its plural or a field name like `passportnumber`.
+fn names_document(text: &str) -> bool {
+    let words = field_words(text);
     DOCUMENTS.iter().any(|name| {
         let name = name.replace(' ', "");
         (0..words.len()).any(|i| {
             let mut spelt = String::new();
             // A licence agreement, or the licence's terms, asks for consent.
-            let after = i + 1 + usize::from(words.get(i + 1).is_some_and(|w| w == "s"));
-            if matches!(name.as_str(), "licence" | "license")
-                && words
-                    .get(after)
-                    .is_some_and(|w| matches!(w.as_str(), "agreement" | "terms"))
-            {
+            if matches!(name.as_str(), "licence" | "license") && licence_terms(&words[i..]) {
                 return false;
             }
             words[i..].iter().any(|word| {
@@ -200,10 +245,21 @@ fn names_document(text: &str) -> bool {
 
 /// The personal detail `field` asks for, by its type and words. The order matters: an
 /// 'email address' is an email, not an address, and a 'business name' is no one's name.
-fn personal(field: &Field, document_label: bool) -> Option<Personal> {
+fn personal(field: &Field, document_label: bool, consent: bool) -> Option<Personal> {
     let raw = format!(
         "{} {} {} {}",
-        field.name, field.id, field.autocomplete, field.label
+        if consent && bare_licence(&field.name) {
+            ""
+        } else {
+            &field.name
+        },
+        if consent && bare_licence(&field.id) {
+            ""
+        } else {
+            &field.id
+        },
+        field.autocomplete,
+        field.label
     );
     let words = raw.to_lowercase();
     let has = |list: &[&str]| list.iter().any(|w| words.contains(w));

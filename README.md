@@ -138,7 +138,7 @@ hadeshelm registry check-form experian-marketing-au --page saved.html
 
 Use a business ID from `hadeshelm registry list` or put the form's public URL in quotes in its place. HadesHelm looks up the business in its Australian register and reads the local file. You can do this before `init`. It never visits the URL, fills in the form or submits it.
 
-Check which fields are marked as required. Add `--json` for a field list you can filter. A password field sets `page.account` to `true`. An optional upload alone can set `page.identity_document` to `true`, so check what the business actually wants before sharing ID.
+Check which fields are marked as required. Add `--json` for a field list you can filter. A listed password field sets `page.account` to `true`, even if it is optional. An optional upload alone can set `page.identity_document` to `true`, so check what the business actually wants before sharing ID.
 
 Read the live form yourself too. A script or a frame can hide fields from the saved copy. In JSON, `"unclear"` means the reader found a possible sign or could not interpret the page fully. `null` means it found no sign in that copy.
 

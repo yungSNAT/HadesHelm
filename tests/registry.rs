@@ -213,7 +213,7 @@ fn check_form_lists_what_a_saved_form_asks_for() {
         "  'upload' 'Upload a copy of your driver licence', file upload",
         "  'company_name' 'Business name (if any)'",
         "Personal details and uploads found: name, address, date-of-birth, identity document or file upload, phone, email",
-        "Needs an account: yes",
+        "Password field: yes",
         "Identity document or file upload: yes",
         "HadesHelm sent nothing and read no profile. It lists the saved page's fields by their \
          words, leaving out hidden sections (a sign in one still counts or gives 'unclear'), and \
@@ -297,7 +297,7 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     // It cannot know that the form needs no account or identity document, so it never says so.
     assert!(stdout.contains(
         "Personal details and uploads found: none found\n\
-         Needs an account: none found in the saved page\n\
+         Password field: none found in the saved page\n\
          Identity document or file upload: none found in the saved page\n"
     ));
     let json = check_form(&["http://forms.example.com/remove", "--page", page, "--json"]);
@@ -323,7 +323,7 @@ fn check_form_says_unclear_when_the_crude_scan_finds_what_the_reader_did_not() {
         stdout.contains(
             "  (no name) 'Password'\n\
              Personal details and uploads found: none found\n\
-             Needs an account: yes\n\
+             Password field: yes\n\
              Identity document or file upload: unclear: open the page and look for it yourself\n"
         ),
         "{stdout}"
@@ -347,7 +347,7 @@ fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
             "<input name=\"x&#10;Identity document or file upload: no\">\
              <input name=\"&#27;[8m\" aria-label=\"a&#27;]0;title&#7;b\">\
              <input name=\"c1\u{9b}31m\" placeholder=\"&#x202E;txt.exe&#x2066;\u{2028}\">\
-             <input name=\"x&#13;Needs an account: no\x7f\">\
+             <input name=\"x&#13;Password field: no\x7f\">\
              <input name=\"{long}\">"
         ),
     )
@@ -359,7 +359,7 @@ fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
     let shown = |c: char| !c.is_control() || c == '\n';
     let bidi = |c: char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{2028}' | '\u{2029}');
     assert!(stdout.chars().all(|c| shown(c) && !bidi(c)), "{stdout:?}");
-    for verdict in ["Identity document or file upload:", "Needs an account:"] {
+    for verdict in ["Identity document or file upload:", "Password field:"] {
         assert_eq!(
             stdout.lines().filter(|l| l.starts_with(verdict)).count(),
             1,
@@ -425,6 +425,28 @@ fn check_form_escapes_arguments_and_keeps_the_whole_address() {
 }
 
 #[test]
+fn check_form_never_prints_saved_text_or_selected_values() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("saved.html");
+    std::fs::write(&file,
+        "<label>Phone <textarea name=tel type=hidden>FORM_SENTINEL_TEXT</textarea></label>\
+         <label>Region <select name=region type=hidden><option selected value='FORM_SENTINEL_CODE'>FORM_SENTINEL_OPTION</option></select></label>"
+    ).unwrap();
+    for json in [false, true] {
+        let mut args = vec!["apollo-au", "--page", file.to_str().unwrap()];
+        if json {
+            args.push("--json");
+        }
+        let out = check_form(&args);
+        assert!(out.status.success());
+        let stdout = text(&out.stdout);
+        assert!(stdout.contains("Phone") && stdout.contains("Region"));
+        assert!(!stdout.contains("FORM_SENTINEL"));
+        assert!(!text(&out.stderr).contains("FORM_SENTINEL"));
+    }
+}
+
+#[test]
 fn check_form_refuses_a_page_saved_as_utf16_or_with_an_escape_byte() {
     let tmp = tempfile::tempdir().unwrap();
     let utf16 = |bom: &[u8]| {
@@ -440,6 +462,10 @@ fn check_form_refuses_a_page_saved_as_utf16_or_with_an_escape_byte() {
         ("bom.html", utf16(&[0xFF, 0xFE])),
         ("plain.html", utf16(&[])),
         ("invalid.html", b"<input name='p\xffssport'>".to_vec()),
+        (
+            "late-nul.html",
+            [b"<p>".as_slice(), &[b'x'; 520], b"\0<input>"].concat(),
+        ),
         // ISO-2022-JP drops `ESC ( B`, so a browser reads `type=password` here.
         ("esc.html", b"<input type=pa\x1b(Bssword>".to_vec()),
     ] {
@@ -485,7 +511,7 @@ fn check_form_collapses_blank_runs_a_page_could_use_to_draw_a_line() {
     std::fs::write(
         &page,
         format!(
-            "<input name=a aria-label=\"x{}\u{a0}\u{3000}\u{2003}Needs an account: no\">\
+            "<input name=a aria-label=\"x{}\u{a0}\u{3000}\u{2003}Password field: no\">\
              <input name=\"b\u{200b}\u{2800}\u{3164}\u{e0041}c\">",
             " ".repeat(16)
         ),
@@ -494,7 +520,7 @@ fn check_form_collapses_blank_runs_a_page_could_use_to_draw_a_line() {
     let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
     let stdout = text(&out.stdout);
     assert!(
-        stdout.contains("\n  'a' 'x Needs an account: no'\n"),
+        stdout.contains("\n  'a' 'x Password field: no'\n"),
         "{stdout}"
     );
     assert!(

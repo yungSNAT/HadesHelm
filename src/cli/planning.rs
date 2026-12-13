@@ -366,7 +366,7 @@ fn print_form_page(page: &form::FormPage) {
         form::Answer::NoneFound => "none found in the saved page",
     };
     println!("Personal details and uploads found: {listed}");
-    println!("Needs an account: {}", found(page.account));
+    println!("Password field: {}", found(page.account));
     println!(
         "Identity document or file upload: {}",
         found(page.identity_document)
