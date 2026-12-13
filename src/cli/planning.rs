@@ -225,43 +225,79 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
 /// its `\u{..}` escape and each run of other whitespace as one space, so the page can
 /// neither forge nor hide nor reorder a line, cut at [`MAX_LABEL`] characters.
 fn visible(text: &str) -> String {
-    printable(text, true).chars().take(MAX_LABEL).collect()
+    printable(text, true)
+}
+
+// Unicode 17 Default_Ignorable_Code_Point, except variation selectors, plus
+// controls, line separators and the blank braille pattern.
+fn hidden(c: char) -> bool {
+    c.is_control()
+        || matches!(
+            c,
+            '\u{ad}'
+                | '\u{34f}'
+                | '\u{61c}'
+                | '\u{115f}'..='\u{1160}'
+                | '\u{17b4}'..='\u{17b5}'
+                | '\u{180e}'
+                | '\u{200b}'..='\u{200f}'
+                | '\u{2028}'..='\u{202e}'
+                | '\u{2060}'..='\u{206f}'
+                | '\u{2800}'
+                | '\u{3164}'
+                | '\u{feff}'
+                | '\u{ffa0}'
+                | '\u{fff0}'..='\u{fff8}'
+                | '\u{1bca0}'..='\u{1bca3}'
+                | '\u{1d173}'..='\u{1d17a}'
+                | '\u{e0000}'..='\u{e00ff}'
+                | '\u{e01f0}'..='\u{e0fff}'
+        )
+}
+
+// A variation selector can change a visible character, but is no prompt by itself.
+fn label_text(label: &str) -> &str {
+    // A selector without a base must not use up the preview before the prompt.
+    let padding = |c: char| {
+        (c.is_whitespace() && !hidden(c))
+            || matches!(c, '\u{180b}'..='\u{180d}' | '\u{180f}' | '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}')
+    };
+    let label = label.trim_start_matches(padding);
+    if label.chars().all(|c| hidden(c) || padding(c)) {
+        ""
+    } else {
+        label
+    }
 }
 
 /// Escape control characters even in arguments. Keep the full path or URL intact.
-fn printable(text: &str, collapse_spaces: bool) -> String {
+fn printable(text: &str, field: bool) -> String {
     let mut shown = String::new();
     let mut space = false;
+    let mut left = if field { MAX_LABEL } else { usize::MAX };
     for c in text.chars() {
-        let hidden = c.is_control()
-            || matches!(
-                c,
-                '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}'
-            )
-            || matches!(c, '\u{2028}' | '\u{2029}' | '\u{2066}'..='\u{2069}')
-            || matches!(
-                c,
-                '\u{ad}'
-                    | '\u{115f}'
-                    | '\u{1160}'
-                    | '\u{200b}'..='\u{200d}'
-                    | '\u{2060}'
-                    | '\u{2800}'
-                    | '\u{3164}'
-                    | '\u{feff}'
-                    | '\u{ffa0}'
-                    | '\u{e0000}'..='\u{e007f}'
-            );
-        if hidden {
-            shown.extend(c.escape_unicode());
-        } else if collapse_spaces && c.is_whitespace() {
-            if !space {
-                shown.push(' ');
-            }
-        } else {
-            shown.push(c);
+        if left == 0 {
+            break;
         }
-        space = !hidden && c.is_whitespace();
+        // A saved form can rely on a private font that the terminal lacks.
+        let private = matches!(c, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}' | '\u{100000}'..='\u{10fffd}');
+        let escaped = hidden(c) || field && private;
+        if escaped {
+            let escape = c.escape_unicode();
+            if escape.len() > left {
+                shown.push('…');
+                break;
+            }
+            left -= escape.len();
+            shown.extend(escape);
+        } else {
+            if field && space && c.is_whitespace() {
+                continue;
+            }
+            shown.push(if field && c.is_whitespace() { ' ' } else { c });
+            left -= 1;
+        }
+        space = !escaped && c.is_whitespace();
     }
     shown
 }
@@ -308,10 +344,11 @@ fn format_grouped_field(group: &GroupedField<'_>) -> String {
     let asked = group.asked;
     let field = &asked.field;
     let quote = |s: &str| format!("'{}'", visible(s).replace('\'', "''"));
-    let label = if field.label.trim().is_empty() {
+    let prompt = label_text(&field.label);
+    let label = if prompt.is_empty() {
         String::new()
     } else {
-        format!(" {}", quote(&field.label))
+        format!(" {}", quote(prompt))
     };
     let options = if group.options > 1 {
         format!(" ({} options)", group.options)
@@ -345,7 +382,7 @@ fn print_form_page(page: &form::FormPage) {
     }
     let unlabelled = grouped
         .iter()
-        .filter(|group| group.asked.field.label.trim().is_empty())
+        .filter(|group| label_text(&group.asked.field.label).is_empty())
         .count();
     if unlabelled > 0 {
         println!("Fields with no label text found: {unlabelled}");
@@ -410,7 +447,7 @@ fn form_json(entries: &[EntryForms<'_>], page: Option<&form::FormPage>) -> Value
                 let a = g.asked;
                 let mut obj = json!({
                     "name": visible(&a.field.name),
-                    "label": visible(&a.field.label),
+                    "label": visible(label_text(&a.field.label)),
                     "element": a.field.element,
                     "type": visible(&a.field.kind),
                     "required": g.required,

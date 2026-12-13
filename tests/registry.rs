@@ -637,6 +637,73 @@ fn check_form_counts_missing_labels_once_per_listed_field() {
 }
 
 #[test]
+fn check_form_counts_an_invisible_label_once_and_keeps_readable_text() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("labels.html");
+    std::fs::write(
+        &page,
+        "<input type=radio name=choice aria-label='\u{34f}'>\
+         <input type=radio name=choice aria-label='\u{34f}'>\
+         <input name=empty aria-label='\u{200b} \u{2061}\u{2064}\u{e01f0}\u{e0fff}'>\
+         <input name=variation aria-label='\u{fe0f}\u{e0100}'>\
+         <input name='x\u{2062}y' aria-label='Cafe\u{301} \u{2611}\u{fe0f}'>\
+         <input name=icon aria-label='\u{e000}'>",
+    )
+    .unwrap();
+    let page = page.to_str().unwrap();
+    let out = check_form(&["apollo-au", "--page", page]);
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(
+        stdout.contains("Fields with no label text found: 3"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("'x\\u{2062}y' 'Cafe\u{301} \u{2611}\u{fe0f}'"));
+    assert!(stdout.contains("'icon' '\\u{e000}'"));
+
+    let out = check_form(&["apollo-au", "--page", page, "--json"]);
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let fields = data["page"]["fields"].as_array().unwrap();
+    assert_eq!(fields.len(), 5);
+    assert_eq!(fields[0]["options"], 2);
+    assert!(fields[..3].iter().all(|f| f["label"] == ""));
+    assert_eq!(fields[3]["name"], "x\\u{2062}y");
+    assert_eq!(fields[3]["label"], "Cafe\u{301} \u{2611}\u{fe0f}");
+    assert_eq!(fields[4]["label"], "\\u{e000}");
+}
+
+#[test]
+fn check_form_stops_before_an_escape_that_would_not_fit() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("limit.html");
+    let fits = "x".repeat(52);
+    let long = "x".repeat(57);
+    let padding = "\u{fe0f} ".repeat(31);
+    std::fs::write(
+        &path,
+        format!(
+            "<input name='{fits}\u{e000}' aria-label='{long}\u{e000}'>\
+             <input name=area aria-label='{padding}Region'>"
+        ),
+    )
+    .unwrap();
+    let page = path.to_str().unwrap();
+    let out = check_form(&["apollo-au", "--page", page]);
+    let stdout = text(&out.stdout);
+    let expected = format!("{fits}\\u{{e000}}");
+    assert!(stdout.contains(&format!("'{expected}'")));
+    assert!(stdout.contains(&format!("'{long}…'")));
+    assert!(stdout.contains("'Region'"));
+
+    let out = check_form(&["apollo-au", "--page", page, "--json"]);
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let field = &data["page"]["fields"][0];
+    assert_eq!(field["name"], expected);
+    assert_eq!(field["label"], format!("{long}…"));
+    assert_eq!(data["page"]["fields"][1]["label"], "Region");
+}
+
+#[test]
 fn check_form_indents_a_long_label_below_its_field() {
     let tmp = tempfile::tempdir().unwrap();
     let page = tmp.path().join("long.html");
