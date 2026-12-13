@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [register_letters, letter_text]
+        target: [register_letters, letter_text, saved_form]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,12 +24,17 @@ jobs:
         run: |
           rustup toolchain install nightly --profile minimal
           cargo +nightly install cargo-fuzz --locked --version 0.13.2
-      # The shipped register seeds the entry target and the letter templates the text target.
+      # The shipped register seeds the entry target, the letter templates the text target
+      # and the saved-page fixture the form target.
       - name: Fuzz for 5 minutes
         env:
           TARGET: ${{ matrix.target }}
         run: |
-          if [ "$TARGET" = register_letters ]; then seeds=registry/au; else seeds=letters/au; fi
+          case "$TARGET" in
+            register_letters) seeds=registry/au ;;
+            saved_form) seeds=tests/fixtures/forms ;;
+            *) seeds=letters/au ;;
+          esac
           mkdir -p "fuzz/corpus/$TARGET"
           cargo +nightly fuzz run "$TARGET" "fuzz/corpus/$TARGET" "$seeds" -- -max_total_time=300 -rss_limit_mb=4096
       - name: Keep the crashing input

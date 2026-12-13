@@ -28,3 +28,10 @@ path = "fuzz_targets/letter_text.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "saved_form"
+path = "fuzz_targets/saved_form.rs"
+test = false
+doc = false
+bench = false
