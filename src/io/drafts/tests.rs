@@ -33,6 +33,50 @@ fn drafts_ignore_other_extensions_and_report_filesystem_errors() {
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn a_briefly_open_manifest_does_not_cost_a_draft() {
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::thread;
+    use std::time::Duration;
+
+    let dir = tempfile::tempdir().unwrap();
+    let drafts = dir.path().join("drafts");
+    let first = "example-au-HH-ABCDE.eml";
+    let second = "example-au-HH-FGHIJ.eml";
+    let original = write(&drafts, first, "first").unwrap();
+    let manifest = drafts.join(MANIFEST);
+    let before = fs::read(&manifest).unwrap();
+    let files = fs::read_dir(&drafts).unwrap().count();
+    // Allow readers, but keep Windows from replacing this file.
+    let held = OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .open(&manifest)
+        .unwrap();
+    let error = write(&drafts, second, "second").unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+    assert_eq!(fs::read(&manifest).unwrap(), before);
+    assert!(!drafts.join(second).exists());
+    assert_eq!(fs::read_dir(&drafts).unwrap().count(), files);
+
+    let reader = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(100));
+        drop(held);
+    });
+    let saved = write(&drafts, second, "second");
+    reader.join().unwrap();
+    assert_eq!(fs::read_to_string(saved.unwrap()).unwrap(), "second");
+    assert_eq!(fs::read_to_string(original).unwrap(), "first");
+    assert_eq!(
+        read_manifest(&drafts).unwrap(),
+        [
+            (sha256(b"first"), first.to_owned()),
+            (sha256(b"second"), second.to_owned())
+        ]
+    );
+}
+
 #[test]
 fn a_failed_manifest_replacement_removes_only_its_own_copy() {
     let dir = tempfile::tempdir().unwrap();

@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::core::sha256;
-use crate::io::state::{Lock, create_private_dir};
+use crate::io::state::{Lock, create_private_dir, rename_with_retry};
 
 mod manifest_replace;
 use manifest_replace::replace_manifest;
@@ -210,7 +210,7 @@ fn save_manifest_with(
         .try_for_each(|(first, name)| writeln!(file, "{first} {name}"))
         .and_then(|()| file.sync_all());
     drop(file);
-    let replaced = written.and_then(|()| replace_manifest(dir, &name));
+    let replaced = written.and_then(|()| rename_with_retry(|| replace_manifest(dir, &name)));
     if replaced.is_err() {
         let _ = fs::remove_file(&tmp);
     }

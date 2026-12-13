@@ -558,7 +558,7 @@ fn write_atomic(dir: &Path, bytes: &[u8], replaced: impl FnOnce()) -> io::Result
     Ok(())
 }
 
-fn rename_with_retry(mut rename: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+pub(super) fn rename_with_retry(mut rename: impl FnMut() -> io::Result<()>) -> io::Result<()> {
     let mut attempt = 0;
     loop {
         match rename() {
