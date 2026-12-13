@@ -216,6 +216,35 @@ fn checks_skipped_prompts_without_listing_their_controls() {
 }
 
 #[test]
+fn a_label_and_its_options_are_separate_prompts() {
+    use Answer::{NoneFound, Unclear};
+
+    for (prompt, choices, account, document) in [
+        ("Pass", "word", NoneFound, NoneFound),
+        ("Identity", "document", NoneFound, NoneFound),
+        ("Tax", "file number", NoneFound, NoneFound),
+        ("Type", "Pass</option><option>word", NoneFound, NoneFound),
+        ("Type", "Pass<b>word</b>", Unclear, NoneFound),
+        ("Type", "Identity <b>document</b>", NoneFound, Unclear),
+    ] {
+        let label =
+            format!("<label>{prompt}<select name=q><option>{choices}</option></select></label>");
+        for html in [
+            label.clone(),
+            format!("<datalist>{label}</datalist>"),
+            format!("<div hidden>{label}</div>"),
+        ] {
+            let page = read(&html);
+            assert_eq!(
+                (page.account, page.identity_document),
+                (account, document),
+                "{html}"
+            );
+        }
+    }
+}
+
+#[test]
 fn names_details_by_type_autocomplete_and_words() {
     let page = read(
         "<input name=a autocomplete=tel-national><input name=passport_no>\

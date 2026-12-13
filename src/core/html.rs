@@ -138,39 +138,69 @@ pub fn main_text(html: &str) -> String {
     page_text(html, false)
 }
 
-fn page_text(html: &str, label: bool) -> String {
+fn text_pieces(html: &str, label: bool, mut visit: impl FnMut(&str, Option<&Tag>)) {
     // ASCII lowercasing keeps every byte offset, so indexes into `lower` fit `html`.
     let lower = html.to_ascii_lowercase();
-    let (mut main, mut body, mut all) = (Region::new("main"), Region::new("body"), String::new());
     let mut i = 0;
     while i < html.len() {
-        let piece = if lower[i..].starts_with("<!--") {
+        if lower[i..].starts_with("<!--") {
             i = after(&lower, i, "-->").unwrap_or(lower.len());
-            continue;
         } else if let Some(tag) = (lower.as_bytes()[i] == b'<')
             .then(|| tag_at(&lower, i))
             .flatten()
         {
             i = if tag.closing || !SKIPPED.contains(&tag.name.as_str()) {
-                main.tag(&tag);
-                body.tag(&tag);
                 tag.end
             } else {
                 skip_element(&lower, &tag, label).unwrap_or(lower.len())
             };
-            " "
+            visit(" ", Some(&tag));
         } else {
             // A `<` that starts no markup is text.
             let from = i + usize::from(lower.as_bytes()[i] == b'<');
             let next = lower[from..].find('<').map_or(html.len(), |j| from + j);
-            let text = &html[i..next];
+            visit(&html[i..next], None);
             i = next;
-            text
-        };
+        }
+    }
+}
+
+/// Check words split by formatting within one prompt or option. A label ending
+/// in "Pass" and an option starting with "word" are separate pieces of evidence.
+pub(crate) fn check_prompts(html: &str, mut check: impl FnMut(&str)) {
+    let mut words = String::new();
+    let mut finish = |text: &mut String| {
+        if !text.trim().is_empty() {
+            check(&decode_any(text));
+        }
+        text.clear();
+    };
+    text_pieces(html, true, |piece, tag| {
+        if tag.is_some_and(|t| {
+            matches!(
+                t.name.as_str(),
+                "input" | "textarea" | "select" | "option" | "optgroup" | "datalist" | "output"
+            )
+        }) {
+            finish(&mut words);
+        } else {
+            words.push_str(piece);
+        }
+    });
+    finish(&mut words);
+}
+
+fn page_text(html: &str, label: bool) -> String {
+    let (mut main, mut body, mut all) = (Region::new("main"), Region::new("body"), String::new());
+    text_pieces(html, label, |piece, tag| {
+        if let Some(tag) = tag {
+            main.tag(tag);
+            body.tag(tag);
+        }
         main.push(piece);
         body.push(piece);
         all.push_str(piece);
-    }
+    });
     let text = if main.seen != Seen::No {
         main.text
     } else if body.seen != Seen::No {

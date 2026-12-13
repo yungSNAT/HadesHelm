@@ -153,7 +153,7 @@ pub fn read(page: &str) -> FormPage {
     // Check words across formatting, including in labels suppressed by a fallback
     // menu. A comment or quoted attribute can contain `</label>` before the real end.
     let (fields, unsure, raw) = asked_fields(page, |source| {
-        check(&html::decode_any(&html::main_text(source)));
+        html::check_prompts(source, &mut check);
     });
     for run in html::crude_runs(&raw) {
         check(&run);
@@ -163,7 +163,7 @@ pub fn read(page: &str) -> FormPage {
             .get(..6)
             .is_some_and(|s| s.eq_ignore_ascii_case("<label"))
         {
-            check(&html::main_text(&run));
+            html::check_prompts(&run, &mut check);
         }
     }
     let answer = |found: bool, sign: bool| {
