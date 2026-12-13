@@ -1,3 +1,16 @@
+# v0.3.0
+
+HadesHelm v0.3.0 reads saved web forms more carefully, finds a business by its ABN and handles a busy or damaged tracker file more predictably. It still makes no network connections.
+
+## New since v0.2.0
+
+- Search by ABN: `hadeshelm registry list --query` accepts a full Australian Business Number, with or without spaces.
+- Saved forms, clearer warnings: the check now counts fields with no label text, treats labels made only of spaces or zero-width characters as blank, and warns when a choice, a group prompt or text linked by `aria-labelledby` or `aria-describedby` mentions a password or ID.
+- Saved forms, fewer misreadings: uploads are told apart from identity prompts, fallback menus are recognised, a hidden field no longer appears after a stray list end, the field after a stray quote is kept, a quoted example is not counted as a frame and the output explains what the frame count means.
+- Tracker and drafts: `status --json` keeps the same 4 keys when the state cannot be read, and replacing the draft manifest retries when another program briefly holds the file.
+- Guides: checking a Windows download and previewing a plan in PowerShell, tracking and correcting part of a reply, checking a separate tracker backup without overwriting an earlier copy, Homebrew installation and what the macOS download checks show.
+- Maintenance: `jiff` 1.1.0 and `sha2` 0.11.3, and a third fuzz target that reads saved form pages.
+
 # v0.2.0
 
 HadesHelm v0.2.0 expands the clean-room verified Australian registry from 89 to 123 organisations, groups repeated check-form fields and reports `next_chase_at` in `status`, and updates release packaging to `release-policy v0.12.1`.
