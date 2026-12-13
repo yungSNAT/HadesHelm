@@ -46,8 +46,9 @@ view counts blank labels. Text linked with `aria-labelledby` or
 `aria-describedby` can trigger a warning without appearing in the field list.
 The v0.2.0 release lacks both checks.
 
-`page.frames` counts frame tags in saved HTML, including matches in comments.
-Check the live page to see which frames appear and what they ask for.
+`page.frames` counts text matching frame tags in the saved HTML, including
+matches in comments, scripts and templates. Check the live page to see
+which frames appear and what they ask for.
 
 ## Track a partial reply
 

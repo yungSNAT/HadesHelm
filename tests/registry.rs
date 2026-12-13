@@ -278,7 +278,9 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     let tmp = tempfile::tempdir().unwrap();
     let page = tmp.path().join("app.html");
     let html = "<div id=app></div><script>draw()</script><IFRAME src=/f></iframe><frameset>\
-                <!-- <iframe src=/old></iframe> -->";
+                <!-- <iframe src=/old></iframe> -->\
+                <script>const sample = '<frame>';</script>\
+                <template><iframe src=/later></iframe></template>";
     std::fs::write(&page, html).unwrap();
     let page = page.to_str().unwrap();
     let out = check_form(&["HTTPS://forms.example.com/remove", "--page", page]);
@@ -290,7 +292,7 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
         stdout.contains(
             "Fields in the saved page: 0\n  none found: a script may draw the form or a frame \
              may hold it. Save the page again once the form shows.\n\
-             Frame tags in saved HTML: 2 (includes matches in comments)\n"
+             Text matches for frame tags: 4 (includes comments, scripts and templates)\n"
         ),
         "{stdout}"
     );
@@ -305,7 +307,7 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     assert_eq!(json["entries"], serde_json::json!([]));
     assert_eq!(json["page"]["account"], serde_json::Value::Null);
     assert_eq!(json["page"]["identity_document"], serde_json::Value::Null);
-    assert_eq!(json["page"]["frames"], 2);
+    assert_eq!(json["page"]["frames"], 4);
 }
 
 #[test]

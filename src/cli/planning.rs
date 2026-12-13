@@ -398,7 +398,7 @@ fn print_form_page(page: &form::FormPage) {
         );
     }
     if let n @ 1.. = page.frames {
-        println!("Frame tags in saved HTML: {n} (includes matches in comments)");
+        println!("Text matches for frame tags: {n} (includes comments, scripts and templates)");
     }
     let personal: Vec<String> = page
         .personal()

@@ -196,10 +196,11 @@ on the page. On main, `aria-labelledby` and `aria-describedby` can trigger a
 warning without adding that text to the field list. The v0.2.0 release lacks
 the blank label count and this linked prompt check.
 
-**What does the frame count mean?** `page.frames` counts `iframe` and `frame`
-start tags in the saved HTML. Even a comment can contain one. HadesHelm
-cannot tell how many frames you see or read a form inside one. Check the live
-page for fields in frames, added by scripts or shown at a later step.
+**What does the frame count mean?** `page.frames` counts text that looks like
+an opening `iframe` or `frame` tag in the saved HTML. Matches in comments,
+scripts and templates count too. HadesHelm cannot tell how many frames you
+see or read a form inside one. Check the live page for fields in frames,
+added by scripts or shown at a later step.
 
 In JSON, `"unclear"` means the reader found a possible sign or could not
 interpret the page fully. `null` means it found no sign in that copy.

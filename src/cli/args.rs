@@ -454,9 +454,10 @@ pub enum RegistryCommand {
     /// An upload alone does not mean you need to provide ID. 'None found' means only that
     /// this reader found none: look at the form yourself before you send anything.
     /// HadesHelm makes no connection, submits nothing and reads no profile. The list omits
-    /// hidden sections. Hidden or linked prompts can still trigger a warning. The frame
-    /// count includes tags in comments. Check the live form for fields added by scripts,
-    /// inside frames or on later pages. HadesHelm escapes control characters in page text.
+    /// hidden sections. Hidden or linked prompts can still trigger a warning. Text matching
+    /// frame tags counts even in comments, scripts and templates. Check the live form for
+    /// fields added by scripts, inside frames or on later pages. HadesHelm escapes control
+    /// characters in page text.
     CheckForm {
         /// A register entry's ID, or a form's address (http or https only).
         target: String,
