@@ -209,10 +209,11 @@ To leave a business out of a pack, add `--exclude-entry` with its ID to both you
 
 ### How do I check a tracker backup?
 
-With HadesHelm closed, copy `state.age` from your data folder to a separate
-private folder. This encrypted file holds the tracker. Keep the passphrase
-and any draft letters you need. A plaintext `export` is a readable record.
-HadesHelm cannot import it.
+Close HadesHelm. Create a new, empty, private folder and copy `state.age`
+from your data folder into it. Never overwrite an earlier backup.
+This encrypted file holds the tracker. Keep the passphrase and any draft
+letters you need. A plaintext `export` is a readable record. HadesHelm
+cannot import it.
 
 To check the copy, open a fresh terminal and set `HADESHELM_HOME` to the
 folder containing the copy. Run `hadeshelm status` and check for a letter
