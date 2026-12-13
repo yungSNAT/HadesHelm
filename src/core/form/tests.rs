@@ -216,6 +216,79 @@ fn checks_skipped_prompts_without_listing_their_controls() {
 }
 
 #[test]
+fn checks_prompts_linked_to_a_field_without_copying_them() {
+    for attribute in ["aria-labelledby", "aria-describedby"] {
+        for prompt in [
+            "<span id=Hint>Pass<b>port</b></span>",
+            "<div id=Hint hidden>Identity <em>document</em></div>",
+            "<p id=Hint><span>Pass&#112;ort</span></p>",
+            "<div id=Hint>Pass<!-- note -->port</div>",
+        ] {
+            let control = format!("<input name=q {attribute}='other Hint'>");
+            let other = "<span id=other>Provide</span>";
+            for html in [
+                format!("{control}{other}{prompt}"),
+                format!("{prompt}{other}{control}"),
+            ] {
+                let page = read(&html);
+                assert_eq!(page.identity_document, Answer::Unclear, "{html}");
+                assert_eq!(page.account, Answer::NoneFound, "{html}");
+                assert!(page.fields[0].field.label.is_empty());
+                assert!(page.personal().is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn a_missing_prompt_or_excessive_reuse_needs_a_manual_check() {
+    let repeated = format!(
+        "<span id=x>{}</span><input aria-labelledby='x x x x'>",
+        "region ".repeat(100)
+    );
+    for html in [
+        "<input aria-describedby=missing>",
+        "<input aria-labelledby=h><span id=h>Region",
+        "<input aria-describedby=h><textarea id=h>Region</textarea>",
+        repeated.as_str(),
+    ] {
+        let page = read(html);
+        assert_eq!(page.account, Answer::Unclear, "{html}");
+        assert_eq!(page.identity_document, Answer::Unclear, "{html}");
+    }
+}
+
+#[test]
+fn linked_prompts_keep_their_own_words() {
+    let page = read(
+        "<span id=a>Identity</span><span id=b>document</span>\
+         <input aria-labelledby='a b'><p id=c>Pass<i>word</i></p>\
+         <select aria-describedby=c></select>",
+    );
+    assert_eq!(page.identity_document, Answer::Unclear);
+    assert_eq!(page.account, Answer::Unclear);
+
+    for page in [
+        "<span id=h>Region</span><p id=H>Passport</p><input aria-labelledby=h>",
+        "<div id=a>Choose <span id=b>Area</span></div><input aria-labelledby=a><input aria-labelledby=b>",
+        "<span id=a>Choose <span id=b>Area</span></span><input aria-labelledby=a><input aria-labelledby=b>",
+        "<div id=h>Pass<label for=q>word</label></div><input id=q aria-describedby=h>",
+        "<div id=h>Pass<input name=email>word</div><input aria-describedby=h>",
+        "<div id=h>Pass<button>word</button></div><input aria-describedby=h>",
+        "<div id=h>Pass<output>word</output></div><input aria-describedby=h>",
+        "<input aria-labelledby=h><span id=h>Region</span><p>Password</p>",
+        "<p id=h>Area <textarea>Passport</textarea></p><input aria-describedby=h>",
+        "<p id=h>Area <script>let tip = 'Passport';</script></p><textarea aria-describedby=h></textarea>",
+        "<p id=h>Pass</p><p id=v>word</p><input aria-describedby=h><input aria-describedby=v>",
+        "<input aria-label=Email><p id=h>Passport</p>",
+    ] {
+        let result = read(page);
+        assert_eq!(result.account, Answer::NoneFound, "{page}");
+        assert_eq!(result.identity_document, Answer::NoneFound, "{page}");
+    }
+}
+
+#[test]
 fn a_formatted_choice_or_group_prompt_can_warn_without_naming_a_field() {
     use Answer::{NoneFound, Unclear};
 

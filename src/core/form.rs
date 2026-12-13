@@ -69,7 +69,7 @@ impl FormPage {
     }
 }
 
-fn asked_fields(page: &str, on_label_source: impl FnMut(&str)) -> (Vec<Asked>, bool, Cow<'_, str>) {
+fn asked_fields(page: &str, mut check: impl FnMut(&str)) -> (Vec<Asked>, bool, Cow<'_, str>) {
     // A separate 'Terms apply' label must not turn 'Licence' into a consent prompt.
     let mut documents = HashSet::new();
     let mut controls = Vec::new();
@@ -82,8 +82,9 @@ fn asked_fields(page: &str, on_label_source: impl FnMut(&str)) -> (Vec<Asked>, b
             }
         },
         |tag| controls.push(tag),
-        on_label_source,
+        |source| html::check_prompts(source, &mut check),
     );
+    let unclear_link = html::check_linked_prompts(page, &controls, check);
     let mut raw = Cow::Borrowed(page);
     let fields: Vec<Asked> = fields
         .into_iter()
@@ -110,7 +111,7 @@ fn asked_fields(page: &str, on_label_source: impl FnMut(&str)) -> (Vec<Asked>, b
             }
         })
         .collect();
-    (fields, unsure, raw)
+    (fields, unsure || unclear_link, raw)
 }
 
 fn bare_licence(value: &str) -> bool {
@@ -152,9 +153,7 @@ pub fn read(page: &str) -> FormPage {
     };
     // Check words across formatting, including in labels suppressed by a fallback
     // menu. A comment or quoted attribute can contain `</label>` before the real end.
-    let (fields, unsure, raw) = asked_fields(page, |source| {
-        html::check_prompts(source, &mut check);
-    });
+    let (fields, unsure, raw) = asked_fields(page, &mut check);
     html::check_choices(&raw, &mut check);
     for run in html::crude_runs(&raw) {
         check(&run);

@@ -385,6 +385,83 @@ fn field_id(raw: &str) -> String {
     decode_entities(&raw.replace("&colon;", "&#58;"))
 }
 
+/// Read each linked name or description in reference order. Do not copy it
+/// into the field list. Return true if a prompt could not be read in full.
+pub(crate) fn check_linked_prompts(
+    html: &str,
+    controls: &[Range<usize>],
+    mut check: impl FnMut(&str),
+) -> bool {
+    let mut prompts = HashSet::new();
+    let mut wanted = HashSet::new();
+    for control in controls {
+        for key in ["aria-labelledby", "aria-describedby"] {
+            if let Some(raw) = attribute(&html[control.clone()], key) {
+                let ids: Vec<_> = field_id(&raw)
+                    .split_ascii_whitespace()
+                    .map(str::to_owned)
+                    .collect();
+                wanted.extend(ids.iter().cloned());
+                prompts.insert(ids);
+            }
+        }
+    }
+    if wanted.is_empty() {
+        return false;
+    }
+    let spans = linked_spans(html, wanted);
+    // Many controls can refer to the same long paragraph. Bound all joins
+    // together, even when every list of references is different.
+    let mut left = html.len();
+    for ids in prompts {
+        let mut words = String::new();
+        for id in ids {
+            let Some(span) = spans.get(&id) else {
+                return true;
+            };
+            let part = &html[span.clone()];
+            if part.len() > left {
+                return true;
+            }
+            left -= part.len();
+            words.push(' ');
+            words.push_str(part);
+        }
+        super::check_text(&words, super::Prompt::Linked, &mut check);
+    }
+    false
+}
+
+/// Index ranges rather than copying each containing element's text. A named
+/// element can contain another linked prompt, even one of the same tag name.
+fn linked_spans(html: &str, mut wanted: HashSet<String>) -> HashMap<String, Range<usize>> {
+    let mut spans = HashMap::new();
+    let mut open = HashMap::<String, Vec<Option<(String, usize)>>>::new();
+    super::text_pieces(html, Some(super::Prompt::Choices), |_, tag| {
+        let Some(tag) = tag else { return };
+        let name = tag.name.as_str();
+        if tag.closing {
+            if let Some(Some((id, start))) = open.get_mut(name).and_then(Vec::pop) {
+                spans.insert(id, start..tag.start);
+            }
+            return;
+        }
+        if VOID.contains(&name)
+            || SKIPPED.contains(&name)
+            || matches!(name, "textarea" | "select" | "output")
+        {
+            return;
+        }
+        let target = attribute(&html[tag.start..tag.end], "id")
+            .and_then(|raw| wanted.take(&field_id(&raw)))
+            .map(|id| (id, tag.end));
+        if target.is_some() || open.get(name).is_some_and(|stack| !stack.is_empty()) {
+            open.entry(tag.name.clone()).or_default().push(target);
+        }
+    });
+    spans
+}
+
 /// The field a start tag `source` of `element` serves, or `None` if a user cannot fill it
 /// in. `shown` excludes hidden controls and disabled fieldsets.
 fn control(source: &str, element: &str, shown: bool, weekly: bool) -> Option<Field> {

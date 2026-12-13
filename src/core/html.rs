@@ -8,10 +8,10 @@
 
 mod fields;
 
-pub(crate) use fields::scan_fields;
 pub use fields::{
     Field, crude_runs, decode_any, field_names, fields, frames, has_file_input, read_fields,
 };
+pub(crate) use fields::{check_linked_prompts, scan_fields};
 
 /// Elements whose content is never page text.
 const SKIPPED: [&str; 6] = ["script", "style", "noscript", "template", "svg", "iframe"];
@@ -49,6 +49,7 @@ pub fn is_html(content_type: Option<&str>, body: &[u8]) -> bool {
 
 /// A start or end tag (or `<!` and `<?` markup) in the lowercased document.
 struct Tag {
+    start: usize,
     name: String,
     closing: bool,
     self_closing: bool,
@@ -71,6 +72,7 @@ fn tag_at(lower: &str, from: usize) -> Option<Tag> {
     let (end, unterminated) = tag_end(lower, from).map_or((lower.len(), true), |end| (end, false));
     let name = tag_name(&lower[start..end]).to_owned();
     Some(Tag {
+        start: from,
         name,
         closing,
         self_closing: lower[..end].ends_with("/>"),
@@ -145,6 +147,7 @@ pub fn main_text(html: &str) -> String {
 enum Prompt {
     Label,
     Choices,
+    Linked,
 }
 
 fn text_pieces(html: &str, prompt: Option<Prompt>, mut visit: impl FnMut(&str, Option<&Tag>)) {
@@ -159,10 +162,17 @@ fn text_pieces(html: &str, prompt: Option<Prompt>, mut visit: impl FnMut(&str, O
             .then(|| tag_at(&lower, i))
             .flatten()
         {
-            i = if prompt == Some(Prompt::Choices) && !tag.closing && tag.name == "textarea" {
+            i = if matches!(prompt, Some(Prompt::Choices | Prompt::Linked))
+                && !tag.closing
+                && tag.name == "textarea"
+            {
                 // An apparent option or legend in a prefilled answer is just text.
                 raw_text_end(&lower, tag.end, "textarea", Some(&mut ignored)).unwrap_or(lower.len())
-            } else if tag.closing || !SKIPPED.contains(&tag.name.as_str()) {
+            } else if tag.closing
+                || !(SKIPPED.contains(&tag.name.as_str())
+                    || prompt == Some(Prompt::Linked)
+                        && matches!(tag.name.as_str(), "select" | "button" | "output"))
+            {
                 tag.end
             } else {
                 skip_element(&lower, &tag, prompt.is_some().then_some(&mut ignored), None)
@@ -191,7 +201,7 @@ pub(crate) fn check_choices(html: &str, check: impl FnMut(&str)) {
 }
 
 fn check_text(html: &str, prompt: Prompt, mut check: impl FnMut(&str)) {
-    let mut reading = prompt == Prompt::Label;
+    let mut reading = prompt != Prompt::Choices;
     let mut legend = false;
     let mut words = String::new();
     let mut finish = |text: &mut String| {
@@ -206,7 +216,7 @@ fn check_text(html: &str, prompt: Prompt, mut check: impl FnMut(&str)) {
             if matches!(
                 name,
                 "input" | "textarea" | "select" | "option" | "optgroup" | "datalist" | "output"
-            ) || prompt == Prompt::Choices
+            ) || prompt != Prompt::Label
                 && matches!(name, "fieldset" | "legend" | "label" | "button")
             {
                 finish(&mut words);
