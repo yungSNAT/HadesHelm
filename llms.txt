@@ -16,7 +16,9 @@ Download [HadesHelm v0.2.0](https://github.com/yungSNAT/HadesHelm/releases/tag/v
 for Windows, macOS or Linux. On macOS or Linux you can also run
 `brew install yungSNAT/tap/hadeshelm`, then `hadeshelm --version` and
 `brew test yungSNAT/tap/hadeshelm`. The [installation guide](https://github.com/yungSNAT/HadesHelm#install)
-explains how to check an archive or build from source.
+explains how to check an archive or build from source. The [Windows walkthrough](https://github.com/yungSNAT/HadesHelm#how-do-i-try-hadeshelm-on-windows)
+checks the ZIP against `SHA256SUMS` and previews a plan in PowerShell 7.
+No profile is needed for the preview.
 
 ## Check a privacy form offline
 

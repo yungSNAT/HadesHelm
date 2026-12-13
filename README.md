@@ -9,7 +9,7 @@
 
 <div align="center">
 
-[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) [![Codecov coverage](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm) [![SonarCloud quality gate](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_GhostSoap&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard) [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/yungSNAT/GhostSoap.svg)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/GhostSoap) [![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml) [![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml) [![VirusTotal lookup](.github/assets/badges/virustotal.svg)](https://www.virustotal.com/gui/home/search)<br>
+[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) [![Codecov coverage](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm) [![SonarCloud quality gate](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_GhostSoap&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard) [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/yungSNAT/GhostSoap.svg)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/GhostSoap) [![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml) [![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml)<br>
 [![rust: 1.99+](.github/assets/badges/rust.svg)](https://www.rust-lang.org/) [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](#licences) [![forms last checked](https://yungsnat.github.io/HadesHelm/forms-checked.svg)](#checks-you-can-repeat) [![evidence last checked](https://yungsnat.github.io/HadesHelm/evidence-checked.svg)](#checks-you-can-repeat)
 
 [Web page](https://yungsnat.github.io/HadesHelm/) · [Install](#install) · [Use](#use) · [What replies mean](#what-replies-mean) · [With an AI agent](#with-an-ai-agent) · [Safety](#safety) · [What leaves your machine](#what-leaves-your-machine) · [When to choose something else](#when-to-choose-something-else) · [Development](#development) · [Credits](#credits) · [Licences](#licences)
@@ -53,7 +53,32 @@ Choose the archive for your computer from the [latest release](https://github.co
 | Windows, x86_64 | `hadeshelm-0.2.0-x86_64-pc-windows-msvc.zip` |
 | Windows, arm64 | `hadeshelm-0.2.0-aarch64-pc-windows-msvc.zip` |
 
-Each archive contains `hadeshelm` (`hadeshelm.exe` on Windows) and its licences. On Linux x86_64, run these commands in an empty folder to download the archive, check its SHA-256 hash and preview a plan. The preview needs none of your details and sends nothing.
+Each archive contains `hadeshelm` (`hadeshelm.exe` on Windows) and its licences. You can preview a plan without a profile. The preview sends nothing.
+
+#### How do I try HadesHelm on Windows?
+
+Download the Windows ZIP for your processor and `SHA256SUMS` from [v0.2.0](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.2.0) into an empty folder. Choose a file ending in `windows-msvc.zip`. The shorter `hadeshelm-0.2.0.zip` contains source code.
+
+Open PowerShell 7 in that folder. On Arm64, replace `x86_64` with `aarch64` in the filename. Paste the whole block to check the ZIP against the release checksum, extract it and preview the `start-here` pack.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $zip = 'hadeshelm-0.2.0-x86_64-pc-windows-msvc.zip'
+    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash
+    if ("$hash  $zip" -notin (Get-Content -LiteralPath .\SHA256SUMS)) {
+        throw 'The ZIP does not match SHA256SUMS.'
+    }
+    if (Test-Path -LiteralPath .\preview) { throw 'Choose an empty folder.' }
+    Expand-Archive -LiteralPath $zip -DestinationPath .\preview
+    .\preview\hadeshelm.exe plan --pack start-here
+    if ($LASTEXITCODE -ne 0) { throw 'The plan could not be displayed.' }
+}
+```
+
+#### Linux and macOS
+
+On Linux x86_64, run these commands in an empty folder to download the archive, check its SHA-256 hash and preview a plan.
 
 ```bash
 release=https://github.com/yungSNAT/HadesHelm/releases/download/v0.2.0
