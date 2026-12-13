@@ -593,6 +593,70 @@ fn check_form_refuses_other_schemes_unknown_entries_and_large_or_missing_pages()
 }
 
 #[test]
+fn check_form_counts_missing_labels_once_per_listed_field() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("questions.html");
+    std::fs::write(
+        &page,
+        r#"<fieldset><legend>Passport</legend>
+            <input type="radio" name="choice"><input type="radio" name="choice">
+           </fieldset>
+           <table><tr><th>Driver licence</th><td><input name="second"></td></tr></table>
+           <span id="hint">Proof of identity</span><input aria-labelledby="hint">
+           <input type="email" name="a_very_long_field_name_with_no_label_but_a_recognisable_type" aria-label="  " required>
+           <label>Contact<input name="contact"></label>"#,
+    )
+    .unwrap();
+    let page = page.to_str().unwrap();
+    let out = check_form(&["apollo-au", "--page", page]);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("Fields in the saved page: 5"), "{stdout}");
+    assert!(!stdout.contains("Label: ' '"), "{stdout}");
+    assert!(
+        stdout.contains("Fields with no label text found: 4"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("Check the prompts on the live form"),
+        "{stdout}"
+    );
+
+    let out = check_form(&["apollo-au", "--page", page, "--json"]);
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let fields = data["page"]["fields"].as_array().unwrap();
+    assert_eq!(fields.len(), 5);
+    assert_eq!(fields[0]["options"], 2);
+    assert_eq!(
+        fields
+            .iter()
+            .filter(|f| f["label"].as_str().unwrap().trim().is_empty())
+            .count(),
+        4
+    );
+}
+
+#[test]
+fn check_form_indents_a_long_label_below_its_field() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("long.html");
+    let name = "x".repeat(60);
+    let label = "y".repeat(60);
+    std::fs::write(
+        &page,
+        format!("<input name='{name}' aria-label='{label}' required>"),
+    )
+    .unwrap();
+    let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
+    let stdout = text(&out.stdout);
+    assert!(
+        stdout.contains(&format!("  '{name}', required\n    Label: '{label}'\n")),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("Fields with no label text found"));
+}
+
+#[test]
 fn check_form_merges_repeated_identical_radio_group_fields() {
     let tmp = tempfile::tempdir().unwrap();
     let page = tmp.path().join("radios.html");

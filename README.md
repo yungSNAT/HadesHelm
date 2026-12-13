@@ -140,6 +140,13 @@ Use a business ID from `hadeshelm registry list` or put the form's public URL in
 
 Check which fields are marked as required. Add `--json` for a field list you can filter. A listed password field sets `page.account` to `true`, even if it is optional. An optional upload alone can set `page.identity_document` to `true`, so check what the business actually wants before sharing ID.
 
+**What if a field has no label?** Check the live form for instructions in a
+heading, a table cell or text linked with `aria-labelledby`. These can ask for
+ID even when the saved page check finds no sign of it. Look for a blank
+`label` in `page.fields` in JSON. The text view on main also counts listed
+fields where it found no label text. A group of identical radio options counts
+once. HadesHelm can use `aria-label` or placeholder text when a label is absent.
+
 Read the live form yourself too. A script or a frame can hide fields from the saved copy. In JSON, `"unclear"` means the reader found a possible sign or could not interpret the page fully. `null` means it found no sign in that copy.
 
 ## What replies mean

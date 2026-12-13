@@ -308,7 +308,7 @@ fn format_grouped_field(group: &GroupedField<'_>) -> String {
     let asked = group.asked;
     let field = &asked.field;
     let quote = |s: &str| format!("'{}'", visible(s).replace('\'', "''"));
-    let label = if field.label.is_empty() {
+    let label = if field.label.trim().is_empty() {
         String::new()
     } else {
         format!(" {}", quote(&field.label))
@@ -329,7 +329,12 @@ fn format_grouped_field(group: &GroupedField<'_>) -> String {
     } else {
         quote(&field.name)
     };
-    format!("  {name}{label}{options}{required}{personal}")
+    let row = format!("  {name}{label}{options}{required}{personal}");
+    if !label.is_empty() && row.chars().count() > 78 {
+        format!("  {name}{options}{required}{personal}\n    Label:{label}")
+    } else {
+        row
+    }
 }
 
 fn print_form_page(page: &form::FormPage) {
@@ -337,6 +342,14 @@ fn print_form_page(page: &form::FormPage) {
     println!("Fields in the saved page: {}", grouped.len());
     for group in &grouped {
         println!("{}", format_grouped_field(group));
+    }
+    let unlabelled = grouped
+        .iter()
+        .filter(|group| group.asked.field.label.trim().is_empty())
+        .count();
+    if unlabelled > 0 {
+        println!("Fields with no label text found: {unlabelled}");
+        println!("Check the prompts on the live form, including headings and table cells.");
     }
     if page.fields.is_empty() {
         println!(

@@ -26,6 +26,10 @@ before entering personal details. No profile is needed. An optional file upload
 can set `page.identity_document` to `true`. Check the live page for fields added
 by scripts or held in frames. See [how to check a saved form](https://github.com/yungSNAT/HadesHelm#how-can-i-check-a-privacy-form-before-filling-it-in).
 
+If a field has a blank `label` in `page.fields`, check the live form for a
+heading, a table cell or a prompt linked with `aria-labelledby`. A missing
+prompt can hide a request for ID.
+
 ## Track a partial reply
 
 Run `hadeshelm status` to find the tag and request IDs. Use `hadeshelm reply`
