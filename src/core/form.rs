@@ -9,6 +9,8 @@
 //! found' unless a crude second scan of the raw page agrees and the reader met nothing it
 //! does not fully handle.
 
+use std::collections::HashSet;
+
 use serde::Serialize;
 
 use crate::core::html::{self, Field};
@@ -66,16 +68,28 @@ impl FormPage {
     }
 }
 
-/// Read the fields of a saved form page.
-pub fn read(page: &str) -> FormPage {
-    let (fields, unsure) = html::read_fields(page);
+fn asked_fields(page: &str) -> (Vec<Asked>, bool) {
+    // A separate 'Terms apply' label must not turn 'Licence' into a consent prompt.
+    let mut documents = HashSet::new();
+    let (fields, unsure) = html::scan_fields(page, false, |i, label| {
+        if names_document(label) {
+            documents.insert(i);
+        }
+    });
     let fields: Vec<Asked> = fields
         .into_iter()
-        .map(|field| Asked {
-            personal: personal(&field),
+        .enumerate()
+        .map(|(i, field)| Asked {
+            personal: personal(&field, documents.contains(&i)),
             field,
         })
         .collect();
+    (fields, unsure)
+}
+
+/// Read the fields of a saved form page.
+pub fn read(page: &str) -> FormPage {
+    let (fields, unsure) = asked_fields(page);
     let (upload, unsure_upload) = html::has_file_input(page);
     // A frame's `srcdoc` holds a page of its own, which neither scan reads.
     let (frames, srcdoc) = html::frames(page);
@@ -186,18 +200,14 @@ fn names_document(text: &str) -> bool {
 
 /// The personal detail `field` asks for, by its type and words. The order matters: an
 /// 'email address' is an email, not an address, and a 'business name' is no one's name.
-fn personal(field: &Field) -> Option<Personal> {
+fn personal(field: &Field, document_label: bool) -> Option<Personal> {
     let raw = format!(
         "{} {} {} {}",
         field.name, field.id, field.autocomplete, field.label
     );
     let words = raw.to_lowercase();
     let has = |list: &[&str]| list.iter().any(|w| words.contains(w));
-    // An independent 'Licence' label still counts beside a 'Terms apply' label.
-    if field.kind == "file"
-        || names_document(&raw)
-        || field.label.contains(" | ") && field.label.split(" | ").any(names_document)
-    {
+    if field.kind == "file" || document_label || names_document(&raw) {
         Some(Personal::IdentityDocument)
     } else if field.kind == "password" {
         None

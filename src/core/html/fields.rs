@@ -46,7 +46,7 @@ pub struct Field {
 /// Named fields for the weekly check, each once, using the literal `type` attribute.
 pub fn field_names(html: &str) -> Vec<String> {
     let mut names = HashSet::new();
-    scan_fields(html, true)
+    scan_fields(html, true, |_, _| {})
         .0
         .into_iter()
         .map(|field| field.name)
@@ -71,10 +71,15 @@ pub fn fields(html: &str) -> Vec<Field> {
 /// tag, `label`, `fieldset` or element it skips or reads as a value left open at the end of
 /// the page.
 pub fn read_fields(html: &str) -> (Vec<Field>, bool) {
-    scan_fields(html, false)
+    scan_fields(html, false, |_, _| {})
 }
 
-fn scan_fields(html: &str, weekly: bool) -> (Vec<Field>, bool) {
+/// Visit each associated label before joining the text for display.
+pub(crate) fn scan_fields(
+    html: &str,
+    weekly: bool,
+    on_label: impl FnMut(usize, &str),
+) -> (Vec<Field>, bool) {
     let lower = html.to_ascii_lowercase();
     let mut fields: Vec<Field> = Vec::new();
     let mut labels = Labels::default();
@@ -134,7 +139,7 @@ fn scan_fields(html: &str, weekly: bool) -> (Vec<Field>, bool) {
         }
     }
     unsure |= labels.value.is_some() || labels.open.is_some() || !fieldsets.open.is_empty();
-    labels.name(&mut fields);
+    labels.name(&mut fields, on_label);
     (fields, unsure)
 }
 
@@ -281,7 +286,7 @@ impl Labels {
     /// first, as HTML does. A `for` names the first field with that `id`; an empty one names
     /// none. Labels are disjoint slices of the page and each moves to at most one field, so
     /// all label text together is no longer than the page, however many fields a label holds.
-    fn name(self, fields: &mut [Field]) {
+    fn name(self, fields: &mut [Field], mut on_label: impl FnMut(usize, &str)) {
         let mut ids: HashMap<String, usize> = HashMap::new();
         for (n, field) in fields.iter().enumerate().filter(|(_, f)| !f.id.is_empty()) {
             ids.entry(field.id.clone()).or_insert(n);
@@ -293,6 +298,7 @@ impl Labels {
                 None => (!inside.is_empty()).then_some(inside.start),
             };
             if let Some(n) = labelled {
+                on_label(n, &text);
                 // The first label replaces the fallback. Later labels add to it in page order.
                 let label = &mut fields[n].label;
                 if named.insert(n) {
@@ -317,7 +323,15 @@ fn control(source: &str, element: &str, shown: bool, weekly: bool) -> Option<Fie
     if !shown || attribute(source, "disabled").is_some() {
         return None;
     }
-    let text = |key: &str| attribute(source, key).map_or_else(String::new, |v| decode_entities(&v));
+    let text = |key: &str| {
+        attribute(source, key).map_or_else(String::new, |v| {
+            if !weekly && matches!(key, "aria-label" | "placeholder") {
+                decode_entities(&v.replace("&shy;", "&#173;"))
+            } else {
+                decode_entities(&v)
+            }
+        })
+    };
     let kind = if element == "input" {
         text("type").to_ascii_lowercase()
     } else {

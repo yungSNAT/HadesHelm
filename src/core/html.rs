@@ -8,6 +8,7 @@
 
 mod fields;
 
+pub(crate) use fields::scan_fields;
 pub use fields::{
     Field, crude_runs, decode_any, field_names, fields, frames, has_file_input, read_fields,
 };

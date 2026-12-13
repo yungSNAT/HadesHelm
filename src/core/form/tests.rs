@@ -247,6 +247,12 @@ fn a_document_name_inside_other_words_is_not_one() {
 
 #[test]
 fn separate_labels_do_not_turn_a_licence_into_a_licence_agreement() {
+    for html in [
+        "<label>Licence | Terms apply<input name=ref></label>",
+        "<input name=ref aria-label='Licence | Terms apply'>",
+    ] {
+        assert_eq!(read(html).identity_document, Answer::NoneFound, "{html}");
+    }
     for (a, b) in [("Licence", "Terms apply"), ("Terms apply", "Licence")] {
         let page = read(&format!(
             "<input id=x name=ref><label for=x>{a}</label><label for=x>{b}</label>"
@@ -270,6 +276,10 @@ fn respects_textarea_contents_in_templates_and_soft_hyphens_in_labels() {
     assert_eq!(page.identity_document, Answer::Yes);
     let page = read("<input aria-label='Pass&shyport'>");
     assert_eq!(page.fields[0].field.label, "Pass&shyport");
+    for attr in ["aria-label", "placeholder"] {
+        let page = read(&format!("<input {attr}='Pass&shy;port'>"));
+        assert_eq!(page.identity_document, Answer::Yes);
+    }
 }
 
 #[test]
