@@ -174,12 +174,15 @@ fn json_status_distinguishes_undated_requests_from_history() {
         serde_json::from_str(&done(&run(&home, args))).unwrap()
     };
     let all = view(&["status", "--json"]);
+    assert_eq!(all["counts"]["action needed"], 3);
     assert!(
         all["requests"]
             .as_array()
             .unwrap()
             .iter()
-            .all(|row| row["due_kind"] == "none" && row["due_date"].is_null())
+            .all(|row| row["action"] == "action needed"
+                && row["due_kind"] == "none"
+                && row["due_date"].is_null())
     );
     let dated = view(&["status", "--due", "--json"]);
     assert_eq!(dated["requests"], serde_json::json!([]));
@@ -196,6 +199,10 @@ fn json_status_distinguishes_undated_requests_from_history() {
     assert_eq!(historical["requests"], serde_json::json!([]));
     assert_eq!(historical["degraded"], false);
     assert!(historical["notice"].as_str().unwrap().contains("history"));
+    assert!(
+        done(&run(&home, &["status"]))
+            .contains("No current requests. Earlier records remain in the history.")
+    );
 }
 
 #[test]
@@ -250,7 +257,7 @@ fn a_status_that_cannot_read_the_state_is_degraded_not_empty() {
     let degraded: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
         degraded,
-        serde_json::json!({"degraded": true, "counts": null, "requests": null})
+        serde_json::json!({"degraded": true, "counts": null, "requests": null, "notice": null})
     );
 }
 

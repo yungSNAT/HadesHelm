@@ -143,7 +143,7 @@ pub(super) fn status(due_only: bool, json: bool, passphrase_stdin: bool) -> Resu
             if json {
                 println!(
                     "{}",
-                    json!({"degraded": true, "counts": null, "requests": null})
+                    json!({"degraded": true, "counts": null, "requests": null, "notice": null})
                 );
                 eprintln!("DEGRADED: {e}");
             } else {

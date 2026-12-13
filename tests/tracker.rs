@@ -246,6 +246,47 @@ fn a_withdrawn_record_of_sending_makes_the_letter_a_draft_again() {
 }
 
 #[test]
+fn an_earlier_home_and_tag_survive_a_redraft_send_and_reply() {
+    let (tmp, home, drafts) = start();
+    done(&draft_cotality(&home, &drafts, &["--copy"]));
+    let tag = "GS-7K3QX";
+    state::update(&home, SecretString::from(PASSPHRASE.to_owned()), |s| {
+        s.messages[0].tag = tag.to_owned();
+        Ok(())
+    })
+    .unwrap();
+
+    // An empty HADESHELM_HOME leaves the earlier setting in charge. Keep even
+    // the platform defaults inside the test folder if discovery regresses.
+    let legacy = |args: &[&str]| {
+        done(&hadeshelm_with(
+            Path::new(""),
+            &[args, &["--passphrase-stdin"]].concat(),
+            &format!("{PASSPHRASE}\n"),
+            &[
+                ("GHOSTSOAP_HOME", &home),
+                ("HOME", tmp.path()),
+                ("XDG_DATA_HOME", tmp.path()),
+                ("LOCALAPPDATA", tmp.path()),
+            ],
+        ))
+    };
+    let redraft = legacy(&["draft", "--entry", "cotality-au", "--copy"]);
+    assert_eq!(tags(&redraft), [tag]);
+    assert!(redraft.contains(&format!("[{tag}]")));
+    legacy(&["sent", "[gs-7k3qx]"]);
+    legacy(&["reply", tag, "fulfilled"]);
+    let status: serde_json::Value = serde_json::from_str(&legacy(&["status", "--json"])).unwrap();
+    let rows = status["requests"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    assert!(
+        rows.iter()
+            .all(|r| r["tag"] == tag && r["status"] == "fulfilled")
+    );
+    assert_eq!(stored(&home).messages.len(), 1);
+}
+
+#[test]
 fn copy_records_each_letter_without_a_file() {
     let (_tmp, home, drafts) = start();
     let out = drafts.to_str().unwrap();

@@ -112,10 +112,13 @@ pub enum Command {
     /// A statutory date is moved past a weekend (Acts Interpretation Act 1901 s 36(2)); a
     /// public holiday where the business acts moves it further, which HadesHelm does not know.
     Status {
-        /// List only requests with a date, soonest first.
+        /// List only requests with a date, soonest first. Counts still include undated requests.
         #[arg(long)]
         due: bool,
         /// Print action counts and request rows as JSON, without the profile or reply notes.
+        /// "action needed" is both a key in counts and a value of action.
+        /// If the state cannot be read, the command exits with an error and sets degraded
+        /// to true. In that case counts, requests and notice are null.
         #[arg(long)]
         json: bool,
         /// Read the passphrase from standard input instead of the terminal (for scripts).
