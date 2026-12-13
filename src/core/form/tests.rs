@@ -136,17 +136,44 @@ fn a_datalist_can_offer_a_fallback_menu() {
     );
     assert_eq!(page.identity_document, Answer::Unclear);
     assert_eq!(page.fields[1].field.label, "Email");
+
+    let page = read(
+        "<datalist><label>Region<select name=q><option>North</option></label>\
+         </datalist><label>Contact<input name=mail></label>",
+    );
+    assert_eq!(page.account, Answer::Unclear);
+    assert_eq!(page.identity_document, Answer::Unclear);
+    assert_eq!(page.fields[0].field.label, "");
+    assert_eq!(page.fields[1].field.label, "Contact");
 }
 
 #[test]
 fn checks_a_formatted_fallback_prompt_without_showing_it() {
     use Answer::{NoneFound, Unclear};
 
+    let ordinary = read("<label>Pass<b>word</b><select name=q></select></label>");
+    assert_eq!(ordinary.account, Unclear);
+    assert_eq!(ordinary.identity_document, NoneFound);
+
     for (prompt, account, document) in [
         ("Tax <small>file</small> number", NoneFound, Unclear),
         ("Tax <b>fi</b>le number", NoneFound, Unclear),
         ("iden<wbr>tity document", NoneFound, Unclear),
         ("Pass<b>word</b>", Unclear, NoneFound),
+        ("<!-- </label> -->Passport", NoneFound, Unclear),
+        (
+            "<!-- <label>ignored</label> -->Passport",
+            NoneFound,
+            Unclear,
+        ),
+        ("Tax <!-- </label> -->file number", NoneFound, Unclear),
+        (
+            r#"<span title="</label>">Passport</span>"#,
+            NoneFound,
+            Unclear,
+        ),
+        ("Pass<!-- </label> -->word", Unclear, NoneFound),
+        ("<!-- </label> -->Region", NoneFound, NoneFound),
         ("<b>State</b> or territory", NoneFound, NoneFound),
     ] {
         let page = read(&format!(

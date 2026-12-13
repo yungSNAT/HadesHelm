@@ -46,7 +46,7 @@ pub struct Field {
 /// Named fields for the weekly check, each once, using the literal `type` attribute.
 pub fn field_names(html: &str) -> Vec<String> {
     let mut names = HashSet::new();
-    scan_fields(html, true, |_, _| {}, |_| {})
+    scan_fields(html, true, |_, _| {}, |_| {}, |_| {})
         .0
         .into_iter()
         .map(|field| field.name)
@@ -71,15 +71,17 @@ pub fn fields(html: &str) -> Vec<Field> {
 /// tag, `label`, `fieldset` or element it skips or reads as a value left open at the end of
 /// the page.
 pub fn read_fields(html: &str) -> (Vec<Field>, bool) {
-    scan_fields(html, false, |_, _| {}, |_| {})
+    scan_fields(html, false, |_, _| {}, |_| {}, |_| {})
 }
 
 /// Visit each fillable start tag and each associated label before joining the text.
+/// Visit complete label sources for warning signs even if the field omits their text.
 pub(crate) fn scan_fields(
     html: &str,
     weekly: bool,
     on_label: impl FnMut(usize, &str),
     mut on_control: impl FnMut(Range<usize>),
+    mut on_label_source: impl FnMut(&str),
 ) -> (Vec<Field>, bool) {
     let lower = html.to_ascii_lowercase();
     let mut fields: Vec<Field> = Vec::new();
@@ -122,7 +124,7 @@ pub(crate) fn scan_fields(
             // though browsers let users fill it in; the check would then report it missing,
             // loudly. Track the first legend if a listed form ever puts a field there.
             "fieldset" => unsure |= fieldsets.tag(&tag, source),
-            "label" => unsure |= labels.tag(html, &tag, j, fields.len()),
+            "label" => unsure |= labels.tag(html, &tag, j, fields.len(), &mut on_label_source),
             _ => {}
         }
         if element == "textarea" && !tag.closing {
@@ -263,7 +265,14 @@ impl Labels {
     /// The label's text leaves out the contents of value-bearing elements. Returns whether
     /// it is an end tag with no label open, or the label's text holds a numeric character
     /// reference that is not decoded.
-    fn tag(&mut self, html: &str, tag: &Tag, at: usize, fields: usize) -> bool {
+    fn tag(
+        &mut self,
+        html: &str,
+        tag: &Tag,
+        at: usize,
+        fields: usize,
+        on_label_source: impl FnOnce(&str),
+    ) -> bool {
         if !tag.closing {
             let target = attribute(&html[at..tag.end], "for").map(|id| field_id(&id));
             self.open = Some((target, tag.end, fields));
@@ -272,6 +281,7 @@ impl Labels {
         let Some((target, start, first)) = self.open.take() else {
             return true;
         };
+        on_label_source(&html[start..at]);
         if let Some(value) = self.value.as_ref().map(|(_, value)| *value) {
             // A value still open at the label's end runs past it.
             self.cut(value..at);
