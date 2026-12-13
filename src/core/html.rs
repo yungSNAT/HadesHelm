@@ -69,10 +69,7 @@ fn tag_at(lower: &str, from: usize) -> Option<Tag> {
         return None;
     }
     let (end, unterminated) = tag_end(lower, from).map_or((lower.len(), true), |end| (end, false));
-    let name = lower[start..end]
-        .chars()
-        .take_while(|&c| !c.is_ascii_whitespace() && c != '/' && c != '>')
-        .collect();
+    let name = tag_name(&lower[start..end]).to_owned();
     Some(Tag {
         name,
         closing,
@@ -80,6 +77,12 @@ fn tag_at(lower: &str, from: usize) -> Option<Tag> {
         end,
         unterminated,
     })
+}
+
+fn tag_name(text: &str) -> &str {
+    text.split(|c: char| c.is_ascii_whitespace() || matches!(c, '/' | '>'))
+        .next()
+        .unwrap_or_default()
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -141,6 +144,7 @@ pub fn main_text(html: &str) -> String {
 fn text_pieces(html: &str, label: bool, mut visit: impl FnMut(&str, Option<&Tag>)) {
     // ASCII lowercasing keeps every byte offset, so indexes into `lower` fit `html`.
     let lower = html.to_ascii_lowercase();
+    let mut ignored = false; // The field scan reports any doubts about the markup.
     let mut i = 0;
     while i < html.len() {
         if lower[i..].starts_with("<!--") {
@@ -152,7 +156,8 @@ fn text_pieces(html: &str, label: bool, mut visit: impl FnMut(&str, Option<&Tag>
             i = if tag.closing || !SKIPPED.contains(&tag.name.as_str()) {
                 tag.end
             } else {
-                skip_element(&lower, &tag, label).unwrap_or(lower.len())
+                skip_element(&lower, &tag, label.then_some(&mut ignored), None)
+                    .unwrap_or(lower.len())
             };
             visit(" ", Some(&tag));
         } else {
@@ -290,10 +295,15 @@ pub(crate) fn attribute_range(tag: &str, wanted: &str) -> Option<std::ops::Range
 /// The index just past the end of the skipped element that `start` opens, or `None` if the
 /// document ends first. Raw-text elements end at their first end tag; `template` and `svg`
 /// nest, skipping comments and CDATA sections, and `<svg/>` closes itself.
-fn skip_element(lower: &str, start: &Tag, saved_form: bool) -> Option<usize> {
+fn skip_element(
+    lower: &str,
+    start: &Tag,
+    mut saved_form: Option<&mut bool>,
+    lists: Option<&fields::Labels>,
+) -> Option<usize> {
     let name = start.name.as_str();
     if RAW_TEXT.contains(&name) {
-        return raw_text_end(lower, start.end, name);
+        return raw_text_end(lower, start.end, name, saved_form);
     }
     if name == "svg" && start.self_closing {
         return Some(start.end);
@@ -315,8 +325,8 @@ fn skip_element(lower: &str, start: &Tag, saved_form: bool) -> Option<usize> {
         };
         i = tag.end;
         if name == "option"
-            && (["option", "optgroup"].contains(&tag.name.as_str())
-                || tag.closing && ["select", "datalist"].contains(&tag.name.as_str()))
+            && let Some(lists) = lists
+            && lists.ends_option(&tag, saved_form.as_deref_mut())
         {
             // An `option` may omit its end tag: the next option or the list's end closes it.
             return Some(if tag.closing && tag.name == "option" {
@@ -326,9 +336,10 @@ fn skip_element(lower: &str, start: &Tag, saved_form: bool) -> Option<usize> {
             });
         }
         if !tag.closing
-            && (RAW_TEXT.contains(&tag.name.as_str()) || saved_form && tag.name == "textarea")
+            && (RAW_TEXT.contains(&tag.name.as_str())
+                || saved_form.is_some() && tag.name == "textarea")
         {
-            i = raw_text_end(lower, i, &tag.name)?;
+            i = raw_text_end(lower, i, &tag.name, saved_form.as_deref_mut())?;
         } else if tag.name == name {
             if tag.closing {
                 depth -= 1;
@@ -345,13 +356,26 @@ fn skip_element(lower: &str, start: &Tag, saved_form: bool) -> Option<usize> {
 
 /// The index just past the first `</name>` end tag at or after `from`, or `None` if the
 /// document ends first. `</scripture>` does not end a `script`.
-fn raw_text_end(lower: &str, from: usize, name: &str) -> Option<usize> {
+fn raw_text_end(
+    lower: &str,
+    from: usize,
+    name: &str,
+    saved_form: Option<&mut bool>,
+) -> Option<usize> {
     let close = format!("</{name}");
     let mut i = from;
     while let Some(j) = lower[i..].find(&close).map(|j| i + j + close.len()) {
         let boundary = lower.as_bytes().get(j);
         if boundary.is_none_or(|&b| b.is_ascii_whitespace() || b == b'/' || b == b'>') {
-            return tag_end(lower, j - close.len());
+            let at = j - close.len();
+            if let Some(unsure) = saved_form {
+                // An extra quote can make the weekly reader skip the next field.
+                // For saved forms, compare only as far as the actual end tag.
+                let end = fields::html_tag_end(lower, at)?;
+                *unsure |= tag_end(&lower[..end], at) != Some(end);
+                return Some(end);
+            }
+            return tag_end(lower, at);
         }
         i = j;
     }

@@ -122,6 +122,42 @@ fn an_unclosed_hidden_option_ends_at_the_next_option() {
 }
 
 #[test]
+fn a_stray_list_end_cannot_reveal_a_hidden_option() {
+    for close in ["select", "datalist", "optgroup"] {
+        let html = format!(
+            "<label>Before<option hidden>skip</{close}>Unlisted<input name=secret>\
+             </option>After <input name=contact></label>"
+        );
+        let (shown, unsure) = read_fields(&html);
+        assert_eq!(shown.len(), 1, "{html}");
+        assert_eq!(shown[0].name, "contact");
+        assert_eq!(shown[0].label, "Before After");
+        assert!(unsure);
+    }
+    let html = "<select name=menu><option hidden>skip</datalist><input name=visible></select>";
+    let (shown, unsure) = read_fields(html);
+    assert_eq!(shown[1].name, "visible");
+    assert!(unsure);
+    for missed in [
+        "<optgroup></datalist><option hidden>Skip</optgroup>",
+        "<datalist><select><option hidden>Skip</datalist>Hidden</option></select></datalist>",
+    ] {
+        let html = format!("<label for=q>Before{missed}After</label><input id=q name=contact>");
+        let (shown, unsure) = read_fields(&html);
+        assert_eq!(shown.last().unwrap().name, "contact");
+        assert_eq!(shown.last().unwrap().label, "Before After");
+        assert!(unsure);
+    }
+    for (list, stray) in [("datalist", "select"), ("optgroup", "datalist")] {
+        let html = format!(
+            "<{list}><option hidden>skip</{stray}><input name=secret></{list}>\
+             <input name=contact>"
+        );
+        assert_eq!(field_names(&html), ["contact"]);
+    }
+}
+
+#[test]
 fn a_wrapping_label_names_only_its_first_field_so_labels_fit_in_the_page() {
     // Copied into every field inside it, this label would need about 10 GB.
     let n = 10_000;
@@ -435,6 +471,11 @@ fn the_upload_scan_notes_markup_it_does_not_fully_handle() {
     );
     assert_eq!(has_file_input("<input type=file"), (true, true));
     assert_eq!(has_file_input("<textarea>x</textarea>"), (false, false));
+    assert_eq!(has_file_input("<input type=file><style>"), (true, true));
+    let page = r#"<script>note</script a=b="><input type=file name=proof><p title="text">"#;
+    assert_eq!(has_file_input(page), (true, true));
+    assert!(read_fields(page).1);
+    assert!(field_names(page).is_empty()); // The weekly reader keeps its original tag rules.
 }
 
 #[test]

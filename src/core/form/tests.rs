@@ -307,6 +307,66 @@ fn an_upload_behind_a_long_reference_still_counts() {
 }
 
 #[test]
+fn a_doubtful_end_keeps_the_next_field_and_warns_even_after_an_upload() {
+    for element in ["script", "style", "textarea", "iframe", "noscript"] {
+        for upload in ["", "<input type=file>"] {
+            let form = format!(
+                r#"{upload}<{element}>note</{element} a=b="><input name=contact><p title="text">"#
+            );
+            let page = read(&form);
+            assert_eq!(page.account, Answer::Unclear, "{form}");
+            let expected = if upload.is_empty() {
+                Answer::Unclear
+            } else {
+                Answer::Yes
+            };
+            assert_eq!(page.identity_document, expected, "{form}");
+            assert_eq!(page.fields.last().unwrap().field.name, "contact", "{form}");
+        }
+        let form = format!(r#"<{element}>note</{element} title=">"><input name=contact>"#);
+        let page = read(&form);
+        assert_eq!(page.account, Answer::NoneFound, "{form}");
+        assert_eq!(page.fields.last().unwrap().field.name, "contact", "{form}");
+    }
+}
+
+#[test]
+fn examples_in_an_attribute_do_not_split_a_frame_or_hide_a_prompt() {
+    let page = read(r#"<iframe title="Example <frame >" srcdoc="Welcome"></iframe>"#);
+    assert_eq!(page.frames, 1);
+    assert_eq!(page.account, Answer::Unclear);
+    assert_eq!(page.identity_document, Answer::Unclear);
+    let page = read(r#"<iframe title="Example <frame >"></iframe><frame>"#);
+    assert_eq!((page.frames, page.account), (2, Answer::NoneFound));
+    let page =
+        read(r#"<div title="Example <frame src='"></div><iframe></iframe><iframe></iframe>"#);
+    assert_eq!((page.frames, page.account), (2, Answer::NoneFound));
+    for example in [
+        r#"<div title="Example <frame src='"></div>"#,
+        r#"<div></div title="Example <frame src='">"#,
+        r#"<!-- <div title=" -->"#,
+        r#"<script>let sample = "<p title='";</script>"#,
+    ] {
+        let page = read(&format!(r#"{example}<iframe srcdoc="Welcome"></iframe>"#));
+        assert_eq!(
+            (page.frames, page.account),
+            (1, Answer::Unclear),
+            "{example}"
+        );
+    }
+    for html in [
+        r#"<input hidden title="Use <input > here" name=Passport>"#,
+        r#"<option title="Example <input >">Passport</option>"#,
+        r#"<label hidden title="Example </label>">Passport</label>"#,
+        r#"<style>/*<div title='*/</style><input hidden name=Passport>"#,
+        r#"<!-- <p title=' Example: <input hidden name=Passport> -->"#,
+        r#"<script>let sample = "<p title=' <input hidden name=Passport>";</script>"#,
+    ] {
+        assert_eq!(read(html).identity_document, Answer::Unclear, "{html}");
+    }
+}
+
+#[test]
 fn counts_frames_and_a_srcdoc_frame_is_unclear() {
     let page = read("<IFRAME src=a></iframe><frame/><frameset><iframes><iframe");
     assert_eq!(page.frames, 3);
