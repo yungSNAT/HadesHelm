@@ -24,6 +24,14 @@ Neither v0.2.0 macOS binary has an Apple Developer ID signature. The Apple
 silicon binary has an ad hoc signature. The Intel binary has no embedded
 signature. See the [source build instructions](https://github.com/yungSNAT/HadesHelm#build-from-source).
 
+## Find a business offline
+
+Run `hadeshelm registry list --query equifax` to search by trading name,
+legal name or entry ID. On main a full Australian Business Number (ABN)
+also works, with or without spaces. In v0.2.0 use a name or ID.
+The [lookup example](https://github.com/yungSNAT/HadesHelm#how-do-i-find-a-business)
+shows how to check the recipient and preview an access request offline.
+
 ## Check a privacy form offline
 
 Save a blank form as UTF-8 HTML (up to 5 MiB). Run

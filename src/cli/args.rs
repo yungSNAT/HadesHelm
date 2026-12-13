@@ -437,7 +437,8 @@ pub enum RegistryCommand {
         /// List only entries of this kind, such as people-search, and no packs.
         #[arg(long, value_parser = parse_kind)]
         kind: Option<Kind>,
-        /// Find entries by part of their trading name, legal name or ID (case-insensitive).
+        /// Find entries by part of their trading name, legal name or ID (case-insensitive),
+        /// or by a full Australian Business Number (ABN) with or without spaces.
         #[arg(long, default_value = "", hide_default_value = true)]
         query: String,
         /// Print JSON for scripts and AI agents.

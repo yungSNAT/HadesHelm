@@ -612,12 +612,15 @@ fn registry_list_kind_keeps_only_entries_of_that_kind() {
 }
 
 #[test]
-fn registry_query_finds_names_and_ids_in_text_and_json() {
+fn registry_query_finds_names_ids_and_complete_abns_in_text_and_json() {
     for (query, want) in [
         ("  cXiOm  ", "acxiom-au"),
         ("xiom-au", "acxiom-au"),
         ("Cordell", "cotality-au"),
         ("Information Services and Solutions", "equifax-au"),
+        ("26 000 602 862", "equifax-au"),
+        ("26000602862", "equifax-au"),
+        (" 26\u{a0}000  602 862 ", "equifax-au"),
     ] {
         let rows = json_of(&["registry", "list", "--query", query, "--json"]);
         let entries = rows["entries"].as_array().unwrap();
@@ -630,6 +633,28 @@ fn registry_query_finds_names_and_ids_in_text_and_json() {
         assert_eq!(stdout.lines().count(), 1);
         assert!(stdout.contains(want));
     }
+}
+
+#[test]
+fn registry_query_requires_the_whole_abn_and_respects_the_kind() {
+    for query in [
+        "26 000 602 86",
+        "260006028620",
+        "26 000 602 86x",
+        "26-000-602-862",
+    ] {
+        let rows = json_of(&["registry", "list", "--query", query, "--json"]);
+        assert_eq!(
+            rows,
+            serde_json::json!({"entries": [], "packs": []}),
+            "{query}"
+        );
+    }
+    let args = ["registry", "list", "--query", "26000602862", "--kind"];
+    let credit = json_of(&[&args[..], &["credit-reporting-body", "--json"]].concat());
+    assert_eq!(credit["entries"][0]["id"], "equifax-au");
+    let other = json_of(&[&args[..], &["people-search", "--json"]].concat());
+    assert_eq!(other, serde_json::json!({"entries": [], "packs": []}));
 }
 
 #[test]

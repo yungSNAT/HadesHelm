@@ -7,6 +7,20 @@
 
 use super::*;
 
+fn matches_query(entry: &Entry, query: &str) -> bool {
+    fn compact(text: &str) -> impl Iterator<Item = char> {
+        text.chars().filter(|c| !c.is_whitespace())
+    }
+    query.is_empty()
+        || [&entry.id, &entry.name, &entry.legal_entity]
+            .iter()
+            .any(|field| field.to_lowercase().contains(query))
+        || entry
+            .abn
+            .as_deref()
+            .is_some_and(|abn| compact(abn).eq(compact(query)))
+}
+
 pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Result<(), String> {
     let register = built_in_register()?;
     let query = query.trim().to_lowercase();
@@ -15,11 +29,7 @@ pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Resu
         .entries
         .values()
         .filter(|entry| {
-            kind.is_none_or(|k| entry.kinds.contains(&k))
-                && (query.is_empty()
-                    || [&entry.id, &entry.name, &entry.legal_entity]
-                        .iter()
-                        .any(|field| field.to_lowercase().contains(&query)))
+            kind.is_none_or(|k| entry.kinds.contains(&k)) && matches_query(entry, &query)
         })
         .peekable();
     if json {

@@ -117,6 +117,24 @@ letter  equifax-marketing-au  by email to customercomplaintsAU@equifax.com
 
 ## Use
 
+### How do I find a business?
+
+Search by part of a trading name, legal name or entry ID. For example,
+`hadeshelm registry list --query equifax` finds 2 entries. On main you can
+narrow the search with a full Australian Business Number (ABN), with or
+without spaces. In v0.2.0, use a name or entry ID.
+
+```bash
+hadeshelm registry list --query "26 000 602 862"
+```
+
+This ABN finds `equifax-au`. To preview an access request for that entry, run
+`hadeshelm plan --entry equifax-au --lever s20r-access`. Check the recipient
+and the details the form asks for. Both commands work offline without a
+profile. Neither sends a request.
+
+### Which commands do I need?
+
 ```bash
 hadeshelm init                                   # your details, encrypted under a passphrase
 hadeshelm registry list --query equifax          # find a business by its name or legal entity
