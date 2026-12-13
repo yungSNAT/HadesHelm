@@ -141,7 +141,13 @@ pub fn main_text(html: &str) -> String {
     page_text(html, false)
 }
 
-fn text_pieces(html: &str, label: bool, mut visit: impl FnMut(&str, Option<&Tag>)) {
+#[derive(Clone, Copy, PartialEq)]
+enum Prompt {
+    Label,
+    Choices,
+}
+
+fn text_pieces(html: &str, prompt: Option<Prompt>, mut visit: impl FnMut(&str, Option<&Tag>)) {
     // ASCII lowercasing keeps every byte offset, so indexes into `lower` fit `html`.
     let lower = html.to_ascii_lowercase();
     let mut ignored = false; // The field scan reports any doubts about the markup.
@@ -153,10 +159,13 @@ fn text_pieces(html: &str, label: bool, mut visit: impl FnMut(&str, Option<&Tag>
             .then(|| tag_at(&lower, i))
             .flatten()
         {
-            i = if tag.closing || !SKIPPED.contains(&tag.name.as_str()) {
+            i = if prompt == Some(Prompt::Choices) && !tag.closing && tag.name == "textarea" {
+                // An apparent option or legend in a prefilled answer is just text.
+                raw_text_end(&lower, tag.end, "textarea", Some(&mut ignored)).unwrap_or(lower.len())
+            } else if tag.closing || !SKIPPED.contains(&tag.name.as_str()) {
                 tag.end
             } else {
-                skip_element(&lower, &tag, label.then_some(&mut ignored), None)
+                skip_element(&lower, &tag, prompt.is_some().then_some(&mut ignored), None)
                     .unwrap_or(lower.len())
             };
             visit(" ", Some(&tag));
@@ -172,7 +181,18 @@ fn text_pieces(html: &str, label: bool, mut visit: impl FnMut(&str, Option<&Tag>
 
 /// Check words split by formatting within one prompt or option. A label ending
 /// in "Pass" and an option starting with "word" are separate pieces of evidence.
-pub(crate) fn check_prompts(html: &str, mut check: impl FnMut(&str)) {
+pub(crate) fn check_prompts(html: &str, check: impl FnMut(&str)) {
+    check_text(html, Prompt::Label, check);
+}
+
+/// A menu option or group legend can warn without naming any particular field.
+pub(crate) fn check_choices(html: &str, check: impl FnMut(&str)) {
+    check_text(html, Prompt::Choices, check);
+}
+
+fn check_text(html: &str, prompt: Prompt, mut check: impl FnMut(&str)) {
+    let mut reading = prompt == Prompt::Label;
+    let mut legend = false;
     let mut words = String::new();
     let mut finish = |text: &mut String| {
         if !text.trim().is_empty() {
@@ -180,15 +200,33 @@ pub(crate) fn check_prompts(html: &str, mut check: impl FnMut(&str)) {
         }
         text.clear();
     };
-    text_pieces(html, true, |piece, tag| {
-        if tag.is_some_and(|t| {
-            matches!(
-                t.name.as_str(),
+    text_pieces(html, Some(prompt), |piece, tag| {
+        if let Some(t) = tag {
+            let name = t.name.as_str();
+            if matches!(
+                name,
                 "input" | "textarea" | "select" | "option" | "optgroup" | "datalist" | "output"
-            )
-        }) {
-            finish(&mut words);
-        } else {
+            ) || prompt == Prompt::Choices
+                && matches!(name, "fieldset" | "legend" | "label" | "button")
+            {
+                finish(&mut words);
+                if prompt == Prompt::Choices {
+                    // Keep a legend's text on either side of a control separate.
+                    // An input has no end tag. We already skipped the textarea's value.
+                    if matches!(name, "fieldset" | "legend") {
+                        legend = name == "legend" && !t.closing;
+                    }
+                    reading = match name {
+                        "option" => !t.closing,
+                        "optgroup" => false,
+                        "input" | "textarea" | "legend" => legend,
+                        _ => legend && t.closing,
+                    };
+                }
+                return;
+            }
+        }
+        if reading {
             words.push_str(piece);
         }
     });
@@ -197,7 +235,7 @@ pub(crate) fn check_prompts(html: &str, mut check: impl FnMut(&str)) {
 
 fn page_text(html: &str, label: bool) -> String {
     let (mut main, mut body, mut all) = (Region::new("main"), Region::new("body"), String::new());
-    text_pieces(html, label, |piece, tag| {
+    text_pieces(html, label.then_some(Prompt::Label), |piece, tag| {
         if let Some(tag) = tag {
             main.tag(tag);
             body.tag(tag);

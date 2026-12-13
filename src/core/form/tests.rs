@@ -216,6 +216,73 @@ fn checks_skipped_prompts_without_listing_their_controls() {
 }
 
 #[test]
+fn a_formatted_choice_or_group_prompt_can_warn_without_naming_a_field() {
+    use Answer::{NoneFound, Unclear};
+
+    for (prompt, account, document) in [
+        ("Pass<b>port</b>", NoneFound, Unclear),
+        ("Identity <em>document</em>", NoneFound, Unclear),
+        ("Pass<!-- note -->word", Unclear, NoneFound),
+        ("Pass<!-- <option> -->word", Unclear, NoneFound),
+        ("State <b>or</b> region", NoneFound, NoneFound),
+    ] {
+        for body in [
+            format!("<select name=q><option>{prompt}</option></select>"),
+            format!("<select name=q><option hidden>{prompt}<option>None</select>"),
+            format!("<input name=q list=x><datalist id=x><option>{prompt}</datalist>"),
+            format!("<fieldset><legend>{prompt}</legend><input name=q></fieldset>"),
+        ] {
+            let page = read(&body);
+            assert_eq!(
+                (page.account, page.identity_document),
+                (account, document),
+                "{body}"
+            );
+            assert_eq!(page.fields.len(), 1);
+            assert!(page.fields[0].field.label.is_empty());
+            assert!(page.personal().is_empty());
+        }
+    }
+}
+
+#[test]
+fn a_choice_or_group_prompt_stops_before_the_next_value_or_page_text() {
+    for body in [
+        "<select><option>Pass<option>port</select>",
+        "<select><option>Pass</option><option>word</option></select>",
+        "<select><option>Pass</select>port",
+        "<select><option>North</option></select><p>Passport</p>",
+        "<datalist><option>Location</datalist>Password",
+        "<fieldset><legend>Identity</legend>document<input></fieldset>",
+        "<fieldset><legend>Identity <button>document</button></legend><input></fieldset>",
+        "<textarea><option>Pass<b>port</b></option></textarea>",
+        "<textarea><legend>Password</legend></textarea>",
+        "<fieldset><legend>Email</legend><textarea>Passport</textarea></fieldset>",
+        "<label>Email<input name=q></label><p>Passport help</p>",
+    ] {
+        let page = read(body);
+        assert_eq!(page.account, Answer::NoneFound, "{body}");
+        assert_eq!(page.identity_document, Answer::NoneFound, "{body}");
+    }
+}
+
+#[test]
+fn group_prompts_resume_after_nested_controls() {
+    for body in [
+        "<fieldset><legend>Type <button>Help</button> Pass<b>port</b></legend><input></fieldset>",
+        "<fieldset><legend><label><input type=checkbox>Help</label> Pass<b>port</b></legend></fieldset>",
+        "<fieldset><legend><textarea>Note</textarea> Pass<b>port</b></legend></fieldset>",
+        "<fieldset><legend><select><option>Area</select> Pass<b>port</b></legend></fieldset>",
+        "<textarea><script></textarea><select><option>Pass<b>port</b></option></select>",
+        "<fieldset><legend>Pass<!-- <legend> -->port</legend><input></fieldset>",
+    ] {
+        let page = read(body);
+        assert_eq!(page.identity_document, Answer::Unclear, "{body}");
+        assert_eq!(page.account, Answer::NoneFound, "{body}");
+    }
+}
+
+#[test]
 fn a_label_and_its_options_are_separate_prompts() {
     use Answer::{NoneFound, Unclear};
 

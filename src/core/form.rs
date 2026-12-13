@@ -155,6 +155,7 @@ pub fn read(page: &str) -> FormPage {
     let (fields, unsure, raw) = asked_fields(page, |source| {
         html::check_prompts(source, &mut check);
     });
+    html::check_choices(&raw, &mut check);
     for run in html::crude_runs(&raw) {
         check(&run);
         // The field reader skips hidden and commented labels. Their markup can
