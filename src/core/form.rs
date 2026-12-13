@@ -141,14 +141,22 @@ pub fn read(page: &str) -> FormPage {
     // The crude scan: signs in the tags and labels as written, hidden, commented or not.
     let (mut crude_upload, mut crude_password, mut crude_document) = (false, false, false);
     for run in html::crude_runs(&raw) {
-        let squashed: String = run
-            .to_lowercase()
-            .chars()
-            .filter(|&c| c.is_alphanumeric() || c == '=')
-            .collect();
-        crude_upload |= squashed.contains("type=file");
-        crude_password |= squashed.contains("password");
-        crude_document |= names_document(&run);
+        // A fallback menu's label is inside a value, so it never reaches the field list.
+        // Check its words across inline tags as well as the raw markup.
+        let label = run
+            .get(..6)
+            .filter(|s| s.eq_ignore_ascii_case("<label"))
+            .map(|_| html::main_text(&run));
+        for text in std::iter::once(&run).chain(label.as_ref()) {
+            let squashed: String = text
+                .to_lowercase()
+                .chars()
+                .filter(|&c| c.is_alphanumeric() || c == '=')
+                .collect();
+            crude_upload |= squashed.contains("type=file");
+            crude_password |= squashed.contains("password");
+            crude_document |= names_document(text);
+        }
     }
     let answer = |found: bool, sign: bool| {
         if found {

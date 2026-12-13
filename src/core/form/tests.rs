@@ -120,6 +120,49 @@ fn a_page_without_fields_asks_nothing() {
 }
 
 #[test]
+fn a_datalist_can_offer_a_fallback_menu() {
+    let page = read(
+        "<label>Region<input list=places><datalist id=places>\
+         <select name=region><option>North</option></select></datalist> of residence</label>",
+    );
+    assert_eq!(page.account, Answer::NoneFound);
+    assert_eq!(page.identity_document, Answer::NoneFound);
+    assert_eq!(page.fields[0].field.label, "Region of residence");
+    assert_eq!(page.fields[1].field.label, "");
+
+    let page = read(
+        "<datalist><label>Passport<select name=choice><option>North</option></select>\
+         </label></datalist><label>Email<input name=contact></label>",
+    );
+    assert_eq!(page.identity_document, Answer::Unclear);
+    assert_eq!(page.fields[1].field.label, "Email");
+}
+
+#[test]
+fn checks_a_formatted_fallback_prompt_without_showing_it() {
+    use Answer::{NoneFound, Unclear};
+
+    for (prompt, account, document) in [
+        ("Tax <small>file</small> number", NoneFound, Unclear),
+        ("Tax <b>fi</b>le number", NoneFound, Unclear),
+        ("iden<wbr>tity document", NoneFound, Unclear),
+        ("Pass<b>word</b>", Unclear, NoneFound),
+        ("<b>State</b> or territory", NoneFound, NoneFound),
+    ] {
+        let page = read(&format!(
+            "<datalist><LABEL>{prompt}<select name=q><option>North</option></select>\
+             </LABEL></datalist>"
+        ));
+        assert_eq!(
+            (page.account, page.identity_document),
+            (account, document),
+            "{prompt}"
+        );
+        assert_eq!(page.fields[0].field.label, "");
+    }
+}
+
+#[test]
 fn names_details_by_type_autocomplete_and_words() {
     let page = read(
         "<input name=a autocomplete=tel-national><input name=passport_no>\

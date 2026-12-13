@@ -223,22 +223,30 @@ struct Labels {
     values: Vec<Range<usize>>,
     /// The open `select`, `datalist` or `output`: its name and where its contents start.
     value: Option<(String, usize)>,
+    /// A `datalist` can contain a fallback `select`. Its options stay inside the same cut.
+    fallback: bool,
 }
 
 impl Labels {
     /// Note a `select`, `datalist` or `output` start or end `tag`: the contents of the
     /// outermost, up to the end tag the page's own tags give it (not one inside a comment),
-    /// are a value. Returns whether it is an end tag that does not close the open one.
+    /// are a value. Returns true for unmatched tags or unsupported nesting.
     fn value(&mut self, tag: &Tag) -> bool {
         match &self.value {
             None if tag.closing => return true,
             None => self.value = Some((tag.name.clone(), tag.end)),
+            Some((name, _)) if name == "datalist" && tag.name == "select" => {
+                let unmatched = self.fallback != tag.closing;
+                self.fallback = !tag.closing;
+                return unmatched;
+            }
             Some((name, start)) if tag.closing && *name == tag.name => {
                 let start = *start;
                 self.value = None;
                 self.cut(start..tag.end);
+                return std::mem::take(&mut self.fallback);
             }
-            Some(_) => return tag.closing,
+            Some(_) => return true,
         }
         false
     }

@@ -393,6 +393,11 @@ fn notes_markup_it_does_not_fully_handle() {
         "<input a=b=\"c d=\"e><f\" type=text name=q>",
         "<p a=b='c d='e><f'>",
         "<datalist></select></datalist>",
+        "<datalist><select></datalist>",
+        "<datalist><select><select></select></datalist>",
+        "<datalist><select></output></datalist>",
+        "<datalist><select></select></select></datalist>",
+        "<datalist><select></select>",
         "<label>A <input name=a>",
         "<fieldset><input name=a>",
     ] {
