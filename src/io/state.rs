@@ -530,9 +530,10 @@ impl Drop for Lock {
 /// over the state file. The caller holds the [`Lock`]. A rename that fails because antivirus
 /// or an indexer briefly holds the file is retried. The rename is written through to disk on
 /// Windows unless another program holds the state open (see [`replace`]), and on Unix the
-/// folder is flushed after it, so the rename itself survives a power cut. A temporary file left by an interrupted write is removed first, so HadesHelm keeps
-/// only what it reported as saved: after an interrupted update the state file still
-/// holds the last complete state, and after an interrupted `init` the user runs it again.
+/// folder is flushed after it, so the rename itself survives a power cut. A temporary file
+/// left by an interrupted write is removed first, so HadesHelm keeps only what it reported
+/// as saved: after an interrupted update the state file still holds the last complete
+/// state, and after an interrupted `init` the user runs it again.
 fn write_atomic(dir: &Path, bytes: &[u8], replaced: impl FnOnce()) -> io::Result<()> {
     let tmp = dir.join(TMP_FILE);
     // Whatever holds the temporary name is removed and the file made anew: opening it in
