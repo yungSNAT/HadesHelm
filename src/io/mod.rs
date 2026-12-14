@@ -9,4 +9,5 @@ pub mod drafts;
 pub mod exposure;
 pub mod prompt;
 pub mod register;
+mod replace;
 pub mod state;

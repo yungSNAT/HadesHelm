@@ -25,9 +25,12 @@ use crate::core::sha256;
 use crate::core::tracker::FORMAT;
 pub use crate::core::tracker::State;
 use crate::io::bundle;
+use crate::io::replace::replace;
 
 const STATE_FILE: &str = "state.age";
 const LOCK_FILE: &str = "state.lock";
+/// A state being written, renamed over [`STATE_FILE`] once it is on disk.
+const TMP_FILE: &str = "state.age.tmp";
 /// How an export begins, before its date.
 const EXPORT_HEADER: &str = "# HadesHelm export of ";
 /// How an export written before the rename to HadesHelm begins, before its date.
@@ -367,7 +370,7 @@ pub fn own_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
         items => items?,
     };
     let state = state_path(dir);
-    let tmp = state.with_extension("age.tmp");
+    let tmp = dir.join(TMP_FILE);
     let mut files = Vec::new();
     for item in items {
         let path = item?.path();
@@ -523,15 +526,15 @@ impl Drop for Lock {
     }
 }
 
-/// Write `bytes` to a temporary file beside `path`, flush it to disk and rename it over
-/// `path`. The caller holds the [`Lock`]. A rename that fails because antivirus or an indexer
-/// briefly holds the file is retried. On Unix the folder is flushed too, so the rename itself
-/// survives a power cut. A temporary file left by an interrupted write is removed first, so
-/// HadesHelm keeps only what it reported as saved: after an interrupted update `path` still
+/// Write `bytes` to a temporary file beside the state file, flush it to disk and rename it
+/// over the state file. The caller holds the [`Lock`]. A rename that fails because antivirus
+/// or an indexer briefly holds the file is retried. The rename is written through to disk on
+/// Windows, and on Unix the folder is flushed after it, so the rename itself survives a power
+/// cut. A temporary file left by an interrupted write is removed first, so HadesHelm keeps
+/// only what it reported as saved: after an interrupted update the state file still
 /// holds the last complete state, and after an interrupted `init` the user runs it again.
 fn write_atomic(dir: &Path, bytes: &[u8], replaced: impl FnOnce()) -> io::Result<()> {
-    let path = state_path(dir);
-    let tmp = path.with_extension("age.tmp");
+    let tmp = dir.join(TMP_FILE);
     // Whatever holds the temporary name is removed and the file made anew: opening it in
     // place would write through a link, and a link to the state would empty the state.
     match fs::remove_file(&tmp) {
@@ -542,7 +545,7 @@ fn write_atomic(dir: &Path, bytes: &[u8], replaced: impl FnOnce()) -> io::Result
     file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
-    rename_with_retry(|| fs::rename(&tmp, &path))?;
+    rename_with_retry(|| replace(dir, TMP_FILE, STATE_FILE))?;
     // The new state is in place from here, so a failure must not read as nothing saved.
     replaced();
     #[cfg(unix)]
