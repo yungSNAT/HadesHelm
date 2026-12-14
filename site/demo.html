@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <title>HadesHelm demo: fictional Privacy Act plan, letter and tracker</title>
-<meta name="description" content="Walk through a fictional HadesHelm run using synthetic Australian details: plan output, a Privacy Act direct-marketing and access letter, and an encrypted tracker view.">
+<meta name="description" content="Walk through a fictional HadesHelm run using synthetic Australian details: plan output, a Privacy Act direct-marketing letter, and an encrypted tracker view.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,27 +16,26 @@
 
 <main>
   <h1>Fictional demo</h1>
-  <p>This walkthrough uses entirely synthetic details for a fictional person in Australia (<strong>Alex Sample</strong>, <code>alex.sample@example.invalid</code>, 10 Example Street, Melbourne VIC 3000) so you can see what HadesHelm produces before installing it. HadesHelm sends nothing itself; you review and send every request from your own mailbox.</p>
+  <p>This walkthrough uses synthetic details for a fictional person in Australia (<strong>Alex Sample</strong>, <code>alex.sample@example.invalid</code>, 10 Example Street, Melbourne VIC 3000) so you can preview what HadesHelm produces before installing it. HadesHelm sends nothing itself; you review and send every request from your own mailbox. You can also run <code>hadeshelm demo</code> locally for a zero-PII dry run.</p>
 
   <section aria-labelledby="demo-plan">
     <h2 id="demo-plan">1. Preview a plan without entering any details</h2>
-    <p>Running <code>hadeshelm plan --pack start-here</code> reads the built-in Australian register offline and lists each business, its route and the Privacy Act grounds it covers.</p>
+    <p>Running <code>hadeshelm plan --pack start-here</code> reads the built-in Australian register offline and shows what the default APP 7 pack would ask each business (stop direct marketing, stop facilitating direct marketing and name the source). Other requests such as destruction (<code>--lever app11-destroy</code>) or credit access (<code>--lever s20r-access</code>) are chosen explicitly with <code>--lever</code>. Illustrative excerpt:</p>
     <pre><code>$ hadeshelm plan --pack start-here
-Pack: start-here (Australian data brokers and people-search sites)
-
-1. Acceleon                route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
-2. Australia Post (NCOA)   route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
-3. Conexum                 route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
-4. Cotality                route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
-5. Equifax Marketing       route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
-6. Locate Family           route: own web form      effort: medium  grounds: overseas opt-out link</code></pre>
+letter  equifax-marketing-au  by email to customercomplaintsAU@equifax.com
+    app7-no-marketing (APP 7.6(c), 7.7(a); a reasonable period, OAIC guide 30 days)
+    app7-no-facilitation (APP 7.6(d), 7.7(a); a reasonable period, OAIC guide 30 days)
+    app7-source (APP 7.6(e), 7.7(b); a reasonable period, OAIC guide 30 days)
+    details used: full name, email, phone, address</code></pre>
   </section>
 
   <section aria-labelledby="demo-letter">
     <h2 id="demo-letter">2. Draft a Privacy Act request</h2>
-    <p>After <code>hadeshelm init</code> saves your details in a local encrypted file, <code>hadeshelm draft</code> writes one letter per business citing the Australian Privacy Principles (APPs) that apply.</p>
-    <pre><code>To: Privacy Officer, Example Data Broker Pty Ltd (fictional)
-Subject: Privacy Act 1988 (Cth) request - stop direct marketing, source and access
+    <p>After <code>hadeshelm init</code> stores your details in an encrypted local file, <code>hadeshelm draft --pack start-here</code> writes one APP 7 letter per business as an <code>.eml</code> file (or text/PDF). To also ask a business you have left to destroy or de-identify unneeded details, pass <code>--lever app11-destroy</code> alongside the APP 7 levers. Illustrative letter excerpt:</p>
+    <pre><code>$ hadeshelm draft --entry example-broker-au --lever app7-no-marketing --lever app7-source --lever app11-destroy
+
+To: Privacy Officer, Example Data Broker Pty Ltd (fictional)
+Subject: [HH-7K3QX] Privacy Act 1988 (Cth) request
 
 Dear Privacy Officer,
 
@@ -46,30 +45,29 @@ I am writing under the Privacy Act 1988 (Cth) regarding personal information you
   Email:   alex.sample@example.invalid
   Address: 10 Example Street, Melbourne VIC 3000
 
-1. Direct marketing (APP 7.6): Please stop using or disclosing my personal information for direct marketing.
-2. Source of information (APP 7.6(e)): Please tell me where you obtained my personal information.
-3. Access (APP 12): Please give me access to the personal information you hold about me.
-4. Destruction or de-identification (APP 11.2): If you no longer need my information for any permitted purpose, please destroy or de-identify it.
+1. Direct marketing (APP 7.6(c), 7.7(a)): Please stop using or disclosing my personal information for direct marketing.
+2. Source of information (APP 7.6(e), 7.7(b)): Please tell me where you obtained my personal information.
+3. Destruction or de-identification (APP 11.2): If you no longer need my information for any permitted purpose, please destroy or de-identify it.
 
-Please reply within 30 calendar days.
+Please reply within a reasonable period (OAIC guidance: 30 days).
 
 Yours faithfully,
 Alex Sample</code></pre>
   </section>
 
   <section aria-labelledby="demo-tracker">
-    <h2 id="demo-tracker">3. Track sent dates, statutory deadlines and escalation</h2>
-    <p>When you send a letter from your own email client, <code>hadeshelm record</code> logs the date in your encrypted tracker and calculates the 30-day OAIC guide date and external dispute resolution path.</p>
+    <h2 id="demo-tracker">3. Track sent dates, response guide dates and escalation</h2>
+    <p>Once you send a drafted letter from your own email program, record it by its subject tag with <code>hadeshelm sent HH-7K3QX</code>, record replies with <code>hadeshelm reply HH-7K3QX &lt;status&gt;</code>, and check what is due next with <code>hadeshelm status</code>. HadesHelm shows either the statutory deadline (where Part IIIA sets one) or the OAIC 30-day response guide date (for APP 7 requests), plus the external dispute resolution scheme to use before complaining to the OAIC.</p>
     <div class="table-wrap" role="region" aria-labelledby="tracker-caption" tabindex="0">
       <table>
-        <caption id="tracker-caption">Sample tracker state (fictional run)</caption>
+        <caption id="tracker-caption">Sample tracker state (fictional run, illustrative)</caption>
         <thead>
-        <tr><th scope="col">Business</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Guide due</th><th scope="col">Next step</th></tr>
+        <tr><th scope="col">Tag</th><th scope="col">Business</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Guide / due date</th><th scope="col">Next step</th></tr>
         </thead>
         <tbody>
-        <tr><td>Example Data Broker Pty Ltd</td><td>Sent</td><td class="date">2026-11-01</td><td class="date">2026-12-01</td><td>Follow up or complain to OAIC after guide date</td></tr>
-        <tr><td>Sample Telco Pty Ltd</td><td>Replied (partial)</td><td class="date">2026-11-01</td><td class="date">2026-12-01</td><td>Escalate to TIO if unresolved</td></tr>
-        <tr><td>Synthetic People Search</td><td>Web form logged</td><td class="date">2026-11-02</td><td class="date">2026-12-02</td><td>Recheck listing after 30 days</td></tr>
+        <tr><td><code>HH-7K3QX</code></td><td>Example Data Broker Pty Ltd</td><td>Waiting</td><td class="date">2026-11-01</td><td class="date">2026-12-01 (OAIC guide)</td><td>Follow up or complain to OAIC after guide date</td></tr>
+        <tr><td><code>HH-9M2LP</code></td><td>Sample Telco Pty Ltd</td><td>Action needed</td><td class="date">2026-11-01</td><td class="date">2026-12-01 (OAIC guide)</td><td>Escalate to TIO if unresolved</td></tr>
+        <tr><td><code>HH-4V8RN</code></td><td>Synthetic Credit Bureau</td><td>Waiting</td><td class="date">2026-11-02</td><td class="date">2026-12-02 (Part IIIA)</td><td>Review credit access reply within statutory period</td></tr>
         </tbody>
       </table>
     </div>
@@ -77,7 +75,7 @@ Alex Sample</code></pre>
 
   <section aria-labelledby="demo-next">
     <h2 id="demo-next">Try it locally</h2>
-    <p>No account, server or network connection is used. Install HadesHelm and run <code>hadeshelm plan --pack start-here</code> offline.</p>
+    <p>No account, server or network connection is used. Install HadesHelm and run <code>hadeshelm plan --pack start-here</code> or <code>hadeshelm demo</code> offline.</p>
     <p class="actions">
       <a class="button" href="https://github.com/yungSNAT/HadesHelm#install">Install HadesHelm</a>
       <a href="register.html">Search all 123 businesses</a>
