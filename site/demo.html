@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>HadesHelm demo: fictional Privacy Act plan, letter and tracker</title>
+<meta name="description" content="Walk through a fictional HadesHelm run using synthetic Australian details: plan output, a Privacy Act direct-marketing and access letter, and an encrypted tracker view.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p><a href="./">HadesHelm home</a> · <a href="register.html">Search the register</a></p>
+</header>
+
+<main>
+  <h1>Fictional demo</h1>
+  <p>This walkthrough uses entirely synthetic details for a fictional person in Australia (<strong>Alex Sample</strong>, <code>alex.sample@example.invalid</code>, 10 Example Street, Melbourne VIC 3000) so you can see what HadesHelm produces before installing it. HadesHelm sends nothing itself; you review and send every request from your own mailbox.</p>
+
+  <section aria-labelledby="demo-plan">
+    <h2 id="demo-plan">1. Preview a plan without entering any details</h2>
+    <p>Running <code>hadeshelm plan --pack start-here</code> reads the built-in Australian register offline and lists each business, its route and the Privacy Act grounds it covers.</p>
+    <pre><code>$ hadeshelm plan --pack start-here
+Pack: start-here (Australian data brokers and people-search sites)
+
+1. Acceleon                route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
+2. Australia Post (NCOA)   route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
+3. Conexum                 route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
+4. Cotality                route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
+5. Equifax Marketing       route: letter by email   effort: easy    grounds: APP 7, APP 12, APP 11.2
+6. Locate Family           route: own web form      effort: medium  grounds: overseas opt-out link</code></pre>
+  </section>
+
+  <section aria-labelledby="demo-letter">
+    <h2 id="demo-letter">2. Draft a Privacy Act request</h2>
+    <p>After <code>hadeshelm init</code> saves your details in a local encrypted file, <code>hadeshelm draft</code> writes one letter per business citing the Australian Privacy Principles (APPs) that apply.</p>
+    <pre><code>To: Privacy Officer, Example Data Broker Pty Ltd (fictional)
+Subject: Privacy Act 1988 (Cth) request - stop direct marketing, source and access
+
+Dear Privacy Officer,
+
+I am writing under the Privacy Act 1988 (Cth) regarding personal information you hold about me:
+
+  Name:    Alex Sample
+  Email:   alex.sample@example.invalid
+  Address: 10 Example Street, Melbourne VIC 3000
+
+1. Direct marketing (APP 7.6): Please stop using or disclosing my personal information for direct marketing.
+2. Source of information (APP 7.6(e)): Please tell me where you obtained my personal information.
+3. Access (APP 12): Please give me access to the personal information you hold about me.
+4. Destruction or de-identification (APP 11.2): If you no longer need my information for any permitted purpose, please destroy or de-identify it.
+
+Please reply within 30 calendar days.
+
+Yours faithfully,
+Alex Sample</code></pre>
+  </section>
+
+  <section aria-labelledby="demo-tracker">
+    <h2 id="demo-tracker">3. Track sent dates, statutory deadlines and escalation</h2>
+    <p>When you send a letter from your own email client, <code>hadeshelm record</code> logs the date in your encrypted tracker and calculates the 30-day OAIC guide date and external dispute resolution path.</p>
+    <div class="table-wrap" role="region" aria-labelledby="tracker-caption" tabindex="0">
+      <table>
+        <caption id="tracker-caption">Sample tracker state (fictional run)</caption>
+        <thead>
+        <tr><th scope="col">Business</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Guide due</th><th scope="col">Next step</th></tr>
+        </thead>
+        <tbody>
+        <tr><td>Example Data Broker Pty Ltd</td><td>Sent</td><td class="date">2026-11-01</td><td class="date">2026-12-01</td><td>Follow up or complain to OAIC after guide date</td></tr>
+        <tr><td>Sample Telco Pty Ltd</td><td>Replied (partial)</td><td class="date">2026-11-01</td><td class="date">2026-12-01</td><td>Escalate to TIO if unresolved</td></tr>
+        <tr><td>Synthetic People Search</td><td>Web form logged</td><td class="date">2026-11-02</td><td class="date">2026-12-02</td><td>Recheck listing after 30 days</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="demo-next">
+    <h2 id="demo-next">Try it locally</h2>
+    <p>No account, server or network connection is used. Install HadesHelm and run <code>hadeshelm plan --pack start-here</code> offline.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/yungSNAT/HadesHelm#install">Install HadesHelm</a>
+      <a href="register.html">Search all 123 businesses</a>
+      <a href="./">Back to home</a>
+    </p>
+  </section>
+</main>
+
+<footer>
+  <p>Copyright 2026 Ryan Duguid. The code comes with no warranty and is licensed under <a href="https://github.com/yungSNAT/HadesHelm/blob/main/LICENSE">AGPL-3.0-or-later</a> with <a href="https://github.com/yungSNAT/HadesHelm/blob/main/NOTICE">additional attribution terms</a>. Register and checklist data are <a href="https://github.com/yungSNAT/HadesHelm/blob/main/LICENSE-DATA">CC0-1.0</a>.</p>
+  <p>Your details, your mailbox, your call.<br>Made by <a href="https://github.com/yungSNAT">yungSNAT</a>. <i>Ad gloriam eius, non meam.</i></p>
+</footer>
+</body>
+</html>

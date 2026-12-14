@@ -49,7 +49,7 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir _site
-          cp site/index.html site/register.html site/register.js site/style.css .github/assets/banner.svg .github/assets/banner-phone.svg _site/
+          cp site/index.html site/demo.html site/register.html site/register.js site/style.css .github/assets/banner.svg .github/assets/banner-phone.svg _site/
       # rustup reads the pinned version from rust-toolchain.toml.
       - run: rustup toolchain install
       # The day the weekly form check and the monthly evidence check each last ran to the
