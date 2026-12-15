@@ -64,7 +64,9 @@ test_stream_unsafe_paths() {
   for p in "" "/README.md" "README.md/" ".github//assets/a.svg" ".github/assets/../workflows/ci.yml" \
     ".github/assets/./a.svg" ".github/assets/con.svg" ".github/assets/CON.svg" \
     ".github/assets/aux/a.svg" ".github/assets/prn.svg" ".github/assets/nul.svg" \
+    ".github/assets/conin\$.svg" ".github/assets/CONOUT\$.svg" ".github/assets/com0.svg" ".github/assets/lpt0.svg" \
     ".github/assets/com1.svg" ".github/assets/LPT9.svg" ".github/assets/con .svg" \
+    $'.github/assets/com\xc2\xb9.svg' $'.github/assets/lpt\xc2\xb2.svg' $'.github/assets/com\xc2\xb3.svg' \
     ".github/assets/dir./a.svg" ".github/assets/dir /a.svg" ".github/assets/a.svg " \
     ".github/assets/a:b.svg" ".github/assets/a<b.svg" ".github/assets/a>b.svg" \
     '.github/assets/a"b.svg' '.github/assets/a\b.svg' ".github/assets/a|b.svg" \
