@@ -51,51 +51,11 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" != "pull_request" ] || [ "$CHECKOUT_OUTCOME" != "success" ]; then
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$CHECKOUT_OUTCOME" != "success" ] || [ ! -f .github/scripts/classify-changes.sh ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          tmp="$(mktemp)"
-          trap 'rm -f "$tmp"' EXIT
-          diff_ok=0
-          if git rev-parse --verify -q HEAD^2 >/dev/null 2>&1; then
-            if git diff --no-renames --name-only -z HEAD^1 HEAD > "$tmp" 2>/dev/null &&
-               git diff --no-renames --name-only -z HEAD^1...HEAD^2 >> "$tmp" 2>/dev/null; then
-              diff_ok=1
-            fi
-          elif [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
-            if git diff --no-renames --name-only -z "${BASE_SHA}...${HEAD_SHA}" > "$tmp" 2>/dev/null; then
-              diff_ok=1
-            fi
-          fi
-          if [ "$diff_ok" -ne 1 ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          code=false
-          files=0
-          # VERSION and RELEASE_NOTES.md are verified by tests/cli.rs, docs/plan.md by
-          # xtask, site/ and registry/ by site and register tests, and LICENSE-DATA is
-          # named in release.yml data-files, so they all stay out of this allowlist.
-          while IFS= read -r -d '' path; do
-            files=$((files + 1))
-            case "$path" in
-              ""|*'..'*|/*|*$'\n'*|*'<'*|*'>'*|*':'*|*'"'*|*"\\"*|*'|'*|*'?'*|*'*'*)
-                code=true
-                break
-                ;;
-              README.md|llms.txt|SECURITY.md|CONTRIBUTING.md|AGENTS.md|CITATION.cff|NOTICE|LICENSE|docs/provenance.md|skills/hadeshelm/SKILL.md|.github/assets/*.svg)
-                ;;
-              *)
-                code=true
-                break
-                ;;
-            esac
-          done < "$tmp"
-          if [ "$files" -eq 0 ]; then
-            code=true
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          bash .github/scripts/classify-changes.sh
 
   # Non-matrix per-OS jobs keep required check names (`rust (ubuntu-latest)` and
   # `rust (windows-latest)`) stable even when skipped on a docs-only PR; a
@@ -129,6 +89,11 @@ jobs:
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none
+      - name: Lint and test the docs-only CI classifier
+        if: runner.os == 'Linux'
+        run: |
+          shellcheck .github/scripts/classify-changes.sh .github/scripts/test-classify-changes.sh
+          bash .github/scripts/test-classify-changes.sh
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       # The README promises no network connections: fail if a network crate or socket use
@@ -225,6 +190,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Lint and test the docs-only CI classifier
+        if: runner.os == 'Linux'
+        run: |
+          shellcheck .github/scripts/classify-changes.sh .github/scripts/test-classify-changes.sh
+          bash .github/scripts/test-classify-changes.sh
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo run --locked -p xtask -- no-network

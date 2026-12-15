@@ -5,3 +5,4 @@ LICENSE text eol=lf
 site/register.html text eol=lf
 # The PDF font is embedded byte for byte.
 *.ttf binary
+*.sh text eol=lf
