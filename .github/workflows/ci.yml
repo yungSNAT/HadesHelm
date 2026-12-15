@@ -20,18 +20,97 @@ permissions:
   contents: read
 
 jobs:
-  rust:
-    if: github.event_name != 'schedule'
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  # Classifies pull-request diffs so pure documentation PRs skip the heavy Rust
+  # compile/coverage/audit jobs while keeping every required check name stable.
+  # Pushes to main, manual runs, scheduled runs and any uncertain or failing
+  # classification run full CI.
+  changes:
+    name: detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     defaults:
       run:
         shell: bash
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
     steps:
+      - name: Check out repository for pull request diff
+        id: checkout
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify changed files
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$CHECKOUT_OUTCOME" != "success" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          diff_ok=0
+          if git rev-parse --verify -q HEAD^2 >/dev/null 2>&1; then
+            if git diff --no-renames --name-only -z HEAD^1 HEAD > "$tmp" 2>/dev/null &&
+               git diff --no-renames --name-only -z HEAD^1...HEAD^2 >> "$tmp" 2>/dev/null; then
+              diff_ok=1
+            fi
+          elif [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+            if git diff --no-renames --name-only -z "${BASE_SHA}...${HEAD_SHA}" > "$tmp" 2>/dev/null; then
+              diff_ok=1
+            fi
+          fi
+          if [ "$diff_ok" -ne 1 ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          code=false
+          files=0
+          # VERSION and RELEASE_NOTES.md are verified by tests/cli.rs, docs/plan.md by
+          # xtask, site/ and registry/ by site and register tests, and LICENSE-DATA is
+          # named in release.yml data-files, so they all stay out of this allowlist.
+          while IFS= read -r -d '' path; do
+            files=$((files + 1))
+            case "$path" in
+              ""|*'..'*|/*|*$'\n'*|*'<'*|*'>'*|*':'*|*'"'*|*"\\"*|*'|'*|*'?'*|*'*'*)
+                code=true
+                break
+                ;;
+              README.md|llms.txt|SECURITY.md|CONTRIBUTING.md|AGENTS.md|CITATION.cff|NOTICE|LICENSE|docs/provenance.md|skills/hadeshelm/SKILL.md|.github/assets/*.svg)
+                ;;
+              *)
+                code=true
+                break
+                ;;
+            esac
+          done < "$tmp"
+          if [ "$files" -eq 0 ]; then
+            code=true
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  # Non-matrix per-OS jobs keep required check names (`rust (ubuntu-latest)` and
+  # `rust (windows-latest)`) stable even when skipped on a docs-only PR; a
+  # skipped matrix job would collapse to the literal template string instead.
+  # Keeping the `rust` job ID preserves the coverage-floor job reference.
+  rust:
+    name: rust (ubuntu-latest)
+    needs: [changes]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps: &rust-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -42,10 +121,10 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Coverage needs llvm-tools and a prebuilt cargo-llvm-cov, with no fallback to compiling it.
       - name: Install llvm-tools
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: rustup component add llvm-tools
       - name: Install the pinned cargo-llvm-cov
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: cargo-llvm-cov@0.9.1
@@ -55,23 +134,23 @@ jobs:
       # The README promises no network connections: fail if a network crate or socket use
       # reaches the hadeshelm package (see SECURITY.md's threat model).
       - run: cargo run --locked -p xtask -- no-network
-      - if: matrix.os != 'ubuntu-latest'
+      - if: runner.os != 'Linux'
         run: cargo test --locked --workspace --no-fail-fast
       # scan --open's Windows opener, run against a page on 127.0.0.1; it opens the browser.
-      - if: matrix.os == 'windows-latest'
+      - if: runner.os == 'Windows'
         run: cargo test --locked --test opener_windows -- --ignored
       # HadesHelm makes no network connections (README), so the tests run in a network
       # namespace with only loopback (xtask's tests serve pages on 127.0.0.1): a connection
       # to any other host fails instead of going out. The runner's own user runs them, so
       # file-permission tests still see an ordinary user.
       - name: Run the tests with line coverage and no network
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: >-
           sudo unshare --net -- sh -c 'ip link set lo up && exec sudo -u "$1" env "PATH=$2"
           CARGO_NET_OFFLINE=true cargo llvm-cov --locked --workspace --lcov
           --output-path coverage-rust.lcov' sh "$USER" "$PATH"
       - name: Keep the coverage report for the Codecov upload
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-rust
@@ -82,19 +161,19 @@ jobs:
       # cargo llvm-cov's --fail-under-lines reads its own summary, which put this code at
       # 98.97% when no line in the report had a count of 0.
       - name: Hold line coverage at 100%
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: |
           awk -F'[:,]' '/^SF:/ { file = substr($0, 4) }
             /^DA:/ { lines++; if ($3 == 0) { print file ":" $2; missed = 1 } }
             END { exit missed || !lines }' coverage-rust.lcov
-      - if: matrix.os == 'ubuntu-latest'
+      - if: runner.os == 'Linux'
         run: cargo build --locked --release
       # The release builds the Windows executable with the static C runtime and refuses it if
       # it imports a DLL outside the release policy's Windows system set. Build it the same way
       # and run the policy's own check, at the commit release.yml pins, so a dependency that
       # brings in another DLL fails here instead of in the release.
       - name: Hold the Windows executable's imports to the release policy's system DLLs
-        if: matrix.os == 'windows-latest'
+        if: runner.os == 'Windows'
         env:
           RUSTFLAGS: -C target-feature=+crt-static
         run: |
@@ -116,6 +195,17 @@ jobs:
           rp="$(release_policy_bin)"
           "$rp" binary-release linkage --target "$host" \
             --readobj-output "$RUNNER_TEMP/readobj.txt"
+
+  rust-windows:
+    name: rust (windows-latest)
+    needs: [changes]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
+    timeout-minutes: 20
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps: *rust-steps
 
   # macOS checks run on pushes to main and manual runs only so routine PRs do not hold one
   # of the account's 5 shared macOS runners (matching BigSister's pattern).
@@ -141,11 +231,20 @@ jobs:
       - run: cargo test --locked --workspace --no-fail-fast
 
   # The upload runs apart from the tests so the OIDC token is never available
-  # while test code runs.
+  # while test code runs. On a confirmed docs-only PR where the rust jobs were
+  # intentionally skipped, send an empty-upload notification so codecov/patch
+  # does not hang.
   codecov:
     name: upload coverage to Codecov
-    needs: [rust]
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: [changes, rust, rust-windows]
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) &&
+      ((needs.rust.result == 'success' && needs.rust-windows.result == 'success') ||
+       (github.event_name == 'pull_request' && needs.changes.result == 'success' &&
+        needs.changes.outputs.code == 'false' &&
+        needs.rust.result == 'skipped' && needs.rust-windows.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # A Codecov outage must not turn the tests badge red.
@@ -157,22 +256,40 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - if: needs.rust.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-rust
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - if: needs.rust.result == 'success'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
+          version: v11.3.2
           files: coverage-rust.lcov
           disable_search: true
+          fail_ci_if_error: true
+      - name: Notify Codecov of docs-only skip
+        if: needs.rust.result == 'skipped'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          version: v11.3.2
+          run_command: empty-upload
+          force: true
           fail_ci_if_error: true
 
   # Public fork pull requests receive no OIDC token, so upload tokenlessly with read-only
   # permissions and no secrets, keeping OIDC authentication intact for main and same-repo PRs.
   codecov-fork:
     name: upload fork coverage to Codecov
-    needs: [rust]
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    needs: [changes, rust, rust-windows]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name != github.repository &&
+      ((needs.rust.result == 'success' && needs.rust-windows.result == 'success') ||
+       (needs.changes.result == 'success' && needs.changes.outputs.code == 'false' &&
+        needs.rust.result == 'skipped' && needs.rust-windows.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -182,20 +299,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - if: needs.rust.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-rust
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - if: needs.rust.result == 'success'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: false
+          version: v11.3.2
           files: coverage-rust.lcov
           disable_search: true
+          fail_ci_if_error: true
+      - name: Notify Codecov of docs-only skip
+        if: needs.rust.result == 'skipped'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: false
+          version: v11.3.2
+          run_command: empty-upload
+          force: true
           fail_ci_if_error: true
 
   # Annotate each email address a pull request adds to an existing register entry, so a
   # reviewer checks it on the entity's own pages before users send requests to it.
   register-emails:
-    if: github.event_name == 'pull_request'
+    needs: [changes]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
@@ -213,6 +343,9 @@ jobs:
       - run: cargo run --locked -p xtask -- email-changes base/registry/au registry/au
 
   audit:
+    name: audit
+    needs: [changes]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
