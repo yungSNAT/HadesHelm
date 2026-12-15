@@ -5,7 +5,7 @@ HadesHelm v0.3.1 writes state file replacements through to disk on Windows, adds
 ## Fixes and maintenance since v0.3.0
 
 - Windows state durability (`#223`): share the atomic replace helper so `state.age` uses write-through renames on Windows whilst keeping the fallback for files held open by another program and handling volumes without canonical paths.
-- Site and documentation (`#224`, `#227`): add an interactive fictional-data demo page aligned with the CLI commands, levers and OAIC guide, and add the `deps.rs` dependency status badge to the README.
+- Site and documentation (`#224`, `#227`): add a fictional-data demo page aligned with the CLI commands, levers and OAIC guide, and add the `deps.rs` dependency status badge to the README.
 - CI and coverage (`#225`, `#226`, `#228`): add tokenless `codecov-fork` uploads for public fork pull requests, run macOS Rust checks on `main` pushes and manual runs only and add a fail-closed docs-only CI gate with trusted base-branch classification, committed regression tests and Codecov `empty-upload`.
 
 # v0.3.0
