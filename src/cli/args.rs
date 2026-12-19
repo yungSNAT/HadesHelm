@@ -457,7 +457,9 @@ pub enum RegistryCommand {
     /// hidden sections. Hidden or linked prompts can still trigger a warning. Text matching
     /// frame tags counts even in comments, scripts and templates. Check the live form for
     /// fields added by scripts, inside frames or on later pages. HadesHelm escapes control
-    /// characters in page text.
+    /// characters in page text. It warns when the register says the business may ask for an
+    /// identity document only in some cases, and names any field the register lists that
+    /// nobody has confirmed the live form still asks for.
     CheckForm {
         /// A register entry's ID, or a form's address (http or https only).
         target: String,

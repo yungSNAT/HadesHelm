@@ -109,6 +109,9 @@ pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Resul
                 println!("  {}: {} ({})", lever.name(), law.title, law.provision);
             }
         }
+        for warning in entry_warnings(entry) {
+            println!("warning: {warning}");
+        }
     }
     match &page {
         None => println!(
@@ -427,22 +430,57 @@ fn print_form_page(page: &form::FormPage) {
     );
 }
 
-fn form_json(entries: &[EntryForms<'_>], page: Option<&form::FormPage>) -> Value {
+/// What the register says to watch for on `entry`'s forms. Built from the register entry
+/// alone, never from a profile or a saved page.
+pub(super) fn entry_warnings(entry: &Entry) -> Vec<String> {
+    let mut warnings = Vec::new();
+    if entry.id_check == Some(register::IdCheck::Conditional) {
+        warnings.push(format!(
+            "the register says {} may ask for an identity document, such as when it cannot \
+             match you to its records. The saved page may not show this step.",
+            entry.id
+        ));
+    }
+    if !entry.unverified_fields.is_empty() {
+        let names: Vec<&str> = entry
+            .unverified_fields
+            .iter()
+            .map(|&f| field_name(f))
+            .collect();
+        warnings.push(format!(
+            "the register has not confirmed that {}'s live form still asks for: {}. \
+             Check what the form asks for and why before you fill it in.",
+            entry.id,
+            names.join(", ")
+        ));
+    }
+    warnings
+}
+
+/// An entry in `registry check-form --json`: its forms, and its warnings when it has any.
+fn entry_json(entry: &Entry, forms: &[FormLevers]) -> Value {
+    let forms: Vec<Value> = forms
+        .iter()
+        .map(|(url, levers)| {
+            let levers: Vec<Value> = levers
+                .iter()
+                .map(|l| json!({ "lever": l, "title": law::law(*l).title, "provision": law::law(*l).provision }))
+                .collect();
+            json!({ "url": url, "levers": levers })
+        })
+        .collect();
+    let mut obj = json!({ "id": entry.id, "name": entry.name, "forms": forms });
+    let warnings = entry_warnings(entry);
+    if !warnings.is_empty() {
+        obj["warnings"] = json!(warnings);
+    }
+    obj
+}
+
+pub(super) fn form_json(entries: &[EntryForms<'_>], page: Option<&form::FormPage>) -> Value {
     let entries: Vec<Value> = entries
         .iter()
-        .map(|(entry, forms)| {
-            let forms: Vec<Value> = forms
-                .iter()
-                .map(|(url, levers)| {
-                    let levers: Vec<Value> = levers
-                        .iter()
-                        .map(|l| json!({ "lever": l, "title": law::law(*l).title, "provision": law::law(*l).provision }))
-                        .collect();
-                    json!({ "url": url, "levers": levers })
-                })
-                .collect();
-            json!({ "id": entry.id, "name": entry.name, "forms": forms })
-        })
+        .map(|(entry, forms)| entry_json(entry, forms))
         .collect();
     let page = page.map(|page| {
         let fields: Vec<Value> = group_fields(&page.fields)

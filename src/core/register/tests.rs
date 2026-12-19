@@ -103,6 +103,24 @@ fn valid_entry_and_pack_pass() {
     assert_eq!((report.entries, report.packs), (1, 1));
 }
 
+/// `id_check` and `unverified_fields` are optional; `VALID` has neither and passes above.
+#[test]
+fn checks_id_check_and_unverified_fields() {
+    let with = |extra: &str| {
+        check_one(|t| t.replace("exemption_risk", &format!("{extra}\nexemption_risk")))
+    };
+    let report = with("id_check = \"conditional\"\nunverified_fields = [\"email\"]");
+    assert_eq!(report.findings, []);
+    assert_error(
+        &with("unverified_fields = [\"phone\"]"),
+        "unverified field `phone` is not in identity_fields",
+    );
+    assert_error(
+        &with("id_check = \"sometimes\""),
+        "unknown variant `sometimes`",
+    );
+}
+
 #[test]
 fn rejects_missing_or_empty_sources() {
     let report = check_one(|t| t.replace("sources = [\"https://example.com.au/privacy\"]", ""));

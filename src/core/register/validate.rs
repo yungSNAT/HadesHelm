@@ -100,6 +100,7 @@ pub(super) fn check_entry(entry: &Entry, file: &str, today: Date, report: &mut R
         errors.push("a telecommunications entry must list `tio` first in escalation".to_owned());
     }
     check_levers(entry, &mut errors);
+    check_unverified_fields(entry, &mut errors);
     check_channels(entry, &mut errors);
     check_channel_levers(entry, &mut errors);
     check_obsolete(entry, &mut errors);
@@ -161,6 +162,19 @@ pub(super) fn check_levers(entry: &Entry, errors: &mut Vec<String>) {
     }
     if entry.opt_in_levers.iter().any(|l| entry.levers.contains(l)) {
         errors.push("a lever is listed in both levers and opt_in_levers".to_owned());
+    }
+}
+
+pub(super) fn check_unverified_fields(entry: &Entry, errors: &mut Vec<String>) {
+    for field in entry
+        .unverified_fields
+        .iter()
+        .filter(|f| !entry.identity_fields.contains(f))
+    {
+        errors.push(format!(
+            "unverified field `{}` is not in identity_fields",
+            named(field)
+        ));
     }
 }
 

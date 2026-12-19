@@ -127,7 +127,7 @@ impl Lever {
 }
 
 /// Identity details a letter may include. Document numbers are deliberately absent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum IdentityField {
     FullName,
@@ -138,6 +138,16 @@ pub enum IdentityField {
     Address,
     PreviousAddresses,
     Postcode,
+}
+
+/// Whether an entity asks for an identity document before it acts on a request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum IdCheck {
+    Never,
+    /// Only sometimes, such as when it cannot match the person to its records.
+    Conditional,
+    Always,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -269,6 +279,11 @@ pub struct Entry {
     #[serde(default)]
     pub opt_in_levers: Vec<Lever>,
     pub identity_fields: Vec<IdentityField>,
+    /// Identity fields nobody has confirmed the live form still asks for.
+    #[serde(default)]
+    pub unverified_fields: Vec<IdentityField>,
+    /// Absent when the register does not say.
+    pub id_check: Option<IdCheck>,
     pub exemption_risk: ExemptionRisk,
     /// Ordered escalation targets.
     pub escalation: Vec<Escalation>,

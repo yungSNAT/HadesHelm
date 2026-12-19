@@ -275,3 +275,117 @@ fn pdf_applies_to_post_only() {
     let auto = draft_name(entry, "HH-ABCDE", ChannelKind::Post, DraftFormat::Auto);
     assert_eq!(auto, "anz-au-HH-ABCDE.txt");
 }
+
+/// An invented broker in the register's format, with `extra` before `exemption_risk`.
+fn invented_broker(extra: &str) -> Entry {
+    toml::from_str(&format!(
+        r#"
+id = "fernwhistle-au"
+name = "Fernwhistle Lists"
+legal_entity = "Fernwhistle Lists Pty Ltd"
+abn = "88 000 014 675"
+kinds = ["people-search"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-01
+sources = ["https://fernwhistle.example.com/privacy"]
+levers = ["app7-no-marketing"]
+identity_fields = ["full_name", "email", "date_of_birth"]
+{extra}
+exemption_risk = "none"
+escalation = ["oaic"]
+effort = "easy"
+[[channels]]
+kind = "web-form"
+address = "https://fernwhistle.example.com/opt-out"
+levers = ["app7-no-marketing"]
+"#
+    ))
+    .expect("entry")
+}
+
+const CONDITIONAL_ID: &str = "the register says fernwhistle-au may ask for an identity \
+    document, such as when it cannot match you to its records. The saved page may not show \
+    this step.";
+const UNVERIFIED: &str = "the register has not confirmed that fernwhistle-au's live form \
+    still asks for: email, date of birth. Check what the form asks for and why before you \
+    fill it in.";
+
+/// `registry check-form --json` for `entry` without a page.
+fn form_json_of(entry: &Entry) -> Value {
+    form_json(&[(entry, Vec::new())], None)
+}
+
+/// An entry without the new fields, or with neither condition, warns of nothing and keeps
+/// the JSON it had before them.
+#[test]
+fn check_form_adds_nothing_for_an_old_or_settled_entry() {
+    let before = json!({
+        "entries": [{ "id": "fernwhistle-au", "name": "Fernwhistle Lists", "forms": [] }],
+        "page": null,
+    });
+    for extra in [
+        "",
+        "id_check = \"never\"\nunverified_fields = []",
+        "id_check = \"always\"",
+    ] {
+        let entry = invented_broker(extra);
+        assert_eq!(entry_warnings(&entry), Vec::<String>::new(), "{extra}");
+        assert_eq!(
+            form_json_of(&entry).to_string(),
+            before.to_string(),
+            "{extra}"
+        );
+    }
+}
+
+#[test]
+fn check_form_warns_of_a_conditional_id_check() {
+    let entry = invented_broker("id_check = \"conditional\"");
+    assert_eq!(entry_warnings(&entry), [CONDITIONAL_ID]);
+    assert_eq!(
+        form_json_of(&entry)["entries"][0]["warnings"],
+        json!([CONDITIONAL_ID])
+    );
+}
+
+#[test]
+fn check_form_lists_unverified_fields() {
+    let entry = invented_broker("unverified_fields = [\"email\", \"date_of_birth\"]");
+    assert_eq!(entry_warnings(&entry), [UNVERIFIED]);
+    assert_eq!(
+        form_json_of(&entry)["entries"][0]["warnings"],
+        json!([UNVERIFIED])
+    );
+}
+
+#[test]
+fn check_form_gives_both_warnings_in_order() {
+    let entry = invented_broker(
+        "id_check = \"conditional\"\nunverified_fields = [\"email\", \"date_of_birth\"]",
+    );
+    assert_eq!(entry_warnings(&entry), [CONDITIONAL_ID, UNVERIFIED]);
+}
+
+/// The warnings come from the register entry alone: details typed into a saved page never
+/// reach them, and the page's own findings stay where they were.
+#[test]
+fn check_form_warnings_hold_no_page_or_personal_text() {
+    let entry = invented_broker(
+        "id_check = \"conditional\"\nunverified_fields = [\"email\", \"date_of_birth\"]",
+    );
+    let page = form::read(
+        r#"<form><label for="e">Email</label><input id="e" name="email" value="quill.marsh@example.com">
+        <input name="dob" type="date" value="1901-02-03"></form>"#,
+    );
+    let json = form_json(&[(&entry, Vec::new())], Some(&page));
+    let warnings = json["entries"][0]["warnings"].to_string();
+    for personal in ["quill.marsh", "1901-02-03", "dob"] {
+        assert!(!warnings.contains(personal), "{personal} in {warnings}");
+    }
+    assert_eq!(
+        json["entries"][0]["warnings"],
+        json!([CONDITIONAL_ID, UNVERIFIED])
+    );
+    assert!(json["page"]["fields"].is_array());
+}
