@@ -143,7 +143,7 @@ pub enum IdentityField {
 /// Whether an entity asks for an identity document before it acts on a request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum IdCheck {
+pub enum IdentityDocument {
     Never,
     /// Only sometimes, such as when it cannot match the person to its records.
     Conditional,
@@ -281,9 +281,9 @@ pub struct Entry {
     pub identity_fields: Vec<IdentityField>,
     /// Identity fields nobody has confirmed the live form still asks for.
     #[serde(default)]
-    pub unverified_fields: Vec<IdentityField>,
+    pub unconfirmed_form_fields: Vec<IdentityField>,
     /// Absent when the register does not say.
-    pub id_check: Option<IdCheck>,
+    pub identity_document: Option<IdentityDocument>,
     pub exemption_risk: ExemptionRisk,
     /// Ordered escalation targets.
     pub escalation: Vec<Escalation>,

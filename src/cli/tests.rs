@@ -305,11 +305,31 @@ levers = ["app7-no-marketing"]
 }
 
 const CONDITIONAL_ID: &str = "the register says fernwhistle-au may ask for an identity \
-    document, such as when it cannot match you to its records. The saved page may not show \
-    this step.";
-const UNVERIFIED: &str = "the register has not confirmed that fernwhistle-au's live form \
+    document, such as when it cannot match you to its records. The form may not show this \
+    step.";
+const ALWAYS_ID: &str = "the register says fernwhistle-au always asks for an identity \
+    document before it acts on a request, even if the form shows no upload.";
+const UNCONFIRMED: &str = "the register has not confirmed that fernwhistle-au's live form \
     still asks for: email, date of birth. Check what the form asks for and why before you \
     fill it in.";
+/// Both kinds of warning for `invented_broker`.
+const BOTH: &str =
+    "identity_document = \"conditional\"\nunconfirmed_form_fields = [\"email\", \"date_of_birth\"]";
+const FORM: &str = "https://fernwhistle.example.com/opt-out";
+
+/// `invented_broker`'s web form and its lever.
+fn invented_forms() -> Vec<(String, Vec<Lever>)> {
+    vec![(FORM.to_owned(), vec![Lever::App7NoMarketing])]
+}
+
+/// The text `registry check-form` gives `invented_broker` before any warning.
+fn invented_text() -> String {
+    let law = law::law(Lever::App7NoMarketing);
+    format!(
+        "fernwhistle-au: Fernwhistle Lists\nForm: {FORM}\n  app7-no-marketing: {} ({})\n",
+        law.title, law.provision
+    )
+}
 
 /// `registry check-form --json` for `entry` without a page.
 fn form_json_of(entry: &Entry) -> Value {
@@ -317,7 +337,7 @@ fn form_json_of(entry: &Entry) -> Value {
 }
 
 /// An entry without the new fields, or with neither condition, warns of nothing and keeps
-/// the JSON it had before them.
+/// the text and JSON it had before them.
 #[test]
 fn check_form_adds_nothing_for_an_old_or_settled_entry() {
     let before = json!({
@@ -326,8 +346,7 @@ fn check_form_adds_nothing_for_an_old_or_settled_entry() {
     });
     for extra in [
         "",
-        "id_check = \"never\"\nunverified_fields = []",
-        "id_check = \"always\"",
+        "identity_document = \"never\"\nunconfirmed_form_fields = []",
     ] {
         let entry = invented_broker(extra);
         assert_eq!(entry_warnings(&entry), Vec::<String>::new(), "{extra}");
@@ -336,12 +355,17 @@ fn check_form_adds_nothing_for_an_old_or_settled_entry() {
             before.to_string(),
             "{extra}"
         );
+        assert_eq!(
+            entry_text(&entry, &invented_forms()),
+            invented_text(),
+            "{extra}"
+        );
     }
 }
 
 #[test]
-fn check_form_warns_of_a_conditional_id_check() {
-    let entry = invented_broker("id_check = \"conditional\"");
+fn check_form_warns_of_a_conditional_identity_document() {
+    let entry = invented_broker("identity_document = \"conditional\"");
     assert_eq!(entry_warnings(&entry), [CONDITIONAL_ID]);
     assert_eq!(
         form_json_of(&entry)["entries"][0]["warnings"],
@@ -349,43 +373,99 @@ fn check_form_warns_of_a_conditional_id_check() {
     );
 }
 
+/// The register's word is enough: `always` warns without a page and without a form.
 #[test]
-fn check_form_lists_unverified_fields() {
-    let entry = invented_broker("unverified_fields = [\"email\", \"date_of_birth\"]");
-    assert_eq!(entry_warnings(&entry), [UNVERIFIED]);
+fn check_form_warns_of_an_identity_document_always_asked_for() {
+    let entry = invented_broker("identity_document = \"always\"");
+    assert_eq!(entry_warnings(&entry), [ALWAYS_ID]);
     assert_eq!(
         form_json_of(&entry)["entries"][0]["warnings"],
-        json!([UNVERIFIED])
+        json!([ALWAYS_ID])
     );
 }
 
 #[test]
-fn check_form_gives_both_warnings_in_order() {
-    let entry = invented_broker(
-        "id_check = \"conditional\"\nunverified_fields = [\"email\", \"date_of_birth\"]",
+fn check_form_lists_unconfirmed_form_fields() {
+    let entry = invented_broker("unconfirmed_form_fields = [\"email\", \"date_of_birth\"]");
+    assert_eq!(entry_warnings(&entry), [UNCONFIRMED]);
+    assert_eq!(
+        form_json_of(&entry)["entries"][0]["warnings"],
+        json!([UNCONFIRMED])
     );
-    assert_eq!(entry_warnings(&entry), [CONDITIONAL_ID, UNVERIFIED]);
+}
+
+/// The text view gives an entry's forms first, then each warning on its own `warning:`
+/// line.
+#[test]
+fn check_form_text_gives_forms_then_warnings() {
+    let entry = invented_broker(BOTH);
+    assert_eq!(
+        entry_text(&entry, &invented_forms()),
+        format!(
+            "{}warning: {CONDITIONAL_ID}\nwarning: {UNCONFIRMED}\n",
+            invented_text()
+        )
+    );
+}
+
+/// The JSON view puts `warnings` beside the entry's forms, which keep their levers.
+#[test]
+fn check_form_json_gives_warnings_beside_forms() {
+    let entry = invented_broker("identity_document = \"always\"");
+    let law = law::law(Lever::App7NoMarketing);
+    let levers = json!([{
+        "lever": "app7-no-marketing",
+        "title": law.title,
+        "provision": law.provision,
+    }]);
+    assert_eq!(
+        form_json(&[(&entry, invented_forms())], None),
+        json!({
+            "entries": [{
+                "id": "fernwhistle-au",
+                "name": "Fernwhistle Lists",
+                "forms": [{ "url": FORM, "levers": levers }],
+                "warnings": [ALWAYS_ID],
+            }],
+            "page": null,
+        })
+    );
+}
+
+/// 2 entries sharing a form address keep their own warnings: only the one the register
+/// warns of gets them.
+#[test]
+fn check_form_json_warns_only_for_the_entry_with_warnings() {
+    let warned = invented_broker(BOTH);
+    let mut quiet = invented_broker("");
+    quiet.id = "quillmere-au".to_owned();
+    quiet.name = "Quillmere Data".to_owned();
+    let json = form_json(
+        &[(&warned, invented_forms()), (&quiet, invented_forms())],
+        None,
+    );
+    assert_eq!(
+        json["entries"][0]["warnings"],
+        json!([CONDITIONAL_ID, UNCONFIRMED])
+    );
+    assert_eq!(json["entries"][1]["id"], "quillmere-au");
+    assert_eq!(json["entries"][1].get("warnings"), None);
+    assert_eq!(json["entries"][1]["forms"], json["entries"][0]["forms"]);
 }
 
 /// The warnings come from the register entry alone: details typed into a saved page never
 /// reach them, and the page's own findings stay where they were.
 #[test]
 fn check_form_warnings_hold_no_page_or_personal_text() {
-    let entry = invented_broker(
-        "id_check = \"conditional\"\nunverified_fields = [\"email\", \"date_of_birth\"]",
-    );
+    let entry = invented_broker(BOTH);
     let page = form::read(
         r#"<form><label for="e">Email</label><input id="e" name="email" value="quill.marsh@example.com">
         <input name="dob" type="date" value="1901-02-03"></form>"#,
     );
     let json = form_json(&[(&entry, Vec::new())], Some(&page));
-    let warnings = json["entries"][0]["warnings"].to_string();
-    for personal in ["quill.marsh", "1901-02-03", "dob"] {
-        assert!(!warnings.contains(personal), "{personal} in {warnings}");
-    }
     assert_eq!(
         json["entries"][0]["warnings"],
-        json!([CONDITIONAL_ID, UNVERIFIED])
+        json!([CONDITIONAL_ID, UNCONFIRMED])
     );
     assert!(json["page"]["fields"].is_array());
 }
@@ -393,9 +473,7 @@ fn check_form_warnings_hold_no_page_or_personal_text() {
 /// The text and JSON views both run with an invented broker that has both warnings.
 #[test]
 fn check_form_shows_an_invented_brokers_warnings() {
-    let entry = invented_broker(
-        "id_check = \"conditional\"\nunverified_fields = [\"email\", \"date_of_birth\"]",
-    );
+    let entry = invented_broker(BOTH);
     let register = Register {
         entries: [(entry.id.clone(), entry)].into(),
         packs: std::collections::BTreeMap::new(),

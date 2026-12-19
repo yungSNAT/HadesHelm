@@ -104,23 +104,7 @@ pub(super) fn show_form(
         println!("Form: {}", printable(target, false));
     }
     for (entry, forms) in &entries {
-        println!("{}: {}", entry.id, entry.name);
-        if forms.is_empty() {
-            println!("The register has no web form for this business.");
-        }
-        for (url, levers) in forms {
-            println!("Form: {url}");
-            if levers.is_empty() {
-                println!("  carries no request in the register");
-            }
-            for lever in levers {
-                let law = law::law(*lever);
-                println!("  {}: {} ({})", lever.name(), law.title, law.provision);
-            }
-        }
-        for warning in entry_warnings(entry) {
-            println!("warning: {warning}");
-        }
+        print!("{}", entry_text(entry, forms));
     }
     match &page {
         None => println!(
@@ -439,28 +423,51 @@ fn print_form_page(page: &form::FormPage) {
     );
 }
 
+/// An entry in `registry check-form`: its forms, then its warnings.
+pub(super) fn entry_text(entry: &Entry, forms: &[FormLevers]) -> String {
+    let mut text = format!("{}: {}\n", entry.id, entry.name);
+    if forms.is_empty() {
+        text += "The register has no web form for this business.\n";
+    }
+    for (url, levers) in forms {
+        text += &format!("Form: {url}\n");
+        if levers.is_empty() {
+            text += "  carries no request in the register\n";
+        }
+        for lever in levers {
+            let law = law::law(*lever);
+            text += &format!("  {}: {} ({})\n", lever.name(), law.title, law.provision);
+        }
+    }
+    for warning in entry_warnings(entry) {
+        text += &format!("warning: {warning}\n");
+    }
+    text
+}
+
 /// What the register says to watch for on `entry`'s forms. Built from the register entry
 /// alone, never from a profile or a saved page.
 pub(super) fn entry_warnings(entry: &Entry) -> Vec<String> {
     let mut warnings = Vec::new();
-    if entry.id_check == Some(register::IdCheck::Conditional) {
-        warnings.push(format!(
+    match entry.identity_document {
+        Some(register::IdentityDocument::Conditional) => warnings.push(format!(
             "the register says {} may ask for an identity document, such as when it cannot \
-             match you to its records. The saved page may not show this step.",
+             match you to its records. The form may not show this step.",
             entry.id
-        ));
+        )),
+        Some(register::IdentityDocument::Always) => warnings.push(format!(
+            "the register says {} always asks for an identity document before it acts on a \
+             request, even if the form shows no upload.",
+            entry.id
+        )),
+        Some(register::IdentityDocument::Never) | None => {}
     }
-    if !entry.unverified_fields.is_empty() {
-        let names: Vec<&str> = entry
-            .unverified_fields
-            .iter()
-            .map(|&f| field_name(f))
-            .collect();
+    if !entry.unconfirmed_form_fields.is_empty() {
         warnings.push(format!(
             "the register has not confirmed that {}'s live form still asks for: {}. \
              Check what the form asks for and why before you fill it in.",
             entry.id,
-            names.join(", ")
+            field_names(&entry.unconfirmed_form_fields)
         ));
     }
     warnings
@@ -553,7 +560,7 @@ pub(super) fn show_plan(selection: &Selection, exclude: &[String]) -> Result<(),
                         deadline_summary(row.deadline)
                     );
                 }
-                println!("    details used: {}", field_names(entry));
+                println!("    details used: {}", field_names(&entry.identity_fields));
             }
             Step::Overseas { entry } => print_overseas(entry),
             Step::Skip { entry, reason } => println!("skip    {}: {reason}", entry.id),
@@ -693,12 +700,8 @@ pub(super) fn access_warning(selection: &Selection) {
     }
 }
 
-pub(super) fn field_names(entry: &Entry) -> String {
-    let names: Vec<&str> = entry
-        .identity_fields
-        .iter()
-        .map(|&f| field_name(f))
-        .collect();
+pub(super) fn field_names(fields: &[IdentityField]) -> String {
+    let names: Vec<&str> = fields.iter().map(|&f| field_name(f)).collect();
     names.join(", ")
 }
 
