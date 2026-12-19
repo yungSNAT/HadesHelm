@@ -12,7 +12,7 @@ not legal advice.
 
 ## Install
 
-Download [HadesHelm v0.3.1](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.3.1)
+Download [HadesHelm v0.4.0](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.4.0)
 for Windows, macOS or Linux. On macOS or Linux you can also run
 `brew install yungSNAT/tap/hadeshelm`, then `hadeshelm --version` and
 `brew test yungSNAT/tap/hadeshelm`. The [installation guide](https://github.com/yungSNAT/HadesHelm#install)
@@ -20,7 +20,7 @@ explains how to check an archive or build from source. The [Windows walkthrough]
 checks the ZIP against `SHA256SUMS` and previews a plan in PowerShell 7.
 No profile is needed for the preview.
 
-Neither v0.3.1 macOS binary has an Apple Developer ID signature. The Apple
+Neither v0.4.0 macOS binary has an Apple Developer ID signature. The Apple
 silicon binary has an ad hoc signature. The Intel binary has no embedded
 signature. See the [source build instructions](https://github.com/yungSNAT/HadesHelm#build-from-source).
 
