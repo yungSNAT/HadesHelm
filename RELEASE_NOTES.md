@@ -1,3 +1,13 @@
+# v0.4.0
+
+HadesHelm v0.4.0, dated 20 December 2026, makes `registry check-form` warn when a business asks for an identity document or lists form fields nobody has confirmed. It still makes no network connections.
+
+## Changes since v0.3.1
+
+- Identity document and unconfirmed field warnings (`#238`): `hadeshelm registry check-form` now prints a `warning:` line when the register says a business `always` asks for an identity document before it acts on a request, even if the form shows no upload, or may ask for one in some cases (`conditional`). It also warns when an entry lists `unconfirmed_form_fields`, the identity fields nobody has confirmed the live form still asks for, and names each one. With `--json`, the warnings are in the entry's `warnings`. The register check now rejects an `unconfirmed_form_fields` field that is listed twice, is not in `identity_fields` or is on an entry with no web form or `manual_check` page.
+- Documentation (`#230`, `#236`, `#237`): show the v0.3.1 downloads, add the OpenSSF Best Practices badge and use the Scorecard badge mirror in the README.
+- Dependencies and CI (`#231`, `#232`, `#233`, `#234`, `#235`): update `known-folders` to 1.4.2 whilst keeping the Windows release imports, refresh the application and fuzz lockfiles and pinned CI actions, use prebuilt tools for lockfile audits and fuzzing, limit CodeRabbit and Qodo auto-reviews to ready pull requests and verify measured coverage for SonarCloud.
+
 # v0.3.1
 
 HadesHelm v0.3.1 writes state file replacements through to disk on Windows, adds a fictional-data demo page to the site and hardens CI with tokenless fork coverage and a fail-closed docs-only gate. It still makes no network connections.
