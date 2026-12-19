@@ -42,29 +42,29 @@ brew test yungSNAT/tap/hadeshelm
 
 ### Windows, macOS or Linux downloads
 
-Choose the archive for your computer from the [latest release](https://github.com/yungSNAT/HadesHelm/releases/latest). These filenames are for [v0.3.1](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.3.1).
+Choose the archive for your computer from the [latest release](https://github.com/yungSNAT/HadesHelm/releases/latest). These filenames are for [v0.4.0](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.4.0).
 
 | Computer | Archive |
 |---|---|
-| Linux, x86_64 | `hadeshelm-0.3.1-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, arm64 | `hadeshelm-0.3.1-aarch64-unknown-linux-musl.tar.gz` |
-| macOS, Intel | `hadeshelm-0.3.1-x86_64-apple-darwin.tar.gz` |
-| macOS, Apple silicon | `hadeshelm-0.3.1-aarch64-apple-darwin.tar.gz` |
-| Windows, x86_64 | `hadeshelm-0.3.1-x86_64-pc-windows-msvc.zip` |
-| Windows, arm64 | `hadeshelm-0.3.1-aarch64-pc-windows-msvc.zip` |
+| Linux, x86_64 | `hadeshelm-0.4.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, arm64 | `hadeshelm-0.4.0-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Intel | `hadeshelm-0.4.0-x86_64-apple-darwin.tar.gz` |
+| macOS, Apple silicon | `hadeshelm-0.4.0-aarch64-apple-darwin.tar.gz` |
+| Windows, x86_64 | `hadeshelm-0.4.0-x86_64-pc-windows-msvc.zip` |
+| Windows, arm64 | `hadeshelm-0.4.0-aarch64-pc-windows-msvc.zip` |
 
 Each archive contains `hadeshelm` (`hadeshelm.exe` on Windows) and its licences. You can preview a plan without a profile. The preview sends nothing.
 
 #### How do I try HadesHelm on Windows?
 
-Download the Windows ZIP for your processor and `SHA256SUMS` from [v0.3.1](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.3.1) into an empty folder. Choose a file ending in `windows-msvc.zip`. The shorter `hadeshelm-0.3.1.zip` contains source code.
+Download the Windows ZIP for your processor and `SHA256SUMS` from [v0.4.0](https://github.com/yungSNAT/HadesHelm/releases/tag/v0.4.0) into an empty folder. Choose a file ending in `windows-msvc.zip`. The shorter `hadeshelm-0.4.0.zip` contains source code.
 
 Open PowerShell 7 in that folder. On Arm64, replace `x86_64` with `aarch64` in the filename. Paste the whole block to check the ZIP against the release checksum, extract it and preview the `start-here` pack.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $zip = 'hadeshelm-0.3.1-x86_64-pc-windows-msvc.zip'
+    $zip = 'hadeshelm-0.4.0-x86_64-pc-windows-msvc.zip'
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash
     if ("$hash  $zip" -notin (Get-Content -LiteralPath .\SHA256SUMS)) {
         throw 'The ZIP does not match SHA256SUMS.'
@@ -81,8 +81,8 @@ Open PowerShell 7 in that folder. On Arm64, replace `x86_64` with `aarch64` in t
 On Linux x86_64, run these commands in an empty folder to download the archive, check its SHA-256 hash and preview a plan.
 
 ```bash
-release=https://github.com/yungSNAT/HadesHelm/releases/download/v0.3.1
-archive=hadeshelm-0.3.1-x86_64-unknown-linux-musl.tar.gz
+release=https://github.com/yungSNAT/HadesHelm/releases/download/v0.4.0
+archive=hadeshelm-0.4.0-x86_64-unknown-linux-musl.tar.gz
 curl -fLO "$release/$archive" &&
 curl -fLO "$release/SHA256SUMS" &&
 awk -v file="$archive" '$2 == file' SHA256SUMS | sha256sum -c - &&
@@ -92,7 +92,7 @@ tar -xzf "$archive" hadeshelm &&
 
 On macOS, check with `grep aarch64-apple-darwin.tar.gz SHA256SUMS | shasum -a 256 -c` (`x86_64-apple-darwin.tar.gz` on Intel). Move `hadeshelm` to a folder on your `PATH` to run it as `hadeshelm`. To check where an archive was built, run `gh attestation verify <archive> --repo yungSNAT/HadesHelm --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml`.
 
-**Are the macOS downloads signed?** Neither v0.3.1 binary has an Apple Developer ID signature. The Apple silicon binary has an ad hoc signature. The Intel binary has no embedded signature. The archive checksum and build attestation are separate checks. You can also [build from source](#build-from-source).
+**Are the macOS downloads signed?** Neither v0.4.0 binary has an Apple Developer ID signature. The Apple silicon binary has an ad hoc signature. The Intel binary has no embedded signature. The archive checksum and build attestation are separate checks. You can also [build from source](#build-from-source).
 
 ### Build from source
 
