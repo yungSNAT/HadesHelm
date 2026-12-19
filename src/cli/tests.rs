@@ -389,3 +389,18 @@ fn check_form_warnings_hold_no_page_or_personal_text() {
     );
     assert!(json["page"]["fields"].is_array());
 }
+
+/// The text and JSON views both run with an invented broker that has both warnings.
+#[test]
+fn check_form_shows_an_invented_brokers_warnings() {
+    let entry = invented_broker(
+        "id_check = \"conditional\"\nunverified_fields = [\"email\", \"date_of_birth\"]",
+    );
+    let register = Register {
+        entries: [(entry.id.clone(), entry)].into(),
+        packs: std::collections::BTreeMap::new(),
+    };
+    for json in [false, true] {
+        assert_eq!(show_form(&register, "fernwhistle-au", None, json), Ok(()));
+    }
+}

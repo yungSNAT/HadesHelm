@@ -81,8 +81,17 @@ type FormLevers = (String, Vec<Lever>);
 type EntryForms<'a> = (&'a Entry, Vec<FormLevers>);
 
 pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Result<(), String> {
-    let register = built_in_register()?;
-    let entries = form_target(&register, target)?;
+    show_form(&built_in_register()?, target, page, json)
+}
+
+/// `registry check-form` against `register`.
+pub(super) fn show_form(
+    register: &Register,
+    target: &str,
+    page: Option<&Path>,
+    json: bool,
+) -> Result<(), String> {
+    let entries = form_target(register, target)?;
     let page = page.map(read_page).transpose()?;
     if json {
         println!("{}", form_json(&entries, page.as_ref()));
