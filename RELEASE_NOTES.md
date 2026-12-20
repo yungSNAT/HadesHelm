@@ -1,3 +1,13 @@
+# v0.5.0
+
+HadesHelm v0.5.0, dated 20 December 2026, adds `discover`, which reads the headers of a mailbox file you save and lists the register entries whose domains sent you mail. It still makes no network connections.
+
+## Changes since v0.4.0
+
+- Register entries in a saved mailbox (`#243`): `hadeshelm discover --mbox <file>` reads an mbox file offline and uses only the `From` and `List-Unsubscribe` headers of each message, keeping their domains and counts. It prints the register entries whose own domains match, with how many messages matched each and a `hadeshelm plan --entry ...` line to preview requests to them, then up to 25 bulk senders that match no entry, by domain; `--json` lists every one kept. It never shows a subject, body, recipient, sender name or the part of an address before the `@`. An entry is matched only when its own domain can be told from its record, which 114 of the 123 entries allow today; `hadeshelm registry list --query` finds the others by name. A match rests on the sender's domain alone, and anyone can forge a `From` header. It keeps only the first 4 unsubscribe domains of a message and at most 10,000 bulk sender domains. It opens the file read-only, writes nothing, makes no network request and never sends anything.
+- Documentation (`#241`, `#242`): show the v0.4.0 downloads and add a directory listing badge to the README.
+- CI (`#240`): pin the coverage import workflow to a fixed commit.
+
 # v0.4.0
 
 HadesHelm v0.4.0, dated 20 December 2026, makes `registry check-form` warn when a business asks for an identity document or lists form fields nobody has confirmed. It still makes no network connections.
