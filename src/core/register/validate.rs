@@ -384,7 +384,7 @@ pub(super) fn is_https(url: &str) -> bool {
 
 /// Two or more DNS labels of 1 to 63 letters, digits and inner hyphens, at most 253
 /// bytes in all.
-pub(super) fn is_domain(host: &str) -> bool {
+pub(crate) fn is_domain(host: &str) -> bool {
     let labels: Vec<&str> = host.split('.').collect();
     labels.len() >= 2
         && host.len() <= 253
