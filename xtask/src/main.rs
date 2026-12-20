@@ -28,6 +28,7 @@
 mod channels;
 mod emails;
 mod forms;
+mod guard;
 mod no_network;
 mod register_checked;
 #[cfg(test)]
@@ -455,7 +456,7 @@ fn main() -> ExitCode {
                     Path::new(rest.first().map_or("registry/au", String::as_str)),
                     Path::new(rest.get(1).map_or("xtask/forms.toml", String::as_str)),
                     open.as_deref().unwrap_or(""),
-                    &agent(TIMEOUT),
+                    &guard::form_agent(TIMEOUT),
                     DNS_RESOLVER,
                     forms::PAUSE,
                 ),

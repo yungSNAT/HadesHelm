@@ -148,27 +148,54 @@ pub(super) fn check_form(
     get_form(agent, lookup, url).map_or_else(|check| check, |_| Check::Fine)
 }
 
-/// `check_form`'s request: the response, or the `Check` its failure counts as.
+/// `check_form`'s request: the response, or the `Check` its failure counts as. It follows
+/// at most `guard::MAX_REDIRECTS` redirects, all to the host first requested.
 pub(super) fn get_form(
     agent: &ureq::Agent,
     lookup: &dyn Fn(&str, &str) -> Result<Dns, String>,
     url: &str,
 ) -> Result<ureq::http::Response<ureq::Body>, Check> {
-    agent
-        .get(url)
-        .header("User-Agent", USER_AGENT)
-        .call()
-        .map_err(|e| match e {
-            ureq::Error::StatusCode(401 | 403 | 405 | 429 | 500..=599) => {
-                Check::Inconclusive(e.to_string())
+    let mut current = url.to_owned();
+    for _ in 0..=guard::MAX_REDIRECTS {
+        let response = agent
+            .get(&current)
+            .config()
+            .max_redirects(0)
+            .build()
+            .header("User-Agent", USER_AGENT)
+            .call()
+            .map_err(|e| failed_request(lookup, url, e))?;
+        if !response.status().is_redirection() {
+            return Ok(response);
+        }
+        let location = response
+            .headers()
+            .get("Location")
+            .and_then(|v| v.to_str().ok())
+            .ok_or_else(|| Check::Inconclusive("a redirect with no Location".to_owned()))?;
+        current = guard::redirect_target(&current, location).map_err(Check::Inconclusive)?;
+    }
+    Err(Check::Inconclusive("too many redirects".to_owned()))
+}
+
+fn failed_request(
+    lookup: &dyn Fn(&str, &str) -> Result<Dns, String>,
+    url: &str,
+    e: ureq::Error,
+) -> Check {
+    match e {
+        ureq::Error::StatusCode(401 | 403 | 405 | 429 | 500..=599) => {
+            Check::Inconclusive(e.to_string())
+        }
+        ureq::Error::StatusCode(_) => Check::Dead(e.to_string()),
+        // PublicResolver refuses blocked addresses before any public DNS fallback.
+        ureq::Error::Other(_) => Check::Inconclusive(e.to_string()),
+        _ => {
+            let host = url.parse::<ureq::http::Uri>().ok();
+            match host.as_ref().and_then(|u| u.host()).map(|h| lookup(h, "A")) {
+                Some(Ok(Dns::NoSuchName)) => Check::Dead("host does not exist".to_owned()),
+                _ => Check::Inconclusive(e.to_string()),
             }
-            ureq::Error::StatusCode(_) => Check::Dead(e.to_string()),
-            _ => {
-                let host = url.parse::<ureq::http::Uri>().ok();
-                match host.as_ref().and_then(|u| u.host()).map(|h| lookup(h, "A")) {
-                    Some(Ok(Dns::NoSuchName)) => Check::Dead("host does not exist".to_owned()),
-                    _ => Check::Inconclusive(e.to_string()),
-                }
-            }
-        })
+        }
+    }
 }
