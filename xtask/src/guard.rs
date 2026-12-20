@@ -81,10 +81,7 @@ pub(crate) fn redirect_target(current: &str, location: &str) -> Result<String, S
     if !matches!(to.scheme_str(), Some("http" | "https")) {
         return Err(format!("redirect to {next}, which is not http or https"));
     }
-    let same = match (from.host(), to.host()) {
-        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
-        _ => false,
-    };
+    let same = matches!((from.host(), to.host()), (Some(a), Some(b)) if a.eq_ignore_ascii_case(b));
     if same {
         Ok(next)
     } else {

@@ -175,3 +175,23 @@ fn the_form_agent_will_not_connect_to_loopback() {
         other => panic!("expected a refusal, got {other:?}"),
     }
 }
+
+fn resolve(url: &str) -> Result<ResolvedSocketAddrs, Error> {
+    let resolver = PublicResolver(DefaultResolver::default());
+    let config = Agent::config_builder().build();
+    resolver.resolve(&url.parse().unwrap(), &config, NextTimeout::default())
+}
+
+#[test]
+fn the_resolver_passes_a_public_address() {
+    let addrs = resolve("http://8.8.8.8/").unwrap();
+    assert_eq!(addrs.len(), 1);
+    assert_eq!(addrs[0].ip(), ip("8.8.8.8"));
+}
+
+#[test]
+fn the_resolver_refuses_a_name_that_resolves_to_a_loopback_address() {
+    let err = resolve("http://localhost/").unwrap_err().to_string();
+    assert!(err.contains("localhost resolves to"), "{err}");
+    assert!(err.contains("not a public address"), "{err}");
+}
