@@ -44,6 +44,19 @@ fn private_and_special_addresses_are_not_public() {
         "192.168.1.1",
         "169.254.169.254",
         "0.0.0.0",
+        "0.0.0.1",
+        "100.64.0.1",
+        "100.127.255.255",
+        "198.18.0.1",
+        "192.0.2.1",
+        "224.0.0.1",
+        "255.255.255.255",
+        "ff02::1",
+        "2001:db8::1",
+        "2001:2::1",
+        "3fff::1",
+        "::ffff:100.64.0.1",
+        "::ffff:224.0.0.1",
         "::1",
         "::",
         "fe80::1",
@@ -61,6 +74,8 @@ fn private_and_special_addresses_are_not_public() {
 fn addresses_beside_the_private_ranges_are_public() {
     for text in [
         "8.8.8.8",
+        "100.63.255.255",
+        "100.128.0.0",
         "172.15.255.255",
         "172.32.0.0",
         "169.253.255.255",
@@ -113,6 +128,20 @@ fn a_redirect_to_the_same_host_is_followed() {
         ("HTTPS://EXAMPLE.com.au/x", "HTTPS://EXAMPLE.com.au/x"),
         ("/login", "https://example.com.au/login"),
         ("next", "https://example.com.au/a/next"),
+        ("?page=2", "https://example.com.au/a/form?page=2"),
+        (
+            "?next=https://example.org",
+            "https://example.com.au/a/form?next=https://example.org",
+        ),
+        (
+            "next?time=10:15",
+            "https://example.com.au/a/next?time=10:15",
+        ),
+        ("../next", "https://example.com.au/next"),
+        ("next#section", "https://example.com.au/a/next"),
+        ("./x/../y?q=../z", "https://example.com.au/a/y?q=../z"),
+        ("/x/..", "https://example.com.au/"),
+        ("../a//b/.", "https://example.com.au/a//b/"),
         ("//example.com.au/y", "https://example.com.au/y"),
         ("http://example.com.au/y", "http://example.com.au/y"),
     ] {
@@ -132,6 +161,7 @@ fn a_redirect_to_another_host_is_refused() {
         "http://[::1]/",
         "ftp://example.com.au/file",
         "mailto:a@example.com.au",
+        "#section",
         "",
     ] {
         assert!(redirect_target(from, location).is_err(), "{location}");
@@ -174,6 +204,15 @@ fn the_form_agent_will_not_connect_to_loopback() {
         Err(Check::Inconclusive(why)) => assert!(why.contains("not a public address"), "{why}"),
         other => panic!("expected a refusal, got {other:?}"),
     }
+}
+
+#[test]
+fn a_policy_refusal_is_inconclusive_even_with_negative_dns() {
+    let agent = form_agent(Duration::from_secs(5));
+    assert!(agent.config().proxy().is_none());
+    let gone = |_: &str, _: &str| Ok(Dns::NoSuchName);
+    let got = get_form(&agent, &gone, "http://127.0.0.1/");
+    assert!(matches!(got, Err(Check::Inconclusive(_))), "{got:?}");
 }
 
 fn resolve(url: &str) -> Result<ResolvedSocketAddrs, Error> {

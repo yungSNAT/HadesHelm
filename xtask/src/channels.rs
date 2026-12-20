@@ -188,6 +188,8 @@ fn failed_request(
             Check::Inconclusive(e.to_string())
         }
         ureq::Error::StatusCode(_) => Check::Dead(e.to_string()),
+        // PublicResolver refuses blocked addresses before any public DNS fallback.
+        ureq::Error::Other(_) => Check::Inconclusive(e.to_string()),
         _ => {
             let host = url.parse::<ureq::http::Uri>().ok();
             match host.as_ref().and_then(|u| u.host()).map(|h| lookup(h, "A")) {

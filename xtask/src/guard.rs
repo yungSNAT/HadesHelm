@@ -28,11 +28,27 @@ pub(crate) fn is_public(ip: IpAddr) -> bool {
 }
 
 fn public_v4(ip: Ipv4Addr) -> bool {
-    !(ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified())
+    !(ip.is_loopback()
+        || ip.is_private()
+        || ip.is_link_local()
+        || ip.is_documentation()
+        || matches!(
+            ip.octets(),
+            [0 | 224..=255, ..] // This network, multicast and reserved.
+            | [100, 64..=127, ..] // Shared address space.
+            | [192, 0, 0, _] | [192, 88, 99, _] // Protocol assignments and relay anycast.
+            | [198, 18..=19, ..] // Benchmarking.
+        ))
 }
 
 fn public_v6(ip: Ipv6Addr) -> bool {
-    !(ip.is_loopback() || ip.is_unspecified() || ip.is_unique_local() || ip.is_unicast_link_local())
+    // Only global unicast destinations, excluding documentation and transition prefixes.
+    let [first, second, ..] = ip.segments();
+    (0x2000..=0x3fff).contains(&first)
+        && !matches!(
+            (first, second),
+            (0x2001, 0..=0x1ff | 0xdb8) | (0x2002, _) | (0x3fff, 0..=0xfff)
+        )
 }
 
 /// Refuse a URL whose host is a literal address that is not public. A name passes here;
@@ -59,14 +75,20 @@ pub(crate) fn redirect_target(current: &str, location: &str) -> Result<String, S
         from.scheme_str().unwrap_or("https"),
         from.authority().map_or("", |a| a.as_str()),
     );
+    // Fragments are never sent in an HTTP request. A fragment alone has no new target.
+    let location = location
+        .split_once('#')
+        .map_or(location, |(target, _)| target);
     let next = if location.is_empty() {
         return Err("redirect with an empty Location".to_owned());
     } else if location.starts_with("//") {
         format!("{scheme}:{location}")
     } else if location.starts_with('/') {
         format!("{scheme}://{authority}{location}")
+    } else if location.starts_with('?') {
+        format!("{scheme}://{authority}{}{location}", from.path())
     } else if location
-        .split('/')
+        .split(['/', '?'])
         .next()
         .is_some_and(|first| first.contains(':'))
     {
@@ -78,15 +100,36 @@ pub(crate) fn redirect_target(current: &str, location: &str) -> Result<String, S
     let to = next
         .parse::<ureq::http::Uri>()
         .map_err(|e| format!("redirect to a bad URL: {e}"))?;
-    if !matches!(to.scheme_str(), Some("http" | "https")) {
+    let Some(scheme @ ("http" | "https")) = to.scheme_str() else {
         return Err(format!("redirect to {next}, which is not http or https"));
+    };
+    let authority = to
+        .authority()
+        .filter(|a| {
+            from.host()
+                .is_some_and(|h| h.eq_ignore_ascii_case(a.host()))
+        })
+        .ok_or_else(|| format!("redirect to another host: {next}"))?;
+    // Remove literal dot segments without changing repeated slashes or the query.
+    let path = to.path();
+    if !path.split('/').any(|part| matches!(part, "." | "..")) {
+        return Ok(next);
     }
-    let same = matches!((from.host(), to.host()), (Some(a), Some(b)) if a.eq_ignore_ascii_case(b));
-    if same {
-        Ok(next)
-    } else {
-        Err(format!("redirect to another host: {next}"))
+    let mut parts = Vec::new();
+    for part in path.split('/').skip(1) {
+        match part {
+            "." => (),
+            ".." => {
+                parts.pop();
+            }
+            _ => parts.push(part),
+        }
     }
+    if path.ends_with("/.") || path.ends_with("/..") {
+        parts.push("");
+    }
+    let query = to.query().map_or(String::new(), |q| format!("?{q}"));
+    Ok(format!("{scheme}://{authority}/{}{query}", parts.join("/")))
 }
 
 /// The system resolver, refusing a host with any non-public address.
@@ -117,10 +160,10 @@ impl Resolver for PublicResolver {
 }
 
 /// An agent for the form check: at most `MAX_REDIRECTS` redirects (`get_form` also keeps them
-/// on one host), and no connection to a non-public address. A proxy set in the environment
-/// is still used, and then the proxy, not this agent, resolves the target.
+/// on one host). Disable proxy resolution so every target goes through the address check.
 pub(crate) fn form_agent(timeout: Duration) -> Agent {
     let config = Agent::config_builder()
+        .proxy(None)
         .timeout_global(Some(timeout))
         .max_redirects(MAX_REDIRECTS)
         .build();
