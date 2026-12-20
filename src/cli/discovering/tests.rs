@@ -36,41 +36,52 @@ fn a_sender_matches_an_entry_domain_or_a_subdomain_of_it_only() {
     }
 }
 
-/// An entry's domains come from its email addresses and page to check, without `www.`, and
-/// only where a label of the host is one of its names; web forms and sources never count.
+/// An entry's domains come from its email addresses, web forms, page to check and sources,
+/// without `www.`, and only where a label of the host is one of its names.
 #[test]
-fn an_entrys_domains_are_its_email_and_page_hosts_that_carry_its_name() {
+fn an_entrys_domains_are_its_hosts_that_carry_its_name() {
     for (id, domains) in [
         ("seek-au", vec!["seek.com.au"]),
         ("acxiom-au", vec!["acxiom.com"]),
-        ("everyday-rewards-au", vec!["woolworths.com.au"]),
-        ("suncorp-au", vec!["aami.com.au", "suncorp.com.au"]),
-        ("harvey-norman-au", vec!["au.harveynorman.com"]),
+        ("coles-au", vec!["coles.com.au"]),
+        (
+            "everyday-rewards-au",
+            vec!["woolworths.com.au", "woolworthsgroup.com.au"],
+        ),
+        ("hertz-australia-au", vec!["hertz.com", "hertz.com.au"]),
+        ("myer-one-au", vec!["myer.com.au"]),
+        (
+            "qantas-frequent-flyer-au",
+            vec!["qantas.com", "qantas.com.au"],
+        ),
+        ("jetstar-au", vec!["jetstar.com"]),
+        ("chandler-macleod-au", vec!["chandlermacleod.com"]),
         ("rea-group-au", vec!["rea-group.com"]),
-        ("jetstar-au", vec![]),
-        ("coles-au", vec![]),
-        ("chandler-macleod-au", vec![]),
+        ("australia-post-au", vec![]),
     ] {
         assert_eq!(entry_domains(&entry(id)), domains, "{id}");
     }
 }
 
+/// An id's first part counts as a name only from [`MIN_ID_TOKEN`] characters.
+#[test]
+fn a_short_first_part_of_an_id_is_not_a_name() {
+    assert!(names(&entry("hertz-australia-au")).contains(&"hertz".to_owned()));
+    assert!(!names(&entry("agl-energy-au")).contains(&"agl".to_owned()));
+}
+
 /// Hosts in the register that belong to a parent company or a vendor are no entry's own
-/// domain, and no 2 entries share a domain or one inside another's.
+/// domain, `qantas.com.au` is not Jetstar's, and 2 entries overlap on a domain only where
+/// it carries both their names.
 #[test]
 fn no_entry_claims_a_vendor_or_parent_host_or_another_entrys_domain() {
     let register = built_in_register().unwrap();
-    let owned: Vec<(&str, String)> = register
+    let owned: Vec<(&Entry, String)> = register
         .entries
         .values()
-        .flat_map(|e| {
-            entry_domains(e)
-                .into_iter()
-                .map(move |d| (e.id.as_str(), d))
-        })
+        .flat_map(|e| entry_domains(e).into_iter().map(move |d| (e, d)))
         .collect();
     for host in [
-        "qantas.com.au",
         "privacyportal-eu.onetrust.com",
         "storage.pardot.com",
         "submit-irm.trustarc.com",
@@ -79,25 +90,32 @@ fn no_entry_claims_a_vendor_or_parent_host_or_another_entrys_domain() {
         "dyedurham.com",
         "rgfstaffing.com.au",
     ] {
-        for (id, own) in &owned {
-            assert!(!within(host, own) && !within(own, host), "{host}: {id}");
+        for (entry, own) in &owned {
+            assert!(
+                !within(host, own) && !within(own, host),
+                "{host}: {}",
+                entry.id
+            );
         }
     }
-    for (id, own) in &owned {
+    assert!(!entry_domains(&entry("jetstar-au")).contains(&"qantas.com.au".to_owned()));
+    for (entry, own) in &owned {
         for (other, theirs) in &owned {
             assert!(
-                id == other || !within(own, theirs),
-                "{own} ({id}), {theirs} ({other})"
+                entry.id == other.id || !within(own, theirs) || carries(own, &names(other)),
+                "{own} ({}), {theirs} ({})",
+                entry.id,
+                other.id
             );
         }
     }
 }
 
-/// Mail from a host an entry lists but does not own, such as Jetstar's privacy address at
-/// Qantas, matches no entry.
+/// Mail from a host an entry lists but does not own matches no entry, and mail from
+/// `qantas.com.au` matches Qantas Frequent Flyer but not Jetstar.
 #[test]
 fn mail_from_a_parent_or_vendor_host_matches_no_entry() {
-    let mbox: String = ["qantas.com.au", "rgfstaffing.com.au", "storage.pardot.com"]
+    let mbox: String = ["rgfstaffing.com.au", "storage.pardot.com", "dyedurham.com"]
         .iter()
         .map(|host| format!("{SEP}From: news@{host}\n\n"))
         .collect();
@@ -107,6 +125,24 @@ fn mail_from_a_parent_or_vendor_host_matches_no_entry() {
         "No sender domain in these headers matches a register entry's."
     );
     assert_eq!(json["entries"], json!([]));
+    let (_, json) = reports(&format!("{SEP}From: news@qantas.com.au\n"));
+    assert_eq!(
+        json["entries"],
+        json!([{ "id": "qantas-frequent-flyer-au", "name": "Qantas Frequent Flyer", "messages": 1 }])
+    );
+}
+
+/// A domain 2 entries of the same business carry counts for both.
+#[test]
+fn a_domain_two_entries_share_matches_both() {
+    let (_, json) = reports(&format!("{SEP}From: news@equifax.com.au\n"));
+    let ids: Vec<&str> = json["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["equifax-au", "equifax-marketing-au"]);
 }
 
 #[test]
@@ -117,16 +153,16 @@ fn the_report_lists_matched_entries_then_unrecognised_bulk_senders() {
         [
             "Register entries whose own domain matches a sender domain here:",
             "entry   seek-au: SEEK (sender domain matched in 3 messages)",
+            "entry   coles-au: Coles Group (Coles, Coles Liquor) (sender domain matched in 2 messages)",
             "entry   everyday-rewards-au: Woolworths Group (Woolworths, Everyday Rewards, BIG W) \
              (sender domain matched in 1 message)",
+            "entry   qantas-frequent-flyer-au: Qantas Frequent Flyer (sender domain matched in 1 message)",
             "To see what HadesHelm would draft to them: hadeshelm plan --entry seek-au \
-             --entry everyday-rewards-au",
+             --entry coles-au --entry everyday-rewards-au --entry qantas-frequent-flyer-au",
             "Other bulk senders, matching no entry (messages with a List-Unsubscribe header):",
             "sender  news.shop.example (4 messages)",
             "sender  deals.travel.invalid (3 messages)",
             "sender  updates.club.example (2 messages)",
-            "sender  e.coles.com.au (1 message)",
-            "sender  qantas.com.au (1 message)",
             "sender  weekly.digest.example (1 message)",
             SENDER_NOTE,
         ]
@@ -151,18 +187,18 @@ fn the_json_report_holds_the_same_counts() {
             "messages": 20,
             "entries": [
                 { "id": "seek-au", "name": "SEEK", "messages": 3 },
+                { "id": "coles-au", "name": "Coles Group (Coles, Coles Liquor)", "messages": 2 },
                 {
                     "id": "everyday-rewards-au",
                     "name": "Woolworths Group (Woolworths, Everyday Rewards, BIG W)",
                     "messages": 1
                 },
+                { "id": "qantas-frequent-flyer-au", "name": "Qantas Frequent Flyer", "messages": 1 },
             ],
             "senders": [
                 { "domain": "news.shop.example", "messages": 4 },
                 { "domain": "deals.travel.invalid", "messages": 3 },
                 { "domain": "updates.club.example", "messages": 2 },
-                { "domain": "e.coles.com.au", "messages": 1 },
-                { "domain": "qantas.com.au", "messages": 1 },
                 { "domain": "weekly.digest.example", "messages": 1 },
             ],
             "sender_limit": 10_000,

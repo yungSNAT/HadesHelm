@@ -123,43 +123,53 @@ fn tally(register: &Register, reader: impl BufRead) -> Result<Tally<'_>, String>
     Ok(tally)
 }
 
-/// An entry's own domains: the domains of its email addresses and page to check, without a
-/// leading `www.`, that carry its name (see [`names`]). Web forms and sources are left out,
-/// and so is a host without the name, as many are a parent's or a vendor's.
+/// An entry's own domains: the domains of its email addresses, web forms, page to check and
+/// sources, without a leading `www.`, that carry its name (see [`carries`]). A host without
+/// the name is left out wherever it appears, as many are a parent's or a vendor's.
 fn entry_domains(entry: &Entry) -> Vec<String> {
     let names = names(entry);
-    let emails = entry
-        .channels
-        .iter()
-        .filter(|c| c.kind == ChannelKind::Email)
-        .filter_map(|c| mbox::address_domain(&c.address));
+    let channels = entry.channels.iter().filter_map(|c| match c.kind {
+        ChannelKind::Email => mbox::address_domain(&c.address),
+        ChannelKind::WebForm => mbox::url_domain(&c.address),
+        ChannelKind::Post | ChannelKind::Phone => None,
+    });
     let pages = entry
         .manual_check
         .iter()
-        .filter_map(|c| mbox::url_domain(&c.url));
-    let mut domains: Vec<String> = emails
+        .map(|c| &c.url)
+        .chain(&entry.sources)
+        .filter_map(|url| mbox::url_domain(url));
+    let mut domains: Vec<String> = channels
         .chain(pages)
         .map(|domain| domain.strip_prefix("www.").unwrap_or(&domain).to_owned())
-        .filter(|domain| {
-            domain
-                .split('.')
-                .any(|label| names.contains(&letters(label)))
-        })
+        .filter(|domain| carries(domain, &names))
         .collect();
     domains.sort();
     domains.dedup();
     domains
 }
 
-/// An entry's names, as [`letters`] gives them: its id without `-au`, and each part of its
-/// name between brackets, commas and semicolons, so `Woolworths Group (Woolworths, BIG W)`
-/// gives `woolworthsgroup`, `woolworths` and `bigw`.
+/// The shortest first part of an id that counts as a name on its own.
+const MIN_ID_TOKEN: usize = 4;
+
+/// An entry's names, as [`letters`] gives them: its id without `-au`, the id's first
+/// hyphen-separated part if it has at least [`MIN_ID_TOKEN`] characters, and each part of
+/// its name between brackets, commas and semicolons. So `myer-one-au` gives `myerone` and
+/// `myer`, and `Woolworths Group (Woolworths, BIG W)` gives `woolworthsgroup`, `woolworths`
+/// and `bigw`.
 fn names(entry: &Entry) -> Vec<String> {
     let id = entry.id.strip_suffix("-au").unwrap_or(&entry.id);
+    let first = id.split('-').next().filter(|t| t.len() >= MIN_ID_TOKEN);
     std::iter::once(id)
+        .chain(first)
         .chain(entry.name.split(['(', ')', ',', ';']))
         .map(letters)
         .collect()
+}
+
+/// Whether a label of `host`, as [`letters`] gives it, is one of `names`.
+fn carries(host: &str, names: &[String]) -> bool {
+    host.split('.').any(|label| names.contains(&letters(label)))
 }
 
 /// `text`'s ASCII letters, in lowercase, and digits.
