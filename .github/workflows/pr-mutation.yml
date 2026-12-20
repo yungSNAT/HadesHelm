@@ -72,7 +72,9 @@ jobs:
           fallback: none
       # --in-place reuses one target directory for every mutant in this
       # disposable checkout. Exit codes: 0 every viable mutant caught, 2 missed,
-      # 3 timeout, 4 failing baseline, 124 stopped at the soft limit.
+      # 3 timeout, 4 failing baseline, 124 stopped at the soft limit. The timeout
+      # also limits the unmutated baseline: the full suite takes about 2 minutes,
+      # so mutation-score.yml's 90 seconds, set for one test target, is raised.
       - name: Mutate the changed lines
         if: steps.diff.outputs.run == 'true'
         run: |
@@ -80,7 +82,7 @@ jobs:
           [[ $(cargo mutants --version) == "cargo-mutants 27.1.0" ]] || exit 1
           code=0
           timeout -k 30s 38m cargo mutants --no-config --no-shuffle --in-place \
-            --in-diff "$RUNNER_TEMP/pr.diff" --cargo-arg=--locked --timeout 90 || code=$?
+            --in-diff "$RUNNER_TEMP/pr.diff" --cargo-arg=--locked --timeout 240 || code=$?
           {
             echo "## Mutation testing of changed lines"
             echo
