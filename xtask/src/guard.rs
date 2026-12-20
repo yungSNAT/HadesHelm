@@ -8,9 +8,10 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
 
+use ureq::config::Config;
 use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver};
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
-use ureq::{Agent, Config, Error};
+use ureq::{Agent, Error};
 
 /// Redirects the form check follows from one URL.
 pub(crate) const MAX_REDIRECTS: u32 = 3;
