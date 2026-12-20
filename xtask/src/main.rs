@@ -467,7 +467,7 @@ fn main() -> ExitCode {
             }
         }
         Some((command, urls)) if command == "form-fields" && !urls.is_empty() => {
-            forms::print_fields(&guard::form_agent(TIMEOUT), urls, forms::PAUSE)
+            forms::print_fields(&agent(TIMEOUT), urls, forms::PAUSE)
         }
         Some((command, [])) if command == "no-network" => no_network::run(),
         Some((command, [month])) if command == "checklist-checked" => checklist_checked(month),
