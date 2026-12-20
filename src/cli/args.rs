@@ -29,15 +29,15 @@ pub enum Command {
     /// register that has such a page. HadesHelm sends nothing to these sites, fills in no form
     /// and records nothing.
     Scan(ScanArgs),
-    /// List the register entries, and other bulk senders, whose domains appear in the
-    /// headers of an mbox file you saved, with how many messages each sent.
+    /// List the register entries, and other bulk senders, whose domains match the sender
+    /// domains in the headers of an mbox file you saved, with how many messages matched each.
     ///
-    /// It reads the file a line at a time and, from each message's first header block, only
-    /// the From and List-Unsubscribe headers, keeping their domains and counts. It looks at
-    /// the rest of a message only to find where the next one starts. It never shows a
-    /// subject, body, recipient, sender name or the part of an address before the @. It
-    /// opens the file read-only, writes nothing and makes no connection. A match says only
-    /// that a register entry's domain appears in those headers.
+    /// It reads every line of the file, one at a time, to find where each message starts,
+    /// and uses only the From and List-Unsubscribe headers of each message's first header
+    /// block, keeping their domains and counts. It never shows a subject, body, recipient,
+    /// sender name or the part of an address before the @. It opens the file read-only,
+    /// writes nothing and makes no connection. A match is on the sender's domain alone: From
+    /// headers are not authenticated, so it does not show that the business sent the message.
     Discover(DiscoverArgs),
     /// Write the planned letters to the drafts folder for you to send yourself.
     ///

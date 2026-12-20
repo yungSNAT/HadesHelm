@@ -4,8 +4,8 @@
 
 //! Sender domains from the header blocks of an mbox file, read one line at a time.
 //!
-//! Only each message's first header block is read, and from it only the `From:` and
-//! `List-Unsubscribe:` headers. What leaves this module is a domain or a count: never a
+//! Every line is read to find where messages start, but only each message's first header
+//! block is used, and from it only the `From:` and `List-Unsubscribe:` headers. What leaves this module is a domain or a count: never a
 //! body, subject, recipient, display name or the part of an address before its `@`.
 
 use std::io::{self, BufRead, Read};
@@ -15,13 +15,16 @@ use crate::core::register::is_domain;
 /// The longest line, or unfolded header, read in bytes. A longer header is skipped and
 /// counted; the rest of a longer line is passed over unread.
 pub const MAX_LINE: usize = 16 * 1024;
+/// The most `List-Unsubscribe:` domains kept from one message; later ones are passed over.
+pub const MAX_UNSUBSCRIBE: usize = 4;
 
 /// What one message's first header block says about who sent it: domains only.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Sender {
     /// The domain of the address in the first `From:` header, if it has a readable one.
     pub from: Option<String>,
-    /// The domains of the mailto and web addresses in `List-Unsubscribe:` headers.
+    /// The first [`MAX_UNSUBSCRIBE`] domains of the mailto and web addresses in
+    /// `List-Unsubscribe:` headers.
     pub unsubscribe: Vec<String>,
     /// Whether the message has a `List-Unsubscribe:` header, as bulk mail does.
     pub bulk: bool,
@@ -91,6 +94,9 @@ impl Message {
         } else if name.eq_ignore_ascii_case(b"list-unsubscribe") {
             self.sender.bulk = true;
             for domain in unsubscribe_domains(&value) {
+                if self.sender.unsubscribe.len() == MAX_UNSUBSCRIBE {
+                    break;
+                }
                 if !self.sender.unsubscribe.contains(&domain) {
                     self.sender.unsubscribe.push(domain);
                 }
@@ -224,8 +230,7 @@ fn from_domain(value: &str) -> Option<String> {
             c => angle.as_mut().unwrap_or(&mut bare).push(c),
         }
     }
-    let address = angle.unwrap_or(bare);
-    address.rsplit_once('@').and_then(|(_, host)| domain(host))
+    address_domain(&angle.unwrap_or(bare))
 }
 
 /// The domains of the `<mailto:...>` and `<http(s)://...>` addresses in a
@@ -237,18 +242,27 @@ fn unsubscribe_domains(value: &str) -> Vec<String> {
         .filter_map(|part| part.split_once('>'))
         .filter_map(|(target, _)| {
             let target = target.trim();
-            if let Some(rest) = scheme(target, "mailto:") {
-                let address = rest.split_once('?').map_or(rest, |(address, _)| address);
-                return address.rsplit_once('@').and_then(|(_, host)| domain(host));
+            match scheme(target, "mailto:") {
+                Some(rest) => address_domain(rest.split('?').next().unwrap_or_default()),
+                None => url_domain(target),
             }
-            let rest = scheme(target, "https://").or_else(|| scheme(target, "http://"))?;
-            let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-            let host = authority
-                .rsplit_once('@')
-                .map_or(authority, |(_, host)| host);
-            domain(host.split(':').next().unwrap_or_default())
         })
         .collect()
+}
+
+/// The domain of an email address, if it has one.
+pub(crate) fn address_domain(address: &str) -> Option<String> {
+    address.rsplit_once('@').and_then(|(_, host)| domain(host))
+}
+
+/// The domain of an `https://` or `http://` URL's host, if it has one.
+pub(crate) fn url_domain(url: &str) -> Option<String> {
+    let rest = scheme(url, "https://").or_else(|| scheme(url, "http://"))?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
+    domain(host.split(':').next().unwrap_or_default())
 }
 
 /// `target` after `scheme`, matched in any letter case.

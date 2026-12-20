@@ -118,6 +118,45 @@ fn a_repeated_unsubscribe_domain_is_kept_once() {
     assert_eq!(senders(mbox.as_bytes()).0[0].unsubscribe, ["one.example"]);
 }
 
+/// However many `List-Unsubscribe:` headers a message has, it keeps at most
+/// [`MAX_UNSUBSCRIBE`] domains: the first ones read.
+#[test]
+fn unsubscribe_domains_stop_at_the_limit() {
+    let headers: String = (0..1000)
+        .map(|n| format!("List-Unsubscribe: <mailto:u@d{n}.example>\n"))
+        .collect();
+    let (found, _) = senders(format!("{SEP}{headers}From: p@one.example\n").as_bytes());
+    assert_eq!(
+        found[0].unsubscribe,
+        ["d0.example", "d1.example", "d2.example", "d3.example"]
+    );
+    assert_eq!(found[0].unsubscribe.len(), MAX_UNSUBSCRIBE);
+    assert_eq!(found[0].from, some("one.example"));
+}
+
+#[test]
+fn a_mailbox_with_no_final_newline_is_read_to_its_end() {
+    let mbox = format!(
+        "{SEP}From: p@one.example\n\nbody\n\n{SEP}List-Unsubscribe: <mailto:u@two.example>"
+    );
+    let (found, skipped) = senders(mbox.as_bytes());
+    assert_eq!(
+        found,
+        [
+            Sender {
+                from: some("one.example"),
+                ..Sender::default()
+            },
+            Sender {
+                from: None,
+                unsubscribe: vec!["two.example".into()],
+                bulk: true,
+            },
+        ]
+    );
+    assert_eq!(skipped, Skipped::default());
+}
+
 #[test]
 fn a_from_address_yields_only_its_domain() {
     for (value, domain) in [

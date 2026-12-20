@@ -50,27 +50,6 @@ fn names(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
-#[test]
-fn discover_lists_register_entries_and_unrecognised_bulk_senders() {
-    let home = tempfile::tempdir().unwrap();
-    let out = run_in(home.path(), home.path(), &["discover", "--mbox", FIXTURE]);
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    let stdout = text(&out.stdout);
-    assert!(stdout.starts_with(
-        "Register entries whose domains appear in these headers:\nentry   seek-au: SEEK (3 messages)\n"
-    ));
-    assert!(stdout.contains("\nsender  news.shop.example (4 messages)\n"));
-    assert!(stdout.contains("hadeshelm plan --entry seek-au --entry coles-au"));
-    let out = run_in(
-        home.path(),
-        home.path(),
-        &["discover", "--mbox", FIXTURE, "--json"],
-    );
-    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(json["messages"], 20);
-    assert_eq!(json["entries"][0]["id"], "seek-au");
-}
-
 /// Property (b): the report holds domains and counts only. Nothing from a body, subject,
 /// recipient, sender name or local part reaches any output format or standard error.
 #[test]

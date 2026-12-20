@@ -36,44 +36,103 @@ fn a_sender_matches_an_entry_domain_or_a_subdomain_of_it_only() {
     }
 }
 
+/// An entry's domains come from its email addresses and page to check, without `www.`, and
+/// only where a label of the host is one of its names; web forms and sources never count.
 #[test]
-fn an_entrys_domains_are_its_own_hosts_without_www() {
-    assert_eq!(entry_domains(&entry("coles-au")), ["coles.com.au"]);
-    assert_eq!(entry_domains(&entry("seek-au")), ["seek.com.au"]);
+fn an_entrys_domains_are_its_email_and_page_hosts_that_carry_its_name() {
+    for (id, domains) in [
+        ("seek-au", vec!["seek.com.au"]),
+        ("acxiom-au", vec!["acxiom.com"]),
+        ("everyday-rewards-au", vec!["woolworths.com.au"]),
+        ("suncorp-au", vec!["aami.com.au", "suncorp.com.au"]),
+        ("harvey-norman-au", vec!["au.harveynorman.com"]),
+        ("rea-group-au", vec!["rea-group.com"]),
+        ("jetstar-au", vec![]),
+        ("coles-au", vec![]),
+        ("chandler-macleod-au", vec![]),
+    ] {
+        assert_eq!(entry_domains(&entry(id)), domains, "{id}");
+    }
+}
+
+/// Hosts in the register that belong to a parent company or a vendor are no entry's own
+/// domain, and no 2 entries share a domain or one inside another's.
+#[test]
+fn no_entry_claims_a_vendor_or_parent_host_or_another_entrys_domain() {
+    let register = built_in_register().unwrap();
+    let owned: Vec<(&str, String)> = register
+        .entries
+        .values()
+        .flat_map(|e| {
+            entry_domains(e)
+                .into_iter()
+                .map(move |d| (e.id.as_str(), d))
+        })
+        .collect();
+    for host in [
+        "qantas.com.au",
+        "privacyportal-eu.onetrust.com",
+        "storage.pardot.com",
+        "submit-irm.trustarc.com",
+        "privacy-central.eu.securiti.ai",
+        "costar.com",
+        "dyedurham.com",
+        "rgfstaffing.com.au",
+    ] {
+        for (id, own) in &owned {
+            assert!(!within(host, own) && !within(own, host), "{host}: {id}");
+        }
+    }
+    for (id, own) in &owned {
+        for (other, theirs) in &owned {
+            assert!(
+                id == other || !within(own, theirs),
+                "{own} ({id}), {theirs} ({other})"
+            );
+        }
+    }
+}
+
+/// Mail from a host an entry lists but does not own, such as Jetstar's privacy address at
+/// Qantas, matches no entry.
+#[test]
+fn mail_from_a_parent_or_vendor_host_matches_no_entry() {
+    let mbox: String = ["qantas.com.au", "rgfstaffing.com.au", "storage.pardot.com"]
+        .iter()
+        .map(|host| format!("{SEP}From: news@{host}\n\n"))
+        .collect();
+    let (text, json) = reports(&mbox);
     assert_eq!(
-        entry_domains(&entry("acxiom-au")),
-        ["acxiom.com", "enterpriseot-privacy.my.onetrust.com"]
+        text[0],
+        "No sender domain in these headers matches a register entry's."
     );
-    assert_eq!(
-        entry_domains(&entry("qantas-frequent-flyer-au")),
-        ["qantas.com", "qantas.com.au"]
-    );
+    assert_eq!(json["entries"], json!([]));
 }
 
 #[test]
 fn the_report_lists_matched_entries_then_unrecognised_bulk_senders() {
     let (text, _) = reports(FIXTURE);
     assert_eq!(
-        text[..13],
+        text[..12],
         [
-            "Register entries whose domains appear in these headers:",
-            "entry   seek-au: SEEK (3 messages)",
-            "entry   coles-au: Coles Group (Coles, Coles Liquor) (2 messages)",
-            "entry   everyday-rewards-au: Woolworths Group (Woolworths, Everyday Rewards, BIG W) (1 message)",
-            "entry   jetstar-au: Jetstar (1 message)",
-            "entry   qantas-frequent-flyer-au: Qantas Frequent Flyer (1 message)",
-            "To see what HadesHelm would draft to them: hadeshelm plan --entry seek-au --entry coles-au \
-             --entry everyday-rewards-au --entry jetstar-au --entry qantas-frequent-flyer-au",
-            "Bulk senders not in the register (messages with a List-Unsubscribe header):",
+            "Register entries whose own domain matches a sender domain here:",
+            "entry   seek-au: SEEK (sender domain matched in 3 messages)",
+            "entry   everyday-rewards-au: Woolworths Group (Woolworths, Everyday Rewards, BIG W) \
+             (sender domain matched in 1 message)",
+            "To see what HadesHelm would draft to them: hadeshelm plan --entry seek-au \
+             --entry everyday-rewards-au",
+            "Other bulk senders, matching no entry (messages with a List-Unsubscribe header):",
             "sender  news.shop.example (4 messages)",
             "sender  deals.travel.invalid (3 messages)",
             "sender  updates.club.example (2 messages)",
+            "sender  e.coles.com.au (1 message)",
+            "sender  qantas.com.au (1 message)",
             "sender  weekly.digest.example (1 message)",
             SENDER_NOTE,
         ]
     );
     assert_eq!(
-        text[13..],
+        text[12..],
         [
             "Read 20 messages; no readable sender domain: 1; headers over 16384 bytes skipped: 0; \
              malformed header lines skipped: 1.",
@@ -92,19 +151,18 @@ fn the_json_report_holds_the_same_counts() {
             "messages": 20,
             "entries": [
                 { "id": "seek-au", "name": "SEEK", "messages": 3 },
-                { "id": "coles-au", "name": "Coles Group (Coles, Coles Liquor)", "messages": 2 },
                 {
                     "id": "everyday-rewards-au",
                     "name": "Woolworths Group (Woolworths, Everyday Rewards, BIG W)",
                     "messages": 1
                 },
-                { "id": "jetstar-au", "name": "Jetstar", "messages": 1 },
-                { "id": "qantas-frequent-flyer-au", "name": "Qantas Frequent Flyer", "messages": 1 },
             ],
             "senders": [
                 { "domain": "news.shop.example", "messages": 4 },
                 { "domain": "deals.travel.invalid", "messages": 3 },
                 { "domain": "updates.club.example", "messages": 2 },
+                { "domain": "e.coles.com.au", "messages": 1 },
+                { "domain": "qantas.com.au", "messages": 1 },
                 { "domain": "weekly.digest.example", "messages": 1 },
             ],
             "sender_limit": 10_000,
@@ -123,8 +181,8 @@ fn a_mailbox_with_no_match_and_no_bulk_mail_says_so() {
     assert_eq!(
         text[..2],
         [
-            "No register entry's domain appears in these headers.",
-            "No bulk sender outside the register.",
+            "No sender domain in these headers matches a register entry's.",
+            "No other bulk sender.",
         ]
     );
     assert_eq!(json["entries"], json!([]));
@@ -192,7 +250,7 @@ fn discover_makes_no_legal_claim_about_a_sender() {
         ] {
             assert!(!all.contains(claim), "{claim}");
         }
-        assert!(all.contains("not that the business holds your details"));
+        assert!(all.contains("does not show that the business sent the message"));
         assert!(all.contains("not legal advice"));
     }
 }

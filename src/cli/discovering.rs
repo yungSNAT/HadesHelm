@@ -15,10 +15,12 @@ use crate::core::mbox::{self, MAX_LINE, Sender, Skipped};
 const MAX_SENDERS: usize = 10_000;
 /// The bulk senders the text report lists; `--json` lists every one kept.
 const SHORTLIST: usize = 25;
-const DISCOVER_NOTE: &str = "HadesHelm read only the From and List-Unsubscribe headers of \
-                             each message, kept only their domains and counts, and wrote \
-                             nothing. A match means that a register entry's domain appears in \
-                             those headers, not that the business holds your details.";
+const DISCOVER_NOTE: &str = "HadesHelm read every line only to find where each message \
+                             starts, used only the From and List-Unsubscribe headers, kept only \
+                             their domains and counts, and wrote nothing. A match is on the \
+                             sender's domain alone: From headers are not authenticated, so it \
+                             does not show that the business sent the message, and it does \
+                             not show that the business holds your details.";
 const SENDER_NOTE: &str = "A sender here is only a domain that sent bulk mail; HadesHelm knows \
                            nothing else about it. To look for its business in the register by \
                            name: hadeshelm registry list --query <name>";
@@ -121,34 +123,51 @@ fn tally(register: &Register, reader: impl BufRead) -> Result<Tally<'_>, String>
     Ok(tally)
 }
 
-/// An entry's own domains: those of its email addresses and the hosts of its web forms,
-/// page to check and sources, in lowercase without a leading `www.`.
+/// An entry's own domains: the domains of its email addresses and page to check, without a
+/// leading `www.`, that carry its name (see [`names`]). Web forms and sources are left out,
+/// and so is a host without the name, as many are a parent's or a vendor's.
 fn entry_domains(entry: &Entry) -> Vec<String> {
-    fn host(url: &str) -> Option<&str> {
-        let (_, rest) = url.split_once("://")?;
-        let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-        authority.split(':').next()
-    }
-    let channels = entry.channels.iter().filter_map(|c| match c.kind {
-        ChannelKind::Email => c.address.rsplit_once('@').map(|(_, domain)| domain),
-        ChannelKind::WebForm => host(&c.address),
-        ChannelKind::Post | ChannelKind::Phone => None,
-    });
+    let names = names(entry);
+    let emails = entry
+        .channels
+        .iter()
+        .filter(|c| c.kind == ChannelKind::Email)
+        .filter_map(|c| mbox::address_domain(&c.address));
     let pages = entry
         .manual_check
         .iter()
-        .map(|c| &c.url)
-        .chain(&entry.sources);
-    let mut domains: Vec<String> = channels
-        .chain(pages.filter_map(|url| host(url)))
-        .map(|domain| {
-            let domain = domain.to_ascii_lowercase();
-            domain.strip_prefix("www.").unwrap_or(&domain).to_owned()
+        .filter_map(|c| mbox::url_domain(&c.url));
+    let mut domains: Vec<String> = emails
+        .chain(pages)
+        .map(|domain| domain.strip_prefix("www.").unwrap_or(&domain).to_owned())
+        .filter(|domain| {
+            domain
+                .split('.')
+                .any(|label| names.contains(&letters(label)))
         })
         .collect();
     domains.sort();
     domains.dedup();
     domains
+}
+
+/// An entry's names, as [`letters`] gives them: its id without `-au`, and each part of its
+/// name between brackets, commas and semicolons, so `Woolworths Group (Woolworths, BIG W)`
+/// gives `woolworthsgroup`, `woolworths` and `bigw`.
+fn names(entry: &Entry) -> Vec<String> {
+    let id = entry.id.strip_suffix("-au").unwrap_or(&entry.id);
+    std::iter::once(id)
+        .chain(entry.name.split(['(', ')', ',', ';']))
+        .map(letters)
+        .collect()
+}
+
+/// `text`'s ASCII letters, in lowercase, and digits.
+fn letters(text: &str) -> String {
+    text.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
 }
 
 /// Whether `sender` is the domain `own` or a subdomain of it.
@@ -166,12 +185,12 @@ fn tally_text(tally: &Tally) -> Vec<String> {
     let mut lines = Vec::new();
     let found = tally.found();
     if found.is_empty() {
-        lines.push("No register entry's domain appears in these headers.".to_owned());
+        lines.push("No sender domain in these headers matches a register entry's.".to_owned());
     } else {
-        lines.push("Register entries whose domains appear in these headers:".to_owned());
+        lines.push("Register entries whose own domain matches a sender domain here:".to_owned());
         for (entry, n) in &found {
             lines.push(format!(
-                "entry   {}: {} ({})",
+                "entry   {}: {} (sender domain matched in {})",
                 entry.id,
                 entry.name,
                 messages(*n)
@@ -203,10 +222,11 @@ fn tally_text(tally: &Tally) -> Vec<String> {
 fn sender_lines(tally: &Tally, lines: &mut Vec<String>) {
     let senders = tally.senders();
     if senders.is_empty() {
-        lines.push("No bulk sender outside the register.".into());
+        lines.push("No other bulk sender.".into());
     } else {
         lines.push(
-            "Bulk senders not in the register (messages with a List-Unsubscribe header):".into(),
+            "Other bulk senders, matching no entry (messages with a List-Unsubscribe header):"
+                .into(),
         );
         for (domain, n) in senders.iter().take(SHORTLIST) {
             lines.push(format!("sender  {domain} ({})", messages(*n)));
