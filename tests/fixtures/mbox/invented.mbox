@@ -1,0 +1,170 @@
+From MAILER-DAEMON Mon Dec 14 09:30:00 2026
+From: Coles <offers@e.coles.com.au>
+To: Rowan Fixture <RCPTMARKER@home.invalid>
+Subject: SUBJECTMARKER weekly specials
+List-Unsubscribe: <mailto:unsub@e.coles.com.au>
+
+BODYMARKER specials for Rowan.
+
+From MAILER-DAEMON Mon Dec 14 10:00:00 2026
+From: Coles <orders@coles.com.au>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER your order
+
+BODYMARKER your order is ready.
+
+From MAILER-DAEMON Tue Dec 15 08:00:00 2026
+From: SEEK <jobs@s.seek.com.au>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER new jobs
+List-Unsubscribe: <https://unsub.mailer.example/u?id=RCPTMARKER>
+
+BODYMARKER new jobs for you.
+
+From MAILER-DAEMON Tue Dec 15 09:00:00 2026
+From: "NAMEMARKER Careers"
+ <localmarker@seek.com.au>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER profile views
+
+BODYMARKER your profile was viewed.
+
+From MAILER-DAEMON Tue Dec 15 10:00:00 2026
+From: promo@mailer.example
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER partner offer
+List-Unsubscribe: <mailto:unsubscribe@seek.com.au?subject=RCPTMARKER>
+
+BODYMARKER an offer from a partner.
+
+From MAILER-DAEMON Wed Dec 16 07:00:00 2026
+From: "NAMEMARKER Rewards" <localmarker@woolworths.com.au>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER points
+List-Unsubscribe: <mailto:unsub@woolworths.com.au>
+
+BODYMARKER your points balance.
+
+From MAILER-DAEMON Wed Dec 16 08:00:00 2026
+From: Qantas <news@qantas.com.au>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER fares
+List-Unsubscribe: <https://www.qantas.com.au/unsubscribe>
+
+BODYMARKER fares from Melbourne.
+
+From MAILER-DAEMON Wed Dec 16 09:00:00 2026
+From: Shop <deals@news.shop.example>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER sale
+List-Unsubscribe: <mailto:leave@news.shop.example>
+
+BODYMARKER sale on now.
+
+From MAILER-DAEMON Wed Dec 16 10:00:00 2026
+FROM: Shop <deals@news.shop.example>
+TO: RCPTMARKER@home.invalid
+SUBJECT: SUBJECTMARKER upper case header names
+LIST-UNSUBSCRIBE: <mailto:leave@news.shop.example>
+
+BODYMARKER header names in capitals.
+
+From MAILER-DAEMON Thu Dec 17 09:00:00 2026
+from: Shop <deals@news.shop.example>
+to: RCPTMARKER@home.invalid
+subject: SUBJECTMARKER escaped line
+list-unsubscribe: <mailto:leave@news.shop.example>
+
+BODYMARKER the next line is an escaped body line.
+
+>From MAILER-DAEMON Thu Dec 17 09:00:00 2026
+BODYMARKER still the same message.
+
+From MAILER-DAEMON Thu Dec 17 10:00:00 2026
+From: Shop <deals@news.shop.example>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER a body line starting with From
+List-Unsubscribe: <mailto:leave@news.shop.example>
+
+BODYMARKER the next line starts with From but has no time.
+
+From the desk of the BODYMARKER editor.
+
+From MAILER-DAEMON Thu Dec 17 11:00:00 2026
+From: Travel <go@deals.travel.invalid>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER trips
+List-Unsubscribe: <https://deals.travel.invalid/unsubscribe?u=RCPTMARKER>
+
+BODYMARKER trips.
+
+From MAILER-DAEMON Fri Dec 18 09:00:00 2026
+From: Travel <go@deals.travel.invalid>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER more trips
+List-Unsubscribe: <https://deals.travel.invalid/unsubscribe?u=RCPTMARKER>
+
+BODYMARKER more trips.
+
+From MAILER-DAEMON Fri Dec 18 10:00:00 2026
+From: "NAMEMARKER@fake.example" (NAMEMARKER@comment.example) <localmarker@deals.travel.invalid>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER display name with an at sign
+List-Unsubscribe: <https://deals.travel.invalid/unsubscribe?u=RCPTMARKER>
+
+BODYMARKER trips again.
+
+From MAILER-DAEMON Fri Dec 18 11:00:00 2026
+From: Digest <weekly@weekly.digest.example>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER digest
+List-Unsubscribe:
+ <mailto:off@weekly.digest.example>,
+ <https://weekly.digest.example/off>
+
+BODYMARKER this week's digest.
+
+From MAILER-DAEMON Sat Dec 19 09:00:00 2026
+From: NAMEMARKER Pal <localmarker@friend.example>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER lunch
+
+BODYMARKER lunch on Friday?
+
+From MAILER-DAEMON Sat Dec 19 10:00:00 2026
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER no sender
+List-Unsubscribe: <mailto:off@nofrom.example>
+
+BODYMARKER a message with no From header.
+
+From MAILER-DAEMON Sat Dec 19 11:00:00 2026
+From: NAMEMARKER Pal <localmarker@friend2.invalid>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER Fwd: offers
+
+BODYMARKER see below.
+
+---------- Forwarded message ---------
+From: Coles <offers@coles.com.au>
+List-Unsubscribe: <mailto:leave@news.shop.example>
+Subject: SUBJECTMARKER forwarded
+
+BODYMARKER forwarded text.
+
+From MAILER-DAEMON Sun Dec 20 09:00:00 2026
+From: Club <hello@updates.club.example>
+this line is not a header
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER club news
+List-Unsubscribe: <mailto:off@updates.club.example>
+
+BODYMARKER club news.
+
+From MAILER-DAEMON Sun Dec 20 10:00:00 2026
+From: Club <hello@updates.club.example>
+To: RCPTMARKER@home.invalid
+Subject: SUBJECTMARKER club events
+List-Unsubscribe: <mailto:off@updates.club.example>
+
+BODYMARKER club events.

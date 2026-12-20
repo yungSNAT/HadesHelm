@@ -140,6 +140,7 @@ profile. Neither sends a request.
 hadeshelm init                                   # your details, encrypted under a passphrase
 hadeshelm registry list --query equifax          # find a business by its name or legal entity
 hadeshelm registry check-form experian-marketing-au --page saved.html # what its form asks of you
+hadeshelm discover --mbox saved.mbox              # register entries and bulk senders in a saved mailbox's headers
 hadeshelm plan --pack start-here                 # what would be sent, to whom and why
 hadeshelm draft --pack start-here                # write the letters to the drafts folder
 hadeshelm scan --open                            # open people-search sites' own pages in your browser
@@ -173,6 +174,20 @@ Drafts default to `.eml` files (`X-Unsent: 1`, sanitised RFC 5322 headers) your 
 `hadeshelm checklist` lists data hygiene steps that letters do not cover, such as a breach check, your credit reports, a credit ban after fraud, the Do Not Call Register, a silent number and silent enrolment, each linked to its official page with the day the page was checked. `--next` shows the next step in full. Your progress is kept in your encrypted state: `hadeshelm checklist done breach-check` marks a step done (`--on` gives another day), `not-for-me` marks one that does not apply to you and `clear` removes a mark. A step marked done comes back as 'check again' once its re-check interval has passed. `--no-passphrase` lists the steps without your progress. HadesHelm submits nothing for you.
 
 If you edit a draft or write your own words, `hadeshelm check <file>` warns of claims the law table does not support: a sentence that holds a word for erasing and a legal source or a word of duty, the GDPR, California's privacy law, foreign article numbers and time periods written as a number and a unit. A flag may be harmless. To check `--detail` text, save it to a file first. The check matches words and never stops you sending. It passes the law table's own wording wherever it appears, even where that row does not apply to the business you are writing to, and it refuses a file it cannot match, with the same warnings: an empty file, HTML, or a base64 or quoted-printable mail body. No warning does not mean a letter is accurate or legally sound, and the check is not legal advice.
+
+### Which businesses already send me mail?
+
+Save your mailbox from your mail program as an mbox file, then run:
+
+```bash
+hadeshelm discover --mbox saved.mbox
+```
+
+It lists the register entries whose own domains match a sender domain in the messages' `From` or `List-Unsubscribe` headers, with how many messages matched each, and a `hadeshelm plan --entry ...` line to preview requests to them. It then lists up to 25 bulk senders that match no entry (messages with a `List-Unsubscribe` header) by domain, most messages first; `--json` lists every one kept. A sender in that list is only a domain that sent you bulk mail. A match is on the sender's domain alone. `From` headers are not authenticated: anyone can put any address there, so a forged `From:` counts as a match. A match does not show that the business sent the message, or that it holds your details.
+
+It reads every line of the file, one at a time, to find where each message starts, and uses only the `From` and `List-Unsubscribe` headers of each message's first header block, keeping only their domains and counts, so the headers of a message forwarded in a body are ignored. A message starts at a line beginning `From ` that holds a time. A mailbox writer should write a body line beginning `From ` as `>From `; in a mailbox whose writer does not escape such lines, one that follows a blank line and holds a time splits the message in 2. It never shows a subject, body, recipient, sender name or the part of an address before the `@`. It opens the file read-only, writes nothing and makes no connection, and you can run it before `init`.
+
+An entry's own domains are the hosts of its email addresses, web forms, page to check and sources, without `www.`, that carry its name: a dot-separated part of the host, in lowercase letters and digits, equals the entry's id without `-au` and its hyphens, the id's first hyphen-separated part if that has at least 4 characters, or a part of its name between brackets, commas and semicolons. So `woolworths.com.au` is a domain of `everyday-rewards-au`, named 'Woolworths Group (Woolworths, Everyday Rewards, BIG W)', and `qantas.com.au` one of `qantas-frequent-flyer-au`, but `qantas.com.au` is not one of `jetstar-au`'s, although Jetstar takes privacy email there. A host without the name, such as a vendor's privacy portal or a parent company's mail server, never counts. Two entries of one business, such as `equifax-au` and `equifax-marketing-au`, can share a domain, and a match on it lists both. An entry is matched only when its own domain can be told from its record this way, which 114 of the 123 entries allow today; `hadeshelm registry list --query <name>` finds the others by name. A domain matches an entry when it is one of the entry's own domains or a subdomain of one: `s.seek.com.au` matches `seek-au`, but `seek.com.au` would not match an entry whose only domain is `s.seek.com.au`. A header longer than 16,384 bytes and a line in a header block that is not a header are skipped and counted, and only the first 4 `List-Unsubscribe` domains of a message are kept. It keeps at most 10,000 bulk sender domains and says so if it reaches that. A file that does not start with an mbox `From ` line is refused.
 
 ### How can I check a privacy form before filling it in?
 
@@ -209,7 +224,7 @@ interpret the page fully. `null` means it found no sign in that copy.
 
 ## What replies mean
 
-HadesHelm is draft-only by design: it never reads your mailbox, sends replies or chases businesses for you. You review and send each letter from your own mailbox, record each answer with `hadeshelm reply <tag> <answer>`, and `hadeshelm status` then lists what to do next. It sorts each request into one of 5 states (`action` in [`src/core/tracker/reply.rs`](src/core/tracker/reply.rs)):
+HadesHelm is draft-only by design: it never opens your mailbox, sends replies or chases businesses for you (`discover` reads every line of an mbox file you save and name to find where each message starts, and uses only its headers). You review and send each letter from your own mailbox, record each answer with `hadeshelm reply <tag> <answer>`, and `hadeshelm status` then lists what to do next. It sorts each request into one of 5 states (`action` in [`src/core/tracker/reply.rs`](src/core/tracker/reply.rs)):
 
 | State | Answers that put a request there |
 | --- | --- |

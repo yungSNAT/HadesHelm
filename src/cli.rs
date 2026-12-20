@@ -48,6 +48,7 @@ mod args;
 mod auditing;
 mod cleanup;
 mod demo;
+mod discovering;
 mod drafting;
 mod planning;
 mod records;
@@ -57,6 +58,7 @@ pub use args::*;
 use auditing::*;
 use cleanup::*;
 use demo::*;
+use discovering::*;
 use drafting::*;
 use planning::*;
 use records::*;
@@ -126,6 +128,7 @@ pub fn run(cli: Cli) -> ExitCode {
             }
         }
         Some(Command::Scan(args)) => scan(&args),
+        Some(Command::Discover(args)) => discover(&args),
         Some(Command::Draft {
             selection,
             out,

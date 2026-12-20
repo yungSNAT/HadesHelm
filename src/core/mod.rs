@@ -16,6 +16,7 @@ pub mod form;
 pub mod html;
 pub mod law;
 pub mod letters;
+pub mod mbox;
 pub mod plan;
 pub mod profile;
 pub mod register;

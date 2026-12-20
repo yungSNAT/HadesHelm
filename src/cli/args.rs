@@ -29,6 +29,16 @@ pub enum Command {
     /// register that has such a page. HadesHelm sends nothing to these sites, fills in no form
     /// and records nothing.
     Scan(ScanArgs),
+    /// List the register entries, and other bulk senders, whose domains match the sender
+    /// domains in the headers of an mbox file you saved, with how many messages matched each.
+    ///
+    /// It reads every line of the file, one at a time, to find where each message starts,
+    /// and uses only the From and List-Unsubscribe headers of each message's first header
+    /// block, keeping their domains and counts. It never shows a subject, body, recipient,
+    /// sender name or the part of an address before the @. It opens the file read-only,
+    /// writes nothing and makes no connection. A match is on the sender's domain alone: From
+    /// headers are not authenticated, so it does not show that the business sent the message.
+    Discover(DiscoverArgs),
     /// Write the planned letters to the drafts folder for you to send yourself.
     ///
     /// Each letter is recorded in your encrypted state under the tag in its subject line.
@@ -340,6 +350,16 @@ pub struct ScanArgs {
     /// Open each page in your default browser.
     #[arg(long)]
     pub(super) open: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct DiscoverArgs {
+    /// The mbox file to read, such as a mailbox exported from your mail program.
+    #[arg(long, value_name = "FILE")]
+    pub(super) mbox: PathBuf,
+    /// Print JSON for scripts and AI agents.
+    #[arg(long)]
+    pub(super) json: bool,
 }
 
 #[derive(Debug, Args)]
