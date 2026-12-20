@@ -458,9 +458,11 @@ fn law_json_covers_every_lever_with_the_notice() {
             .expect("notice")
             .contains("not legal advice")
     );
-    assert_eq!(law["status"]["read"], "5 November 2026");
+    assert_eq!(law["status"]["read"], "21 December 2026");
     let lines = law["status"]["lines"].as_array().expect("status lines");
     for needle in [
+        "Since 10 December 2026, APP 1.7 to 1.9",
+        "It takes effect on 10 December 2027",
         "not law",
         "From 1 January 2027: the Interactive Gambling Amendment",
     ] {
