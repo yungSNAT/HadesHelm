@@ -9,11 +9,6 @@ name: Pull request mutation
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - '**/*.rs'
-      - Cargo.toml
-      - Cargo.lock
-      - .github/workflows/pr-mutation.yml
 
 permissions:
   contents: read
@@ -45,17 +40,17 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      # From the merge base with the base branch tip, so commits that landed on
+      # From the merge base with the event base commit, so commits that landed on
       # the base, or that the branch merged in from it, are not counted.
       - name: Collect the Rust diff
         id: diff
         env:
-          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          base=$(git merge-base "$BASE_REF" "$HEAD_SHA")
-          git diff "$base" "$HEAD_SHA" -- 'src/*.rs' > "$RUNNER_TEMP/pr.diff"
+          base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          git -c core.quotePath=false diff "$base" "$HEAD_SHA" -- 'src/*.rs' > "$RUNNER_TEMP/pr.diff"
           if [ -s "$RUNNER_TEMP/pr.diff" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -80,9 +75,23 @@ jobs:
         run: |
           set -euo pipefail
           [[ $(cargo mutants --version) == "cargo-mutants 27.1.0" ]] || exit 1
+          # Each Windows function has a non-Windows namesake. Match its
+          # current lines, stopping at the next unindented line.
+          skip=()
+          for file in src/io/replace.rs src/io/bundle.rs src/cli/scanning.rs; do
+            [[ -f "$file" ]] || continue
+            lines=$(awk '
+              /^[^[:space:]]/ {
+                win = prev == "#[cfg(windows)]" && /^(pub\(crate\) )?fn (replace|open_regular_file|system_directory)\(/
+              }
+              win { print NR }
+              { prev = $0 }
+            ' "$file" | paste -sd '|')
+            [[ -z "$lines" ]] || skip+=(-E "^${file%.rs}\.rs:($lines):")
+          done
           code=0
           timeout -k 30s 38m cargo mutants --no-config --no-shuffle --in-place \
-            --in-diff "$RUNNER_TEMP/pr.diff" --cargo-arg=--locked --timeout 240 || code=$?
+            --in-diff "$RUNNER_TEMP/pr.diff" --cargo-arg=--locked --timeout 240 "${skip[@]}" || code=$?
           {
             echo "## Mutation testing of changed lines"
             echo
