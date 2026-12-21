@@ -55,10 +55,16 @@ const REPLY_ID_DEMAND: &str = "if this asks for an identity document copy, recor
                                can verify you from details it already holds.";
 const REPLY_CHARGE: &str = "if this quotes a fee, record `hadeshelm reply <TAG> charge-quoted`. \
                             Direct marketing, correction and credit-ban requests (APP 7.7, \
-                            APP 13.5(b), ss 20K(6), 20T(5) and 21V(5)) and Spam Act unsubscribes \
-                            (Spam Regulations 2021 s 7) must be free; APP 12.8, s 20R(6) and \
-                            s 21T(6) bar making-request fees and excessive access charges, and \
-                            s 20R(5) credit access is free once every 3 months.";
+                            APP 13.5(b), ss 20K(6), 20T(5) and 21V(5)) must be free; under Spam \
+                            Regulations 2021 s 7, an unsubscribe address must not require a \
+                            premium service, cost more than the usual cost of using that kind of \
+                            address via the same communication technology or require a fee or \
+                            other charge payable to the sender or a related person (ordinary \
+                            periodic carriage charges of a carrier or carriage service provider \
+                            sender excepted); APP 12.8, s 20R(6) and s 21T(6) bar making-request \
+                            fees and excessive access charges, and s 20R(5) credit reporting body \
+                            access is free if no access request was made in the previous 3 \
+                            months.";
 const REPLY_MANDATORY_FORM: &str = "if this insists on a specific form, portal or reason for \
                                     asking, the OAIC APP guidelines (paragraphs 12.18, 12.21, \
                                     13.20 and 13.22) say an APP entity cannot require you to \
@@ -66,11 +72,16 @@ const REPLY_MANDATORY_FORM: &str = "if this insists on a specific form, portal o
                                     explain why you are making an access or correction request.";
 const REPLY_SMALL_BUSINESS: &str = "if this claims the small business exemption, record \
                                     `hadeshelm reply <TAG> exempt-claimed --reason \
-                                    small-business`. Privacy Act ss 6D(4), 6D(9), 6E and 6EA \
-                                    exclude entities that trade in personal information, hold \
-                                    health information as a health service, are related to a \
-                                    non-small body corporate, act under a Commonwealth contract \
-                                    or opted in.";
+                                    small-business`. Privacy Act s 6D(4) and (9) exclude a small \
+                                    business from the exemption if it had turnover over A$3 \
+                                    million in a relevant prior financial year, provides a health \
+                                    service and holds health information except in an employee \
+                                    record, trades in personal information, is a contracted \
+                                    service provider for a Commonwealth contract or a credit \
+                                    reporting body, or is related to a body corporate that \
+                                    carries on a business that is not a small business; \
+                                    separately, s 6E applies the Act to specified acts, practices \
+                                    or activities and s 6EA allows opt-in.";
 const REPLY_OVERSEAS: &str = "if this claims Australian privacy law does not reach the business, \
                               record `hadeshelm reply <TAG> exempt-claimed --reason \
                               outside-jurisdiction`. Privacy Act s 5B(1A) and (3) can still apply \
@@ -78,10 +89,11 @@ const REPLY_OVERSEAS: &str = "if this claims Australian privacy law does not rea
 const REPLY_NOT_DIRECT_MARKETING: &str = "if this says your information is not used for direct \
                                           marketing, record `hadeshelm reply <TAG> exempt-claimed \
                                           --reason not-direct-marketing`. APP 7 applies only to \
-                                          direct marketing (and is displaced where the Spam Act, \
-                                          Do Not Call Register Act or Interactive Gambling Act \
-                                          Part 7B Div 5 applies, APP 7.8), but APP 12 (access) \
-                                          and APP 13 (correction) can still apply.";
+                                          direct marketing and is displaced only to the extent \
+                                          that the Spam Act 2003, Do Not Call Register Act 2006 \
+                                          or Interactive Gambling Act 2001 Part 7B Division 5 \
+                                          applies (APP 7.8), whilst APP 12 (access) and APP 13 \
+                                          (correction) can still apply.";
 
 /// Reply excuse and prohibited-demand word patterns, with why each needs review.
 const REPLY_PHRASES: [(&[&[&str]], &str); 6] = [
@@ -132,6 +144,12 @@ const REPLY_PHRASES: [(&[&[&str]], &str); 6] = [
             &["under", "3", "million"],
             &["below", "3", "million"],
             &["less", "than", "3", "million"],
+            &["under", "a$3", "million"],
+            &["below", "a$3", "million"],
+            &["less", "than", "a$3", "million"],
+            &["under", "3m"],
+            &["below", "3m"],
+            &["under", "a$3m"],
             &["turnover", "threshold"],
         ],
         REPLY_SMALL_BUSINESS,

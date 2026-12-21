@@ -100,6 +100,12 @@ const CHECK_LIMITS: &str = "This check matches words. It flags a sentence that h
                             wording wherever it appears, even where that row does not apply to \
                             the business you are writing to. It looks for nothing else, so no \
                             flag does not mean the text is accurate, complete or legally sound.";
+const REPLY_CHECK_LIMITS: &str = "This check matches fixed word patterns for common reply excuses \
+                                  and demands (identity document copies, fees, mandatory forms or \
+                                  reasons, small business or overseas exemptions and \
+                                  not-direct-marketing claims). It reads no meaning and looks for \
+                                  nothing else, so a flag may be harmless and no flag does not \
+                                  mean a reply is accurate or lawful.";
 const OVERSEAS_NOTE: &str = "run from overseas; Australian privacy law can reach an overseas \
                              organisation that carries on business in Australia (Privacy Act \
                              section 5B(1A) and (3)), but HadesHelm has not established that it \
@@ -364,7 +370,12 @@ fn show_law_replies_json() {
 /// pattern: the text may hold personal details. Flags never change the exit status; text the
 /// check cannot match is an error, so that it never reports no findings for it.
 fn check_file(file: &Path, reply: bool, json: bool) -> Result<(), String> {
-    let failed = |why: String| format!("{why}\n{CHECK_LIMITS}\n{LEGAL_NOTICE}");
+    let limits = if reply {
+        REPLY_CHECK_LIMITS
+    } else {
+        CHECK_LIMITS
+    };
+    let failed = |why: String| format!("{why}\n{limits}\n{LEGAL_NOTICE}");
     let text = std::fs::read_to_string(file)
         .map_err(|e| failed(format!("cannot read {}: {e}", file.display())))?;
     if let Some(why) = check::refusal(&text) {
@@ -385,7 +396,7 @@ fn check_file(file: &Path, reply: bool, json: bool) -> Result<(), String> {
             json!({
                 "mode": if reply { "reply" } else { "draft" },
                 "flags": items,
-                "limits": CHECK_LIMITS,
+                "limits": limits,
                 "notice": LEGAL_NOTICE,
             })
         );
@@ -400,7 +411,7 @@ fn check_file(file: &Path, reply: bool, json: bool) -> Result<(), String> {
         "Claims to recheck"
     };
     println!("{heading}: {}.", flags.len());
-    println!("{CHECK_LIMITS}");
+    println!("{limits}");
     println!("{LEGAL_NOTICE}");
     Ok(())
 }

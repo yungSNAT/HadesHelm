@@ -78,6 +78,11 @@ jobs:
             exit 1
           fi
           printf '\nRun: %s\n' "$run_url" >> laws.md
+          if [ -n "$number" ] && diff -B --strip-trailing-cr \
+            <(grep -v '^Run: ' "$RUNNER_TEMP/open.md") <(grep -v '^Run: ' laws.md) > /dev/null; then
+            echo "Issue #$number already lists these compilation changes. $run_url"
+            exit 1
+          fi
           if [ -n "$number" ]; then
             gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file laws.md
           else

@@ -439,10 +439,10 @@ fn check_reply_flags_demands_without_echoing_personal_details() {
 fn check_reply_flags_exemption_claims_and_passes_clean_replies() {
     assert_reply_flags(&[
         (
-            "We rely on the small business exemption as our turnover is under $3 million.",
+            "We rely on the small business exemption as our turnover is under A$3 million.",
             &[
                 ("small business exemption", REPLY_SMALL_BUSINESS, 1),
-                ("under 3 million", REPLY_SMALL_BUSINESS, 1),
+                ("under a$3 million", REPLY_SMALL_BUSINESS, 1),
             ],
         ),
         (
