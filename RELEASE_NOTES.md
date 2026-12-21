@@ -1,3 +1,14 @@
+# v0.6.0
+
+HadesHelm v0.6.0, dated 22 December 2026, adds `check --reply` to flag common Australian privacy refusal excuses and demands in a saved business reply offline, and completes verified `discover` sender domains across all 123 register entries. It still makes no network connections.
+
+## Changes since v0.5.0
+
+- Offline reply excuse review (`#252`): `hadeshelm check --reply` reads a saved business reply offline and flags 6 Australian Privacy Act and Spam Regulations refusal patterns (identity document demands, access or correction fees, mandatory forms or reasons, small business exemption claims, overseas or outside-jurisdiction refusals and not-direct-marketing claims) with exact statutory citations and next steps, with `--json` output and zero personal data stored. Also adds `xtask law-check` and a weekly workflow that fails when `legislation.gov.au` registers a newer Privacy Act compilation.
+- Full `discover` domain coverage (`#251`): adds verified `sender_domains` for the remaining 9 register entries so all 123 register entries resolve domains in `hadeshelm discover`, along with 25 ambiguous-header tests.
+- Law, evidence and form-check hardening (`#246`, `#248`, `#249`): updates the December 2026 Privacy Act status and Woolworths evidence, limits `xtask` form-check redirects whilst refusing non-public hosts, and pins HTML choice-scan boundaries.
+- CI and documentation (`#245`, `#247`): adds per-PR Rust mutation testing and documents v0.5.0 downloads.
+
 # v0.5.0
 
 HadesHelm v0.5.0, dated 20 December 2026, adds `discover`, which reads the headers of a mailbox file you save and lists the register entries whose domains sent you mail. It still makes no network connections.
