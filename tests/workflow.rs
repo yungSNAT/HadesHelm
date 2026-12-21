@@ -477,9 +477,9 @@ fn law_lists_every_lever_with_its_sources() {
         "s20r-access: Give me access to my credit reporting information",
         "    deadline: within a reasonable period, but not longer than 10 days, after the request is made (section 20R(3))",
         "spam-unsubscribe: Stop sending me commercial electronic messages",
-        "    Privacy Act 1988 (Cth), compilation C2026C00227, in force from 4 June 2026",
-        "Law status, read 5 November 2026 unless a line says otherwise:",
-        "    Children's Online Privacy Code (read 6 November 2026): s 26GC(10) requires",
+        "    Privacy Act 1988 (Cth), compilation C2026C00555, in force from 10 December 2026",
+        "Law status, read 21 December 2026 unless a line says otherwise:",
+        "    Children's Online Privacy Code: the Commissioner registered the Code on 10 December 2026. It takes effect on 10 December 2027.",
         "    From 1 January 2027: the Interactive Gambling Amendment (Gambling Reform) Act 2026, sch 1 items 46 and 47, adds s 33C(1)(h) and inserts 'and subsection 62P(2)' in APP 7.8(aa).",
         "APP 7.8 limits APP 7, which the app7 levers rest on, so reread it then.",
         "    Tranche 2: the Privacy Amendment (Personal Data Protection) Bill 2026 is an Exposure Draft, not law",
@@ -508,7 +508,7 @@ fn law_replies_prints_each_status_and_reason_with_sources() {
         "Sources:",
         "    Do Not Call Register Act 2006 (Cth), compilation C2021C00356, in force from 1 September 2021",
         "    Interactive Gambling Act 2001 (Cth), compilation C2024C00646, in force from 14 October 2024",
-        "Privacy Act 1988 (Cth), compilation C2026C00227",
+        "Privacy Act 1988 (Cth), compilation C2026C00555",
         "not legal advice.",
     ] {
         assert!(stdout.contains(needle), "missing {needle:?}");

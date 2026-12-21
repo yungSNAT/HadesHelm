@@ -57,7 +57,7 @@ const DNS_RESOLVER: &str = "https://dns.google/resolve";
 const TIMEOUT: Duration = Duration::from_secs(30);
 /// Each law the plan pins: its name, Federal Register title and the version read.
 const LAWS: [(&str, &str, &str); 7] = [
-    ("Privacy Act 1988", "C2004A03712", "C2026C00227"),
+    ("Privacy Act 1988", "C2004A03712", "C2026C00555"),
     ("Acts Interpretation Act 1901", "C1901A00002", "C2026C00117"),
     ("Spam Act 2003", "C2004A01214", "C2016C00614"),
     ("Spam Regulations 2021", "F2021L00285", "F2021L00285"),

@@ -384,7 +384,7 @@ Independently verified incident references for the 16 entries added to `data-bre
 
 | Entry | Incident date and verified scope | Reference |
 |---|---|---|
-| `everyday-rewards-au` | December 2026: unauthorised access to Woolworths Group customer database (~14M records) | https://www.woolworthsgroup.com.au/au/en/our-newsroom/media-releases/latest-news/2026/woolworths-group-cyber-incident.html |
+| `everyday-rewards-au` | December 2026: Woolworths Group reported compromised customer data to Australian Everyday customers | https://www.woolworthsgroup.com.au/au/en/our-newsroom/media-releases/latest-news/2026/woolworths-group-cyber-incident-update.html |
 | `australiansuper-au` | March–April 2025: credential-stuffing attack affecting ~600 member accounts | https://www.australiansuper.com/about-us/newsroom/2025/04/safeguarding-your-super-from-scammers |
 | `rest-super-au` | March–April 2025 (~1% of members) and November 2026 Optimizely script compromise | https://rest.com.au/why-rest/about-rest/news/account-security-and-service-information |
 | `bendigo-bank-au` | March 2023: unauthorised access to Alliance Bank customer accounts (APRA $8M penalty, November 2026) | https://www.apra.gov.au/news-and-publications/apra-secures-8-million-penalty-against-bendigo-and-adelaide-bank-over-cyber |
