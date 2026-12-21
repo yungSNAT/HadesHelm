@@ -47,6 +47,142 @@ const ENCODED: &str = "it holds an encoded mail body, whose words cannot be matc
                        message into a plain text file and check that";
 const HTML: &str = "it holds HTML, not the plain text of a letter. Paste the message into a \
                     plain text file and check that";
+const REPLY_ID_DEMAND: &str = "if this asks for an identity document copy, record `hadeshelm \
+                               reply <TAG> id-requested`. Under the OAIC APP guidelines \
+                               (paragraphs 12.15, 12.17 and 13.23), an entity must be satisfied \
+                               an access or correction request is from you, using proportionate \
+                               minimum details or sighting before document copies; ask whether it \
+                               can verify you from details it already holds.";
+const REPLY_CHARGE: &str = "if this quotes a fee, record `hadeshelm reply <TAG> charge-quoted`. \
+                            Direct marketing, correction and credit-ban requests (APP 7.7, \
+                            APP 13.5(b), ss 20K(6), 20T(5) and 21V(5)) must be free; under Spam \
+                            Regulations 2021 s 7, an unsubscribe address must not require a \
+                            premium service, cost more than the usual cost of using that kind of \
+                            address via the same communication technology or require a fee or \
+                            other charge payable to the sender or a related person (ordinary \
+                            periodic carriage charges of a carrier or carriage service provider \
+                            sender excepted); APP 12.8, s 20R(6) and s 21T(6) bar making-request \
+                            fees and excessive access charges, and s 20R(5) credit reporting body \
+                            access is free if no access request was made in the previous 3 \
+                            months.";
+const REPLY_MANDATORY_FORM: &str = "if this insists on a specific form, portal or reason for \
+                                    asking, the OAIC APP guidelines (paragraphs 12.18, 12.21, \
+                                    13.20 and 13.22) say an APP entity cannot require you to \
+                                    follow a particular procedure, use a designated form or \
+                                    explain why you are making an access or correction request.";
+const REPLY_SMALL_BUSINESS: &str = "if this claims the small business exemption, record \
+                                    `hadeshelm reply <TAG> exempt-claimed --reason \
+                                    small-business`. Privacy Act s 6D(4) and (9) exclude a small \
+                                    business from the exemption if it had turnover over A$3 \
+                                    million in a relevant prior financial year, provides a health \
+                                    service and holds health information except in an employee \
+                                    record, trades in personal information, is a contracted \
+                                    service provider for a Commonwealth contract or a credit \
+                                    reporting body, or is related to a body corporate that \
+                                    carries on a business that is not a small business; \
+                                    separately, s 6E applies the Act to specified acts, practices \
+                                    or activities and s 6EA allows opt-in.";
+const REPLY_OVERSEAS: &str = "if this claims Australian privacy law does not reach the business, \
+                              record `hadeshelm reply <TAG> exempt-claimed --reason \
+                              outside-jurisdiction`. Privacy Act s 5B(1A) and (3) can still apply \
+                              to an overseas organisation carrying on business in Australia.";
+const REPLY_NOT_DIRECT_MARKETING: &str = "if this says your information is not used for direct \
+                                          marketing, record `hadeshelm reply <TAG> exempt-claimed \
+                                          --reason not-direct-marketing`. APP 7 applies only to \
+                                          direct marketing and is displaced only to the extent \
+                                          that the Spam Act 2003, Do Not Call Register Act 2006 \
+                                          or Interactive Gambling Act 2001 Part 7B Division 5 \
+                                          applies (APP 7.8), whilst APP 12 (access) and APP 13 \
+                                          (correction) can still apply.";
+
+/// Reply excuse and prohibited-demand word patterns, with why each needs review.
+const REPLY_PHRASES: [(&[&[&str]], &str); 6] = [
+    (
+        &[
+            &["driver", "licence"],
+            &["drivers", "licence"],
+            &["driver", "license"],
+            &["drivers", "license"],
+            &["passport"],
+            &["photo", "id"],
+            &["certified", "copy"],
+            &["government", "issued", "id"],
+            &["proof", "of", "identity"],
+            &["copy", "of", "your", "id"],
+        ],
+        REPLY_ID_DEMAND,
+    ),
+    (
+        &[
+            &["processing", "fee"],
+            &["administration", "fee"],
+            &["admin", "fee"],
+            &["application", "fee"],
+            &["access", "fee"],
+            &["pay", "a", "fee"],
+            &["fee", "applies"],
+        ],
+        REPLY_CHARGE,
+    ),
+    (
+        &[
+            &["must", "use", "our", "form"],
+            &["must", "complete", "our", "form"],
+            &["must", "submit", "via", "our", "portal"],
+            &["only", "accept", "requests", "via"],
+            &["only", "accept", "requests", "through"],
+            &["designated", "form"],
+            &["state", "your", "reason"],
+            &["explain", "why", "you", "are", "requesting"],
+        ],
+        REPLY_MANDATORY_FORM,
+    ),
+    (
+        &[
+            &["small", "business", "exemption"],
+            &["small", "business", "operator"],
+            &["under", "3", "million"],
+            &["below", "3", "million"],
+            &["less", "than", "3", "million"],
+            &["under", "a$3", "million"],
+            &["below", "a$3", "million"],
+            &["less", "than", "a$3", "million"],
+            &["under", "3m"],
+            &["below", "3m"],
+            &["under", "a$3m"],
+            &["turnover", "threshold"],
+        ],
+        REPLY_SMALL_BUSINESS,
+    ),
+    (
+        &[
+            &["outside", "australia"],
+            &["overseas", "entity"],
+            &["not", "subject", "to", "australian", "privacy"],
+            &["not", "bound", "by", "the", "privacy", "act"],
+            &["not", "covered", "by", "the", "privacy", "act"],
+        ],
+        REPLY_OVERSEAS,
+    ),
+    (
+        &[
+            &["not", "direct", "marketing"],
+            &[
+                "do",
+                "not",
+                "use",
+                "your",
+                "information",
+                "for",
+                "direct",
+                "marketing",
+            ],
+            &["service", "message"],
+            &["transactional", "message"],
+        ],
+        REPLY_NOT_DIRECT_MARKETING,
+    ),
+];
 
 // A sentence that holds an erasing word and a legal source or a word of duty is flagged. 'Require'
 // and 'requires' are neither, so 'I require you to delete' stays out, and 'the Act requires' is
@@ -470,6 +606,28 @@ pub fn check(text: &str) -> Vec<Flag> {
             start = end;
         } else {
             start += 1;
+        }
+    }
+    flags
+}
+
+/// Reply excuses and prohibited demands in `text` to review against Australian privacy law, in
+/// the order they appear. Each [`Flag::found`] repeats only the fixed phrase words, never
+/// personal details or other words from the reply.
+#[must_use]
+pub fn check_reply(text: &str) -> Vec<Flag> {
+    let words = words(text);
+    let mut flags = Vec::new();
+    for start in 0..words.len() {
+        let line = words[start].line;
+        for (phrases, why) in REPLY_PHRASES {
+            if let Some(phrase) = phrases.iter().find(|p| phrase_at(&words, start, p)) {
+                flags.push(Flag {
+                    line,
+                    found: phrase.join(" "),
+                    why,
+                });
+            }
         }
     }
     flags

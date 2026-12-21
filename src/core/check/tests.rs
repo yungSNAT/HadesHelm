@@ -390,3 +390,77 @@ fn a_citation_or_period_keeps_its_own_number() {
     assert_eq!(found("§1798.100 and §1798.199"), ["1798.100", "1798.199"]);
     assert_eq!(found("within 365 days"), ["365 days"]);
 }
+
+type ExpectedFlag<'a> = (&'a str, &'a str, usize);
+
+fn assert_reply_flags(cases: &[(&str, &[ExpectedFlag<'_>])]) {
+    for &(text, expected) in cases {
+        let flags = check_reply(text);
+        let got: Vec<(&str, &str, usize)> = flags
+            .iter()
+            .map(|f| (f.found.as_str(), f.why, f.line))
+            .collect();
+        assert_eq!(got, expected, "{text}");
+        for flag in &flags {
+            assert!(!flag.found.contains("jane"), "{flag:?}");
+            assert!(!flag.found.contains("99887766"), "{flag:?}");
+        }
+    }
+}
+
+#[test]
+fn check_reply_flags_demands_without_echoing_personal_details() {
+    assert_reply_flags(&[
+        (
+            "Dear Jane Citizen,\nPlease email a copy of your driver's licence and passport.",
+            &[
+                ("driver licence", REPLY_ID_DEMAND, 2),
+                ("passport", REPLY_ID_DEMAND, 2),
+            ],
+        ),
+        (
+            "A $25 processing fee applies to account 99887766.",
+            &[
+                ("processing fee", REPLY_CHARGE, 1),
+                ("fee applies", REPLY_CHARGE, 1),
+            ],
+        ),
+        (
+            "You must use our form and explain why you are requesting access.",
+            &[
+                ("must use our form", REPLY_MANDATORY_FORM, 1),
+                ("explain why you are requesting", REPLY_MANDATORY_FORM, 1),
+            ],
+        ),
+    ]);
+}
+
+#[test]
+fn check_reply_flags_exemption_claims_and_passes_clean_replies() {
+    assert_reply_flags(&[
+        (
+            "We rely on the small business exemption as our turnover is under A$3 million.",
+            &[
+                ("small business exemption", REPLY_SMALL_BUSINESS, 1),
+                ("under a$3 million", REPLY_SMALL_BUSINESS, 1),
+            ],
+        ),
+        (
+            "As an overseas entity we are not bound by the Privacy Act.",
+            &[
+                ("overseas entity", REPLY_OVERSEAS, 1),
+                ("not bound by the privacy act", REPLY_OVERSEAS, 1),
+            ],
+        ),
+        (
+            "This was a transactional message and is not direct marketing.",
+            &[
+                ("transactional message", REPLY_NOT_DIRECT_MARKETING, 1),
+                ("not direct marketing", REPLY_NOT_DIRECT_MARKETING, 1),
+            ],
+        ),
+    ]);
+    assert!(
+        check_reply("Thank you, we have removed your email from our marketing list.").is_empty()
+    );
+}

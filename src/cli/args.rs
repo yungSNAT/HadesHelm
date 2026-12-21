@@ -152,15 +152,24 @@ pub enum Command {
         #[arg(long)]
         replies: bool,
     },
-    /// Warn about legal claims the law table does not support, in an edited draft or your
-    /// own words. It never blocks, and no flag does not mean the text is sound.
+    /// Warn about legal claims the law table does not support in an edited draft, or (with
+    /// `--reply`) review a saved plain-text business reply for common excuses and prohibited
+    /// demands. It never blocks, and no flag does not mean the text is sound.
     ///
     /// Exits 0 whether or not it flags anything. Exits 1 if it cannot read the file or
     /// refuses it, because it is empty, HTML or a base64 or quoted-printable mail body, whose
     /// words it cannot match. Exits 2 on a usage error.
     Check {
-        /// The text to check, such as an edited draft or `--detail` words saved to a file.
+        /// The text to check, such as an edited draft, `--detail` words or (with `--reply`)
+        /// a plain-text business reply saved to a file.
         file: PathBuf,
+        /// Check a saved business reply for common excuses and prohibited demands instead of
+        /// checking an outgoing draft for unsupported legal claims.
+        #[arg(long)]
+        reply: bool,
+        /// Print JSON for scripts and AI agents.
+        #[arg(long)]
+        json: bool,
     },
     /// Work with the register of Australian entities.
     Registry {

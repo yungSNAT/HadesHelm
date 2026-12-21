@@ -510,3 +510,54 @@ fn silent_server_times_out() {
     assert!(start.elapsed() < Duration::from_secs(10));
     drop(server.join());
 }
+
+#[test]
+fn law_check_exits_0_when_current_1_on_drift_and_3_when_inconclusive() {
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    let current = |title: &str| {
+        Ok(LAWS
+            .iter()
+            .find(|(_, t, _)| *t == title)
+            .unwrap()
+            .2
+            .to_owned())
+    };
+    assert_eq!(
+        law_check_with(&current, &mut out, &mut err),
+        ExitCode::SUCCESS
+    );
+    assert!(out.is_empty() && err.is_empty());
+
+    let drifted = |title: &str| {
+        if title == "C2004A03712" {
+            Ok("C2027C00001".to_owned())
+        } else {
+            current(title)
+        }
+    };
+    assert_eq!(
+        law_check_with(&drifted, &mut out, &mut err),
+        ExitCode::FAILURE
+    );
+    let report = String::from_utf8(out).unwrap();
+    assert!(
+        report.contains("Privacy Act 1988: C2027C00001 is now the latest version"),
+        "{report}"
+    );
+    assert!(err.is_empty());
+
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    let offline = |_: &str| Err("timed out".to_owned());
+    assert_eq!(
+        law_check_with(&offline, &mut out, &mut err),
+        ExitCode::from(3)
+    );
+    assert!(out.is_empty());
+    let log = String::from_utf8(err).unwrap();
+    assert!(
+        log.contains("inconclusive: Privacy Act 1988: timed out"),
+        "{log}"
+    );
+}

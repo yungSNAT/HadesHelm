@@ -19,6 +19,9 @@
 //!                                                     if a form the open issue names could
 //!                                                     not be checked
 //! cargo run -p xtask -- form-fields <url>...          print the fields each page serves
+//! cargo run -p xtask -- law-check [versions url]    fail if legislation.gov.au lists a
+//!                                                     newer compilation than the law table
+//!                                                     (exit 1 on drift, exit 3 if inconclusive)
 //! cargo run -p xtask -- no-network                    fail if hadeshelm could open a connection
 //! cargo run -p xtask -- register-checked <form> <drift> <dir>
 //!                                                     write the badges dating the last form
@@ -331,6 +334,54 @@ fn law_changes(latest: &dyn Fn(&str) -> Result<String, String>) -> Vec<String> {
         .collect()
 }
 
+/// Check every pinned law in `LAWS` against `latest`: exits 0 if all match, 1 if any newer
+/// compilation is listed (writing a Markdown report to `out`) and 3 if nothing changed but at
+/// least one lookup was inconclusive (logging each to `err`).
+fn law_check_with(
+    latest: &dyn Fn(&str) -> Result<String, String>,
+    out: &mut dyn std::io::Write,
+    err: &mut dyn std::io::Write,
+) -> ExitCode {
+    let (mut changed, mut inconclusive) = (Vec::new(), Vec::new());
+    for &(name, title, read) in &LAWS {
+        match latest(title) {
+            Ok(id) if id == read => {}
+            Ok(id) => changed.push(format!(
+                "- {name}: {id} is now the latest version (read {read})"
+            )),
+            Err(e) => inconclusive.push(format!("inconclusive: {name}: {e}")),
+        }
+    }
+    for line in &inconclusive {
+        let _ = writeln!(err, "{line}");
+    }
+    if !changed.is_empty() {
+        let _ = writeln!(
+            out,
+            "The Federal Register lists a newer compilation than the law table.\n\n\
+             Reread each lever's provisions in the new compilation, then update `LAWS` in \
+             `xtask/src/main.rs`, `src/core/law.rs` and `docs/plan.md`.\n\n\
+             ## Changed\n\n{}",
+            changed.join("\n")
+        );
+        return ExitCode::FAILURE;
+    }
+    if !inconclusive.is_empty() {
+        return ExitCode::from(3);
+    }
+    ExitCode::SUCCESS
+}
+
+fn law_check(agent: &ureq::Agent, versions_url: &str) -> ExitCode {
+    let mut out = std::io::stdout().lock();
+    let mut err = std::io::stderr().lock();
+    law_check_with(
+        &|title| latest_version(agent, versions_url, title),
+        &mut out,
+        &mut err,
+    )
+}
+
 /// Legal pages whose text has changed, that no longer load or that refused the check. A
 /// refused page proves nothing, so it stays unverified and keeps the issue open.
 fn legal_page_changes(
@@ -469,6 +520,10 @@ fn main() -> ExitCode {
         Some((command, urls)) if command == "form-fields" && !urls.is_empty() => {
             forms::print_fields(&agent(TIMEOUT), urls, forms::PAUSE)
         }
+        Some((command, rest)) if command == "law-check" && rest.len() <= 1 => law_check(
+            &agent(TIMEOUT),
+            rest.first().map_or(LEGISLATION_VERSIONS, String::as_str),
+        ),
         Some((command, [])) if command == "no-network" => no_network::run(),
         Some((command, [month])) if command == "checklist-checked" => checklist_checked(month),
         Some((command, [form, drift, dir])) if command == "register-checked" => {
@@ -481,6 +536,7 @@ fn main() -> ExitCode {
                  | xtask email-changes <base registry dir> <head registry dir> \
                  | xtask form-check [registry dir [forms file [open issue file]]] \
                  | xtask form-fields <url>... \
+                 | xtask law-check [versions url] \
                  | xtask no-network \
                  | xtask checklist-checked <YYYY-MM> \
                  | xtask register-checked <form run time> <drift run time> <out dir>\n\n\
