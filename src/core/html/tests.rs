@@ -511,6 +511,18 @@ fn a_tag_ends_where_html_attribute_rules_end_it() {
 }
 
 #[test]
+fn text_after_a_legend_or_group_ends_is_no_choice() {
+    let mut pieces = Vec::new();
+    check_choices("", |text| pieces.push(text.to_owned()));
+    check_choices(
+        "<fieldset><legend>Pass</legend>word</fieldset>\
+         <legend>Id<select><optgroup><option>A</option></optgroup>card</select></legend>",
+        |text| pieces.push(text.to_owned()),
+    );
+    assert_eq!(pieces, ["Pass", "Id", "A"]);
+}
+
+#[test]
 fn crude_runs_skip_nothing_and_stay_within_twice_the_page() {
     assert_eq!(
         crude_runs("<!-- <input type=file> --><label>Pass<b>port</b></label><OPTION>Id&#32;card"),
