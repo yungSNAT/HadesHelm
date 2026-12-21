@@ -138,12 +138,8 @@ fn no_entry_claims_a_vendor_or_parent_host_or_another_entrys_domain() {
     assert!(!entry_domains(&entry("jetstar-au")).contains(&"qantas.com.au".to_owned()));
     for (entry, own) in &owned {
         for (other, theirs) in &owned {
-            let shared_verified = other.sender_domains.iter().any(|d| within(own, d));
             assert!(
-                entry.id == other.id
-                    || !within(own, theirs)
-                    || carries(own, &names(other))
-                    || shared_verified,
+                entry.id == other.id || !within(own, theirs) || carries(own, &names(other)),
                 "{own} ({}), {theirs} ({})",
                 entry.id,
                 other.id
