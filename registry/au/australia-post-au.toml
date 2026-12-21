@@ -7,6 +7,7 @@ priority = "high"
 quality = "verified"
 verified_at = 2026-10-24
 sources = ["https://auspost.com.au/privacy", "https://auspost.com.au/business/services/data-services/contact-data-quality"]
+sender_domains = ["auspost.com.au"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
 identity_fields = ["full_name", "email", "phone", "address"]

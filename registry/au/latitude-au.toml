@@ -7,9 +7,11 @@ priority = "high"
 quality = "verified"
 verified_at = 2026-10-26
 sources = ["https://www.latitudefinancial.com.au/privacy/", "https://latitudefs.zendesk.com/hc/en-au/requests/new?ticket_form_id=19263713458321", "https://latitudefs.zendesk.com/hc/en-au/articles/360020889237-Making-a-Complaint"]
+sender_domains = ["latitudefinancial.com", "latitudefinancial.com.au"]
 levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
 identity_fields = ["full_name", "email", "phone", "address"]
+unconfirmed_form_fields = ["full_name", "email", "phone", "address"]
 exemption_risk = "none"
 escalation = ["afca", "oaic"]
 effort = "medium"

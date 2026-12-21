@@ -75,16 +75,7 @@ pub(super) fn check_entry(entry: &Entry, file: &str, today: Date, report: &mut R
     if entry.name.trim().is_empty() || entry.legal_entity.trim().is_empty() {
         errors.push("name and legal_entity must not be empty".to_owned());
     }
-    match (&entry.abn, entry.is_overseas()) {
-        (None, false) => errors.push("abn is missing".to_owned()),
-        (Some(_), true) => errors.push(
-            "an overseas entry names an entity with no ABN, so it must not have an abn".to_owned(),
-        ),
-        (Some(abn), false) if !abn_is_valid(abn) => errors.push(format!(
-            "ABN `{abn}` is malformed: use 11 digits as `NN NNN NNN NNN` with a valid check digit"
-        )),
-        _ => {}
-    }
+    check_abn(entry, &mut errors);
     if entry.kinds.is_empty() {
         errors.push("kinds must not be empty".to_owned());
     }
@@ -100,6 +91,7 @@ pub(super) fn check_entry(entry: &Entry, file: &str, today: Date, report: &mut R
         errors.push("a telecommunications entry must list `tio` first in escalation".to_owned());
     }
     check_levers(entry, &mut errors);
+    check_sender_domains(entry, &mut errors);
     check_unconfirmed_form_fields(entry, &mut errors);
     check_channels(entry, &mut errors);
     check_channel_levers(entry, &mut errors);
@@ -119,6 +111,19 @@ pub(super) fn check_entry(entry: &Entry, file: &str, today: Date, report: &mut R
     }
     for message in errors {
         report.push(Severity::Error, file, message);
+    }
+}
+
+fn check_abn(entry: &Entry, errors: &mut Vec<String>) {
+    match (&entry.abn, entry.is_overseas()) {
+        (None, false) => errors.push("abn is missing".to_owned()),
+        (Some(_), true) => errors.push(
+            "an overseas entry names an entity with no ABN, so it must not have an abn".to_owned(),
+        ),
+        (Some(abn), false) if !abn_is_valid(abn) => errors.push(format!(
+            "ABN `{abn}` is malformed: use 11 digits as `NN NNN NNN NNN` with a valid check digit"
+        )),
+        _ => {}
     }
 }
 
@@ -162,6 +167,23 @@ pub(super) fn check_levers(entry: &Entry, errors: &mut Vec<String>) {
     }
     if entry.opt_in_levers.iter().any(|l| entry.levers.contains(l)) {
         errors.push("a lever is listed in both levers and opt_in_levers".to_owned());
+    }
+}
+
+/// Verified sender domains must be lowercase host names without a leading `www.`, each once.
+pub(super) fn check_sender_domains(entry: &Entry, errors: &mut Vec<String>) {
+    let mut seen = BTreeSet::new();
+    for domain in &entry.sender_domains {
+        if !is_domain(domain)
+            || domain.bytes().any(|b| b.is_ascii_uppercase())
+            || domain.starts_with("www.")
+        {
+            errors.push(format!(
+                "sender domain `{domain}` must be a lowercase domain without `www.`"
+            ));
+        } else if !seen.insert(domain.as_str()) {
+            errors.push(format!("sender domain `{domain}` is listed twice"));
+        }
     }
 }
 

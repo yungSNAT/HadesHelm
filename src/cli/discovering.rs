@@ -124,8 +124,9 @@ fn tally(register: &Register, reader: impl BufRead) -> Result<Tally<'_>, String>
 }
 
 /// An entry's own domains: the domains of its email addresses, web forms, page to check and
-/// sources, without a leading `www.`, that carry its name (see [`carries`]). A host without
-/// the name is left out wherever it appears, as many are a parent's or a vendor's.
+/// sources, without a leading `www.`, that carry its name (see [`carries`]), plus any
+/// verified `sender_domains` declared on the entry. A host without the name is left out
+/// wherever it appears unless explicitly verified, as many are a parent's or a vendor's.
 fn entry_domains(entry: &Entry) -> Vec<String> {
     let names = names(entry);
     let channels = entry.channels.iter().filter_map(|c| match c.kind {
@@ -143,6 +144,7 @@ fn entry_domains(entry: &Entry) -> Vec<String> {
         .chain(pages)
         .map(|domain| domain.strip_prefix("www.").unwrap_or(&domain).to_owned())
         .filter(|domain| carries(domain, &names))
+        .chain(entry.sender_domains.iter().cloned())
         .collect();
     domains.sort();
     domains.dedup();
