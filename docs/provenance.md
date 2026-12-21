@@ -438,6 +438,24 @@ Independently verified incident references for the 3 entries added to `data-brea
 - Channel notes: `kogan-au` restricts `unsubscribe@kogan.com.au` to direct marketing opt-out (`app7-no-marketing`), whilst postal requests to the Privacy Officer (GPO Box 2579, Melbourne VIC 3001) are preferred for the remaining privacy levers (`app7-source`, `app11-destroy`, `app12` and `app13`).
 - Evidence: 11 new `[[evidence]]` hashes across the 9 new entries plus 4 refreshed hashes across `kmart-au`, `bunnings-au` and `myer-one-au`, all dated 8 December 2026.
 
+### Verified sender domains and form field metadata (21 December 2026)
+
+Verified `sender_domains` for the 9 register entries whose official domains did not match `discover`'s name-gated heuristic, checked directly against each entity's own pages on 21 December 2026:
+
+| Entry | Verified `sender_domains` | Official source checked | Excluded (vendor, shared or separate entity) |
+|---|---|---|---|
+| `a2b-13cabs-au` | `13cabs.com.au`, `a2baustralia.com`, `cabcharge.com.au` | `13cabs.com.au/privacy-policy/`, `cabcharge.com.au/contact-us`, `a2baustralia.com/privacyPolicy/` | Auth0 (vendor), copycat domains |
+| `agl-energy-au` | `agl.com.au` | `agl.com.au/customer-security/scams-phishing-and-fraud` (states genuine emails display `agl.com.au`) | `aglenery.com.au` (scam example), `perthenergy.com.au` (separate subsidiary brand) |
+| `australia-post-au` | `auspost.com.au` | `auspost.com.au/privacy` (`privacy@auspost.com.au`), `auspost.com.au/about-us/about-our-site/online-security-scams-fraud` (`scams@auspost.com.au`) | Third-party ID verification vendors |
+| `australian-clinical-labs-au` | `clinicallabs.com.au` | `clinicallabs.com.au/contact/` (`ar@clinicallabs.com.au`, commercial `@clinicallabs.com.au` contacts) | Subsidiary brands not listed on ACL's policy |
+| `cba-au` | `cba.com.au`, `commbank.com.au` | `commbank.com.au/guidance/newsroom/email-domain-issue-201806.html` (`cba.com.au`), `commbank.com.au/support/privacy.html` (`myprivacyrequest@cba.com.au`, `GroupPrivacyOffice@cba.com.au`), `commbank.com.au/support/security/sms-phishing-scams.html` (`commbank.com.au`) | `cba-invest.com`, `cba-im.com`, `cba.com` (bounces) |
+| `iag-au` | `iag.com.au`, `nrma.com.au` | `nrma.com.au/help-support/online-account-registration-and-login-help` (`donotreply@onlineaccount.nrma.com.au`), `nrma.com.au/documents/privacy-policy` and `iag.com.au/master-privacy-policy` (`Customer.Relations@iag.com.au`) | `mynrma.com.au` (separate entity, NRMA Limited motoring organisation) |
+| `indeed-au` | `indeed.com`, `indeedemail.com`, `indeedmail.com` | `au.indeed.com/help/job-seekers/articles/211829163-how-to-verify-emails-from-indeed?hl=en&co=AU` | `hrtechprivacy.com` (shared across Indeed and Glassdoor), `lndeed.com` (fake) |
+| `latitude-au` | `latitudefinancial.com`, `latitudefinancial.com.au` | `latitudefinancial.com.au/scams-hub/` (`scams@latitudefinancial.com`), `latitudefinancial.com.au/scams-hub/step-up-your-security.html`, `latitudefinancial.com.au/privacy/` | `latitudefs.zendesk.com` (vendor), `latetudefinancial.com` (scam example) |
+| `snovio-au` | `snov.io` | `snov.io/privacy-policy` and `snov.io/contact-us` (`help@snov.io`, `snovio_dpo@snov.io`) | `privacity.de` (EU GDPR representative), third-party processors |
+
+- Form warnings: set `unconfirmed_form_fields` on the 6 entries above whose web forms are listed as `unchecked` in `xtask/forms.toml` (`agl-energy-au`, `australian-clinical-labs-au`, `cba-au`, `indeed-au`, `latitude-au` and `snovio-au`). Left `identity_document` unset where the privacy policies inspected did not state an identity document requirement (as opposed to general identity verification).
+
 ### Rejected candidates (M1)
 
 | Candidate | Reason |

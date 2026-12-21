@@ -35,6 +35,7 @@ A listed business that asks to be taken out of the register stays in it unless e
 | `quality` | `tested` (a HadesHelm request got a reply), `verified` (contact checked against the entity's own privacy policy or contact pages, by a person or an AI agent, with the evidence recorded in provenance), `imported` (licence-compatible dataset), `lead` (not yet checked). Only `tested` and `verified` entries may enter packs |
 | `verified_at` | TOML date of the last check; `registry check` warns after 12 months and rejects a date more than a day ahead |
 | `sources` | At least one https URL from the entity itself |
+| `sender_domains` | Optional: lowercase domains without `www.` verified from the entity's own pages as domains it sends mail from or owns, used by `discover` alongside name-carrying hosts |
 | `levers` | The requests this entity is eligible for; listing a lever does not mean it is always sent (see below). `app7-no-marketing`, `app7-no-facilitation`, `app7-source`, `app11-destroy`, `app13`, `app13-notify-recipients`, `app13-statement`, `s20t-correction`, `s20k-ban`, `s21v-correction`, `spam-unsubscribe` |
 | `opt_in_levers` | Levers the user must choose per entity. The access levers `app12`, `s20r-access` and `s21t-access` return personal information, so they are allowed only here |
 | `identity_fields` | `full_name`, `alias_names`, `email`, `phone`, `date_of_birth`, `address`, `previous_addresses`, `postcode`. Document numbers are never collected |

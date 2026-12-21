@@ -273,6 +273,9 @@ pub struct Entry {
     pub verified_at: Datetime,
     #[serde(default)]
     pub sources: Vec<String>,
+    /// Verified sender domains the entity owns, beyond hosts `discover` derives from its name.
+    #[serde(default)]
+    pub sender_domains: Vec<String>,
     #[serde(default)]
     pub levers: Vec<Lever>,
     /// Levers the user must choose per entity; never part of a pack (plan section 6a).

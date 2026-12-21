@@ -57,10 +57,39 @@ fn an_entrys_domains_are_its_hosts_that_carry_its_name() {
         ("jetstar-au", vec!["jetstar.com"]),
         ("chandler-macleod-au", vec!["chandlermacleod.com"]),
         ("rea-group-au", vec!["rea-group.com"]),
-        ("australia-post-au", vec![]),
+        (
+            "a2b-13cabs-au",
+            vec!["13cabs.com.au", "a2baustralia.com", "cabcharge.com.au"],
+        ),
+        ("agl-energy-au", vec!["agl.com.au"]),
+        ("australia-post-au", vec!["auspost.com.au"]),
+        ("australian-clinical-labs-au", vec!["clinicallabs.com.au"]),
+        ("cba-au", vec!["cba.com.au", "commbank.com.au"]),
+        ("iag-au", vec!["iag.com.au", "nrma.com.au"]),
+        (
+            "indeed-au",
+            vec!["indeed.com", "indeedemail.com", "indeedmail.com"],
+        ),
+        (
+            "latitude-au",
+            vec!["latitudefinancial.com", "latitudefinancial.com.au"],
+        ),
+        ("snovio-au", vec!["snov.io"]),
     ] {
         assert_eq!(entry_domains(&entry(id)), domains, "{id}");
     }
+    let register = built_in_register().unwrap();
+    for item in register.entries.values().filter(|e| e.obsolete.is_none()) {
+        assert!(!entry_domains(item).is_empty(), "unmatched: {}", item.id);
+    }
+}
+
+/// An entry with no name-carrying host and no verified `sender_domains` stays unmatched.
+#[test]
+fn an_unsupported_entry_stays_unmatched() {
+    let mut item = entry("indeed-au");
+    item.sender_domains.clear();
+    assert_eq!(entry_domains(&item), Vec::<String>::new());
 }
 
 /// An id's first part counts as a name only from [`MIN_ID_TOKEN`] characters.
@@ -89,6 +118,14 @@ fn no_entry_claims_a_vendor_or_parent_host_or_another_entrys_domain() {
         "costar.com",
         "dyedurham.com",
         "rgfstaffing.com.au",
+        "hrtechprivacy.com",
+        "requests.hrtechprivacy.com",
+        "mynrma.com.au",
+        "latitudefs.zendesk.com",
+        "cba-invest.com",
+        "aglenery.com.au",
+        "latetudefinancial.com",
+        "lndeed.com",
     ] {
         for (entry, own) in &owned {
             assert!(
@@ -109,6 +146,78 @@ fn no_entry_claims_a_vendor_or_parent_host_or_another_entrys_domain() {
             );
         }
     }
+}
+
+/// Ambiguous, spoofed, lookalike and non-`From` headers in a synthetic mailbox never
+/// misattribute a message to a register entry.
+#[test]
+fn ambiguous_and_spoofed_headers_do_not_misattribute() {
+    let spoofs = [
+        "From: \"alerts@cba.com.au\" <phish@fake.invalid>\n",
+        "From: (donotreply@nrma.com.au) <phish@fake.invalid>\n",
+        "From: privacy@auspost.com.au <phish@fake.invalid>\n",
+        "From: \"quoted <fake@indeed.com>\" <phish@fake.invalid>\n",
+        "From: real@fake.invalid\nFrom: spoof@cba.com.au\n",
+        "From: first@friend.example, second@cba.com.au\n",
+        "From: pal@friend.example\nSender: a@cba.com.au\nReply-To: b@auspost.com.au\nReturn-Path: <c@nrma.com.au>\n",
+        "From: Alerts: a@cba.com.au;\n",
+        "From: news@evil.example\nList-Unsubscribe: <https://auspost.com.au@evil.example/u>, <https://evil.example/u?next=https://cba.com.au>\n",
+        "From: notice@hrtechprivacy.com\n",
+        "From: club@mynrma.com.au\n",
+        "From: support@latitudefs.zendesk.com\n",
+        "From: alert@cba-invest.com\n",
+        "From: bill@aglenery.com.au\n",
+        "From: scam@latetudefinancial.com\n",
+        "From: jobs@lndeed.com\n",
+    ];
+    let spoof_mbox: String = spoofs
+        .iter()
+        .map(|h| format!("{SEP}{h}\nbody\n\n"))
+        .collect();
+    let (_, spoof_json) = reports(&spoof_mbox);
+    assert_eq!(spoof_json["entries"], json!([]));
+    assert_eq!(spoof_json["messages"], spoofs.len());
+    assert_eq!(spoof_json["no_sender_domain"], 1);
+    assert_eq!(
+        spoof_json["senders"],
+        json!([{ "domain": "evil.example", "messages": 1 }])
+    );
+}
+
+/// Verified sender domains match across encoded display names, case, trailing dots,
+/// subdomains and `List-Unsubscribe` headers without misclassifying relay domains.
+#[test]
+fn verified_sender_domains_match_across_headers_and_subdomains() {
+    let verified_mbox = [
+        "From: =?UTF-8?Q?Indeed?= <Jobs@INDEEDEMAIL.COM.>\n",
+        "From: alerts@mail.indeedmail.com\n",
+        "From: <donotreply@onlineaccount.nrma.com.au> (spoof@mynrma.com.au)\n",
+        "From: mailer@relay.example\nList-Unsubscribe: <https://www.commbank.com.au/unsub>, <mailto:u@snov.io>\n",
+        "From: notices@alerts.auspost.com.au\n",
+        "From: bills@agl.com.au\n",
+        "From: results@clinicallabs.com.au\n",
+        "From: alerts@latitudefinancial.com\n",
+        "From: receipts@13cabs.com.au\n",
+    ]
+    .iter()
+    .map(|h| format!("{SEP}{h}\nbody\n\n"))
+    .collect::<String>();
+    let (_, verified_json) = reports(&verified_mbox);
+    assert_eq!(verified_json["senders"], json!([]));
+    assert_eq!(
+        verified_json["entries"],
+        json!([
+            { "id": "indeed-au", "name": "Indeed", "messages": 2 },
+            { "id": "a2b-13cabs-au", "name": "13cabs and Cabcharge (A2B Australia)", "messages": 1 },
+            { "id": "agl-energy-au", "name": "AGL Energy", "messages": 1 },
+            { "id": "australia-post-au", "name": "Australia Post (data services, National Change of Address)", "messages": 1 },
+            { "id": "australian-clinical-labs-au", "name": "Australian Clinical Labs", "messages": 1 },
+            { "id": "cba-au", "name": "Commonwealth Bank of Australia", "messages": 1 },
+            { "id": "iag-au", "name": "NRMA Insurance (IAG)", "messages": 1 },
+            { "id": "latitude-au", "name": "Latitude Financial Services", "messages": 1 },
+            { "id": "snovio-au", "name": "Snov.io", "messages": 1 },
+        ])
+    );
 }
 
 /// Mail from a host an entry lists but does not own matches no entry, and mail from

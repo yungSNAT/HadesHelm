@@ -138,6 +138,31 @@ fn checks_identity_document_and_unconfirmed_form_fields() {
 }
 
 #[test]
+fn checks_sender_domains() {
+    let with = |extra: &str| {
+        check_one(|t| t.replace("exemption_risk", &format!("{extra}\nexemption_risk")))
+    };
+    let report = with("sender_domains = [\"example.com.au\", \"mail.example.net\"]");
+    assert_eq!(report.findings, []);
+    assert_error(
+        &with("sender_domains = [\"notadomain\"]"),
+        "sender domain `notadomain` must be a lowercase domain without `www.`",
+    );
+    assert_error(
+        &with("sender_domains = [\"Example.com.au\"]"),
+        "sender domain `Example.com.au` must be a lowercase domain without `www.`",
+    );
+    assert_error(
+        &with("sender_domains = [\"www.example.com.au\"]"),
+        "sender domain `www.example.com.au` must be a lowercase domain without `www.`",
+    );
+    assert_error(
+        &with("sender_domains = [\"example.com.au\", \"example.com.au\"]"),
+        "sender domain `example.com.au` is listed twice",
+    );
+}
+
+#[test]
 fn rejects_missing_or_empty_sources() {
     let report = check_one(|t| t.replace("sources = [\"https://example.com.au/privacy\"]", ""));
     assert_error(&report, "no source");
