@@ -47,6 +47,124 @@ const ENCODED: &str = "it holds an encoded mail body, whose words cannot be matc
                        message into a plain text file and check that";
 const HTML: &str = "it holds HTML, not the plain text of a letter. Paste the message into a \
                     plain text file and check that";
+const REPLY_ID_DEMAND: &str = "if this asks for an identity document copy, record `hadeshelm \
+                               reply <TAG> id-requested`. Under the OAIC APP guidelines \
+                               (paragraphs 12.15, 12.17 and 13.23), an entity must be satisfied \
+                               an access or correction request is from you, using proportionate \
+                               minimum details or sighting before document copies; ask whether it \
+                               can verify you from details it already holds.";
+const REPLY_CHARGE: &str = "if this quotes a fee, record `hadeshelm reply <TAG> charge-quoted`. \
+                            Direct marketing, correction and credit-ban requests (APP 7.7, \
+                            APP 13.5(b), ss 20K(6), 20T(5) and 21V(5)) and Spam Act unsubscribes \
+                            (Spam Regulations 2021 s 7) must be free; APP 12.8, s 20R(6) and \
+                            s 21T(6) bar making-request fees and excessive access charges, and \
+                            s 20R(5) credit access is free once every 3 months.";
+const REPLY_MANDATORY_FORM: &str = "if this insists on a specific form, portal or reason for \
+                                    asking, the OAIC APP guidelines (paragraphs 12.18, 12.21, \
+                                    13.20 and 13.22) say an APP entity cannot require you to \
+                                    follow a particular procedure, use a designated form or \
+                                    explain why you are making an access or correction request.";
+const REPLY_SMALL_BUSINESS: &str = "if this claims the small business exemption, record \
+                                    `hadeshelm reply <TAG> exempt-claimed --reason \
+                                    small-business`. Privacy Act ss 6D(4), 6D(9), 6E and 6EA \
+                                    exclude entities that trade in personal information, hold \
+                                    health information as a health service, are related to a \
+                                    non-small body corporate, act under a Commonwealth contract \
+                                    or opted in.";
+const REPLY_OVERSEAS: &str = "if this claims Australian privacy law does not reach the business, \
+                              record `hadeshelm reply <TAG> exempt-claimed --reason \
+                              outside-jurisdiction`. Privacy Act s 5B(1A) and (3) can still apply \
+                              to an overseas organisation carrying on business in Australia.";
+const REPLY_NOT_DIRECT_MARKETING: &str = "if this says your information is not used for direct \
+                                          marketing, record `hadeshelm reply <TAG> exempt-claimed \
+                                          --reason not-direct-marketing`. APP 7 applies only to \
+                                          direct marketing (and is displaced where the Spam Act, \
+                                          Do Not Call Register Act or Interactive Gambling Act \
+                                          Part 7B Div 5 applies, APP 7.8), but APP 12 (access) \
+                                          and APP 13 (correction) can still apply.";
+
+/// Reply excuse and prohibited-demand word patterns, with why each needs review.
+const REPLY_PHRASES: [(&[&[&str]], &str); 6] = [
+    (
+        &[
+            &["driver", "licence"],
+            &["drivers", "licence"],
+            &["driver", "license"],
+            &["drivers", "license"],
+            &["passport"],
+            &["photo", "id"],
+            &["certified", "copy"],
+            &["government", "issued", "id"],
+            &["proof", "of", "identity"],
+            &["copy", "of", "your", "id"],
+        ],
+        REPLY_ID_DEMAND,
+    ),
+    (
+        &[
+            &["processing", "fee"],
+            &["administration", "fee"],
+            &["admin", "fee"],
+            &["application", "fee"],
+            &["access", "fee"],
+            &["pay", "a", "fee"],
+            &["fee", "applies"],
+        ],
+        REPLY_CHARGE,
+    ),
+    (
+        &[
+            &["must", "use", "our", "form"],
+            &["must", "complete", "our", "form"],
+            &["must", "submit", "via", "our", "portal"],
+            &["only", "accept", "requests", "via"],
+            &["only", "accept", "requests", "through"],
+            &["designated", "form"],
+            &["state", "your", "reason"],
+            &["explain", "why", "you", "are", "requesting"],
+        ],
+        REPLY_MANDATORY_FORM,
+    ),
+    (
+        &[
+            &["small", "business", "exemption"],
+            &["small", "business", "operator"],
+            &["under", "3", "million"],
+            &["below", "3", "million"],
+            &["less", "than", "3", "million"],
+            &["turnover", "threshold"],
+        ],
+        REPLY_SMALL_BUSINESS,
+    ),
+    (
+        &[
+            &["outside", "australia"],
+            &["overseas", "entity"],
+            &["not", "subject", "to", "australian", "privacy"],
+            &["not", "bound", "by", "the", "privacy", "act"],
+            &["not", "covered", "by", "the", "privacy", "act"],
+        ],
+        REPLY_OVERSEAS,
+    ),
+    (
+        &[
+            &["not", "direct", "marketing"],
+            &[
+                "do",
+                "not",
+                "use",
+                "your",
+                "information",
+                "for",
+                "direct",
+                "marketing",
+            ],
+            &["service", "message"],
+            &["transactional", "message"],
+        ],
+        REPLY_NOT_DIRECT_MARKETING,
+    ),
+];
 
 // A sentence that holds an erasing word and a legal source or a word of duty is flagged. 'Require'
 // and 'requires' are neither, so 'I require you to delete' stays out, and 'the Act requires' is
@@ -470,6 +588,28 @@ pub fn check(text: &str) -> Vec<Flag> {
             start = end;
         } else {
             start += 1;
+        }
+    }
+    flags
+}
+
+/// Reply excuses and prohibited demands in `text` to review against Australian privacy law, in
+/// the order they appear. Each [`Flag::found`] repeats only the fixed phrase words, never
+/// personal details or other words from the reply.
+#[must_use]
+pub fn check_reply(text: &str) -> Vec<Flag> {
+    let words = words(text);
+    let mut flags = Vec::new();
+    for start in 0..words.len() {
+        let line = words[start].line;
+        for (phrases, why) in REPLY_PHRASES {
+            if let Some(phrase) = phrases.iter().find(|p| phrase_at(&words, start, p)) {
+                flags.push(Flag {
+                    line,
+                    found: phrase.join(" "),
+                    why,
+                });
+            }
         }
     }
     flags

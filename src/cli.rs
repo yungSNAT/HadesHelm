@@ -175,7 +175,7 @@ pub fn run(cli: Cli) -> ExitCode {
             }
             Ok(())
         }
-        Some(Command::Check { file }) => check_file(&file),
+        Some(Command::Check { file, reply, json }) => check_file(&file, reply, json),
         Some(Command::Registry {
             command: RegistryCommand::Check { path },
         }) => return registry_command(path),
@@ -360,21 +360,46 @@ fn show_law_replies_json() {
     );
 }
 
-/// Print the claims to recheck in `file`, repeating only the words of each pattern: the
-/// text may hold personal details. Flags never change the exit status; text the check
-/// cannot match is an error, so that it never reports no claims for it.
-fn check_file(file: &Path) -> Result<(), String> {
+/// Print the claims or reply points to check in `file`, repeating only the words of each
+/// pattern: the text may hold personal details. Flags never change the exit status; text the
+/// check cannot match is an error, so that it never reports no findings for it.
+fn check_file(file: &Path, reply: bool, json: bool) -> Result<(), String> {
     let failed = |why: String| format!("{why}\n{CHECK_LIMITS}\n{LEGAL_NOTICE}");
     let text = std::fs::read_to_string(file)
         .map_err(|e| failed(format!("cannot read {}: {e}", file.display())))?;
     if let Some(why) = check::refusal(&text) {
         return Err(failed(format!("cannot check {}: {why}", file.display())));
     }
-    let flags = check::check(&text);
+    let flags = if reply {
+        check::check_reply(&text)
+    } else {
+        check::check(&text)
+    };
+    if json {
+        let items: Vec<Value> = flags
+            .iter()
+            .map(|flag| json!({ "line": flag.line, "found": flag.found, "why": flag.why }))
+            .collect();
+        println!(
+            "{}",
+            json!({
+                "mode": if reply { "reply" } else { "draft" },
+                "flags": items,
+                "limits": CHECK_LIMITS,
+                "notice": LEGAL_NOTICE,
+            })
+        );
+        return Ok(());
+    }
     for flag in &flags {
         println!("line {}: '{}': {}", flag.line, flag.found, flag.why);
     }
-    println!("Claims to recheck: {}.", flags.len());
+    let heading = if reply {
+        "Reply points to check"
+    } else {
+        "Claims to recheck"
+    };
+    println!("{heading}: {}.", flags.len());
     println!("{CHECK_LIMITS}");
     println!("{LEGAL_NOTICE}");
     Ok(())

@@ -784,3 +784,46 @@ fn completions_rejects_an_unknown_shell() {
     assert!(stderr.contains("tcsh"), "{stderr}");
     assert!(stderr.contains("possible values"), "{stderr}");
 }
+
+#[test]
+fn check_reply_reviews_excuses_in_text_and_json_without_echoing_personal_details() {
+    let tmp = tempfile::tempdir().unwrap();
+    let reply_path = tmp.path().join("reply.txt");
+    std::fs::write(
+        &reply_path,
+        "Dear Jane Citizen (account 99887766),\n\
+         Please send a certified copy of your passport and pay a $25 processing fee.\n",
+    )
+    .unwrap();
+    let reply_str = reply_path.to_str().unwrap();
+
+    let out = hadeshelm(&["check", "--reply", reply_str]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("line 2: 'certified copy':"), "{stdout}");
+    assert!(stdout.contains("line 2: 'passport':"), "{stdout}");
+    assert!(stdout.contains("line 2: 'processing fee':"), "{stdout}");
+    assert!(stdout.contains("Reply points to check: 3."), "{stdout}");
+    assert!(
+        !stdout.contains("Jane") && !stdout.contains("99887766"),
+        "{stdout}"
+    );
+
+    let reply_json = json_of(&["check", "--reply", "--json", reply_str]);
+    assert_eq!(reply_json["mode"], "reply");
+    assert_eq!(reply_json["flags"].as_array().unwrap().len(), 3);
+    assert_eq!(reply_json["flags"][0]["found"], "certified copy");
+    assert_eq!(reply_json["flags"][2]["found"], "processing fee");
+
+    let draft_path = tmp.path().join("draft.txt");
+    std::fs::write(&draft_path, "I exercise my right to erasure under GDPR.\n").unwrap();
+    let draft_json = json_of(&["check", "--json", draft_path.to_str().unwrap()]);
+    assert_eq!(draft_json["mode"], "draft");
+    assert_eq!(draft_json["flags"].as_array().unwrap().len(), 2);
+
+    let html_path = tmp.path().join("reply.html");
+    std::fs::write(&html_path, "<html><body><p>passport</p></body></html>").unwrap();
+    let refused = hadeshelm(&["check", "--reply", html_path.to_str().unwrap()]);
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(text(&refused.stderr).contains("cannot check"));
+}

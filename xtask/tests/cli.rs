@@ -379,3 +379,41 @@ fn register_checked_shows_not_known_for_a_missing_or_unreadable_run_and_succeeds
     assert_eq!(unwritable.status.code(), Some(1), "{unwritable:?}");
     assert!(String::from_utf8_lossy(&unwritable.stderr).contains("error: cannot write missing"));
 }
+
+#[test]
+fn law_check_cli_fails_when_a_compilation_differs() {
+    let fixture = Fixture::new("law-check");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    let server = thread::spawn(move || {
+        for stream in listener.incoming().take(7) {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut line = String::new();
+            let _ = reader.read_line(&mut line);
+            while let Ok(n) = reader.read_line(&mut line) {
+                if n <= 2 || line.ends_with("\r\n\r\n") {
+                    break;
+                }
+            }
+            let body = r#"{"value":[{"registerId":"C2027C99999"}]}"#;
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(reply.as_bytes()).unwrap();
+        }
+    });
+    let out = fixture
+        .command()
+        .args(["law-check", &url])
+        .env("NO_PROXY", "127.0.0.1")
+        .env("no_proxy", "127.0.0.1")
+        .output()
+        .unwrap();
+    server.join().unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("Privacy Act 1988: C2027C99999"), "{stdout}");
+    assert!(out.stderr.is_empty(), "{out:?}");
+}
