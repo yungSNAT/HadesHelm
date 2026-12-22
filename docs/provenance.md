@@ -476,6 +476,24 @@ Verified `unconfirmed_form_fields` and `identity_document` across 36 high-value 
 - Checked and left unset (general identity verification only or no identity document policy stated; `coles-au` live form blocked by Incapsula and left unverified):
   - `talefin-au`, `anz-au`, `westpac-au`, `afterpay-au`, `telstra-au`, `optus-au`, `tpg-telecom-au`, `coles-au`, `allianz-au`, `jetstar-au`, `energyaustralia-au`, `experian-marketing-au`, `id4me-au`, `canva-au`, `rea-group-au`, `aware-super-au`, `hesta-au`, `hostplus-au`, `ticketek-au`, `domain-au`, `thryv-au`, `nab-au`, `macquarie-au`, `bendigo-bank-au`, `australiansuper-au`, `iag-au`, `everyday-rewards-au`, `qantas-frequent-flyer-au`, `velocity-frequent-flyer-au` and `cotality-au`.
 
+### Verified check-form fields and identity document policies, batch 3 (22 December 2026)
+
+Verified `unconfirmed_form_fields` and `identity_document` across the remaining 26 web-form and `[manual_check]` register entries directly from each entity's own public privacy policies and web forms on 22 December 2026 (`onepass-au` privacy policy verified; its Salesforce Aura form was unreachable across all routes and deferred):
+
+- `identity_document = "conditional"` (4 entries):
+  - `liveramp-au`: `liveramp.com/au/privacy/service-privacy-policy/` ('such as by asking you for a scan of your government-issued ID').
+  - `locate-family-au`: `locatefamily.com/faq.html` item 9 ('we will occasionally request reasonable identification ... any legitimate document that shows that the name and address of the person making the request is the same as the information being removed').
+  - `adecco-au`: OneTrust form `privacyportal-eu.onetrust.com/webform/8940117c-...` includes optional `ID or passport number` (`aria-required="false"`).
+  - `jb-hi-fi-au`: `jbhifi.com.au/pages/help-and-support/privacy-policy` ('may require proof of your identity before responding to the request').
+- Partially confirmed live web forms (`unconfirmed_form_fields` set to the exact `identity_fields` absent on the live form):
+  - `adecco-au` (`["phone"]`), `careerone-au` (`["full_name"]`), `chandler-macleod-au` (`["phone"]`), `peoplebank-au` (`["phone"]`), `chemist-warehouse-au` (`["address"]`), `manpowergroup-au` (`["phone"]`), `officeworks-au` (`["address"]`) and `robert-half-au` (`["full_name", "phone"]`).
+- Confirmed all `identity_fields` on live public web forms or `[manual_check]` pages (`unconfirmed_form_fields` left unset):
+  - `apollo-au` (1/1), `contactout-au` (1/1), `infotracer-au` (1/1), `locate-family-au` (2/2), `lusha-au` (1/1 inside embedded OneTrust iframe), `records-finder-au` (1/1), `rocketreach-au` (1/1), `smrtr-au` (5/5), `uplead-au` (3/3) and `zoominfo-au` (1/1).
+- Dynamic JS, login-gated, multi-step, redirected or broken web forms (`unconfirmed_form_fields` set to all `identity_fields`):
+  - `acxiom-au` (country-gated OneTrust JS), `linkedin-au` (login-gated DPO form), `liveramp-au` (TrustArc anti-blocker), `peopledatalabs-au` (Transcend JS modal), `hertz-australia-au` (embedded Salesforce iframe HTTP 404), `jb-hi-fi-au` (privacy form redirects to generic help hub) and `winr-alchemist-au` (DataGrail multi-step JS).
+- Checked and left `identity_document` unset (general identity verification only or unstated):
+  - `acxiom-au`, `apollo-au`, `contactout-au`, `infotracer-au`, `linkedin-au`, `lusha-au`, `peopledatalabs-au`, `records-finder-au`, `rocketreach-au`, `smrtr-au`, `uplead-au`, `zoominfo-au`, `careerone-au`, `chandler-macleod-au`, `chemist-warehouse-au`, `hertz-australia-au`, `manpowergroup-au`, `officeworks-au`, `onepass-au`, `peoplebank-au`, `robert-half-au` and `winr-alchemist-au`.
+
 ### Rejected candidates (M1)
 
 | Candidate | Reason |

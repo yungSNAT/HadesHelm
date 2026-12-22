@@ -7,6 +7,7 @@ quality = "verified"
 verified_at = 2026-10-25
 sources = ["https://www.locatefamily.com/removal.html", "https://www.locatefamily.com/removal2.html", "https://www.locatefamily.com/legal.html", "https://www.locatefamily.com/faq.html", "https://www.locatefamily.com/privacy_policy.html", "https://www.locatefamily.com/Street-Lists/index.html", "https://www.locatefamily.com/Street-Lists/Australia/index.html"]
 identity_fields = ["full_name", "email"]
+identity_document = "conditional"
 exemption_risk = "overseas"
 escalation = []
 effort = "medium"
