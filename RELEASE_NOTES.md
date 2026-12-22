@@ -1,3 +1,11 @@
+# v0.6.1
+
+HadesHelm v0.6.1, dated 22 December 2026, completes primary-source check-form verification across all 58 web-form and `manual_check` entries in the 123-organisation Australian register, adding verified `identity_document` policies and `unconfirmed_form_fields` warnings for `hadeshelm registry check-form`. It still makes no network connections.
+
+## Changes since v0.6.0
+
+- Complete web-form and identity-document verification (`#255`, `#256`): verified 62 register entries (including all 58 web-form and `manual_check` entries) directly from each organisation's own public privacy policies and live forms on 22 December 2026. Sets `identity_document = "conditional"` on 10 organisations whose own pages state an identity document may be requested (`equifax-au`, `experian-au`, `equifax-marketing-au`, `amazon-au`, `ebay-au`, `medibank-au`, `liveramp-au`, `locate-family-au`, `adecco-au` and `jb-hi-fi-au`), sets exact `unconfirmed_form_fields` on 38 partially confirmed, login-gated, JS-rendered or redirected forms, and records primary-source verification evidence for all 62 checked entries in `docs/provenance.md`.
+
 # v0.6.0
 
 HadesHelm v0.6.0, dated 22 December 2026, adds `check --reply` to flag common Australian privacy refusal excuses and demands in a saved business reply offline, and completes verified `discover` sender domains across all 123 register entries. It still makes no network connections.
