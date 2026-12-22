@@ -7,6 +7,7 @@ quality = "verified"
 verified_at = 2026-11-24
 sources = ["https://www.acxiom.com/privacy/australia-data-products-privacy-policy/", "https://www.acxiom.com/privacy/international/", "https://enterpriseot-privacy.my.onetrust.com/webform/c0a325be-6f68-46be-a0de-e4a750890f7d/237d294b-49ff-4d3c-a728-f4839c8d081b"]
 identity_fields = ["full_name", "address"]
+unconfirmed_form_fields = ["full_name", "address"]
 exemption_risk = "overseas"
 escalation = []
 effort = "medium"
