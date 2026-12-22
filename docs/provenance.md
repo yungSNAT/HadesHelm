@@ -456,6 +456,26 @@ Verified `sender_domains` for the 9 register entries whose official domains did 
 
 - Form warnings: set `unconfirmed_form_fields` on the 6 entries above whose web forms are listed as `unchecked` in `xtask/forms.toml` (`agl-energy-au`, `australian-clinical-labs-au`, `cba-au`, `indeed-au`, `latitude-au` and `snovio-au`). Left `identity_document` unset where the privacy policies inspected did not state an identity document requirement (as opposed to general identity verification).
 
+### Verified check-form fields and identity document policies, batches 1 and 2 (22 December 2026)
+
+Verified `unconfirmed_form_fields` and `identity_document` across 36 high-value Australian register entries directly from each entity's own public privacy policies and web forms on 22 December 2026 (`coles-au` privacy policy verified; its live form was blocked by Incapsula and deferred):
+
+- `identity_document = "conditional"` (6 entries whose own privacy or credit policies state that an identity document may be requested to act on privacy, credit correction or ban requests):
+  - `equifax-au`: `equifax.com.au/credit-reporting-policy` ('In some cases, we may request further documentation to verify your identity', listing driver's licence, passport or birth certificate).
+  - `experian-au`: `experian.com.au/consumer/correction-process` and `experian.com.au/consumer/request-a-ban` (100 points of identification and photo ID for corrections and ban lifts; CreditConnect uses verification questions for reports).
+  - `equifax-marketing-au`: `equifax.com.au/privacy` s 9 ('In certain circumstances we may seek evidence of your identity such as passport details, driver's licence, Medicare number or similar').
+  - `amazon-au`: `amazon.com.au/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ` ('may occasionally request proof of identity before we disclose personal information to you').
+  - `ebay-au`: `ebayinc.com/company/privacy-center/privacy-contact/` and `ocswf.ebay.com/guest/privacy` ('In some cases, you may be required to provide a separate Proof of Identity (POI) and Proof of Address (POA)').
+  - `medibank-au`: `medibank.com.au/privacy/` s 7 ('require you to verify your identity (such as by using multi-factor authentication or provide us with your certified ID)').
+- Partially confirmed live web forms (`unconfirmed_form_fields` set to the exact `identity_fields` absent on the live form):
+  - `afterpay-au` (`["address"]`), `telstra-au` (`["address"]`), `tpg-telecom-au` (`["full_name", "phone", "address"]`), `experian-marketing-au` (`["postcode"]`), `id4me-au` (`["address"]`), `aware-super-au` (`["address"]`) and `ticketek-au` (`["address"]`).
+- Confirmed all `identity_fields` on live web forms (`unconfirmed_form_fields` left unset):
+  - `equifax-marketing-au` (4/4 on `donotcontact.com.au`) and `domain-au` (3/3 on `privacy.costar.com/DSAR-submission/`).
+- Unchecked, portal-link, login-gated, CAPTCHA-gated or JS-only web forms (`unconfirmed_form_fields` set to all `identity_fields`):
+  - `equifax-au` (2 portal channels unchecked; live `credit-ban` form lacks `alias_names`), `experian-au`, `talefin-au`, `anz-au`, `westpac-au`, `optus-au`, `allianz-au`, `jetstar-au`, `energyaustralia-au`, `canva-au`, `rea-group-au`, `hesta-au`, `hostplus-au`, `amazon-au`, `ebay-au` (2 AU help channels CAPTCHA-gated; guest form also lacks `phone` and `address`) and `thryv-au` (`manual_check` JS shell).
+- Checked and left unset (general identity verification only or no identity document policy stated; `coles-au` live form blocked by Incapsula and left unverified):
+  - `talefin-au`, `anz-au`, `westpac-au`, `afterpay-au`, `telstra-au`, `optus-au`, `tpg-telecom-au`, `coles-au`, `allianz-au`, `jetstar-au`, `energyaustralia-au`, `experian-marketing-au`, `id4me-au`, `canva-au`, `rea-group-au`, `aware-super-au`, `hesta-au`, `hostplus-au`, `ticketek-au`, `domain-au`, `thryv-au`, `nab-au`, `macquarie-au`, `bendigo-bank-au`, `australiansuper-au`, `iag-au`, `everyday-rewards-au`, `qantas-frequent-flyer-au`, `velocity-frequent-flyer-au` and `cotality-au`.
+
 ### Rejected candidates (M1)
 
 | Candidate | Reason |
