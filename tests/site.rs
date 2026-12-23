@@ -101,9 +101,9 @@ fn a_phone_names_each_stacked_cell_by_its_column() {
 // A search that matches nothing shows its message without an empty table under it.
 #[test]
 fn a_search_with_no_match_hides_the_table() {
-    let js = read("site/register.js");
-    assert!(js.contains("const table = document.querySelector(\".table-wrap\");"));
-    assert!(js.contains("table.hidden = count === 0;"));
+    let css = read("site/style.css");
+    let empty = rule(&css, ".table-wrap:not(:has(tbody tr:not([hidden])))");
+    assert!(empty.contains("display: none;"));
     assert!(read("site/register.html").contains("<div class=\"table-wrap\""));
 }
 

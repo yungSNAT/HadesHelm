@@ -8,7 +8,6 @@
 const search = document.getElementById("register-search");
 const shown = document.getElementById("register-shown");
 const none = document.getElementById("register-none");
-const table = document.querySelector(".table-wrap");
 const rows = Array.from(document.querySelectorAll("#register tbody tr"));
 
 search.parentElement.hidden = false;
@@ -24,5 +23,4 @@ search.addEventListener("input", () => {
     ? `${count} of ${rows.length} businesses shown`
     : `${rows.length} businesses`;
   none.hidden = count > 0;
-  table.hidden = count === 0;
 });

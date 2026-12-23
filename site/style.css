@@ -138,6 +138,11 @@ code {
   outline-offset: 2px;
 }
 
+/* A search that finds nothing hides every row, so the empty table goes too. */
+.table-wrap:not(:has(tbody tr:not([hidden]))) {
+  display: none;
+}
+
 .table-wrap {
   overflow-x: auto;
 }
