@@ -109,3 +109,17 @@ fn a_search_with_no_match_hides_the_table() {
 fn the_browser_draws_its_controls_for_a_dark_page() {
     assert!(rule(&read("site/style.css"), ":root").contains("color-scheme: dark;"));
 }
+
+const PAGES: [&str; 3] = ["index.html", "demo.html", "register.html"];
+
+#[test]
+fn each_page_opens_with_a_link_to_its_main_content() {
+    for page in PAGES {
+        let html = read(&format!("site/{page}"));
+        assert!(
+            html.contains("<body>\n<a class=\"button skip\" href=\"#main\">"),
+            "{page}"
+        );
+        assert!(html.contains("\n<main id=\"main\">\n"), "{page}");
+    }
+}

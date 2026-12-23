@@ -65,7 +65,7 @@ fn page(register: &Register) -> String {
     let count = register.entries.len();
     let rows: String = register.entries.values().map(row).collect();
     format!(
-        r#"<!doctype html>
+        r##"<!doctype html>
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
@@ -78,11 +78,12 @@ fn page(register: &Register) -> String {
 <script src="register.js" defer></script>
 </head>
 <body>
+<a class="button skip" href="#main">Skip to the main content</a>
 <header>
   <p><a href="./">HadesHelm home</a></p>
 </header>
 
-<main>
+<main id="main">
   <h1>The register</h1>
   <p>HadesHelm drafts its letters from this register of <strong id="register-count">{count}</strong> businesses that hold personal information about people in Australia. Each name links to the business's own page the entry was checked against, and 'Checked' is the date of that check. The register is public domain (CC0-1.0), is built into HadesHelm so it works offline, and is generated here from <a href="https://github.com/yungSNAT/HadesHelm/tree/main/registry/au">its source files</a>.</p>
 
@@ -110,7 +111,7 @@ fn page(register: &Register) -> String {
 </footer>
 </body>
 </html>
-"#
+"##
     )
 }
 

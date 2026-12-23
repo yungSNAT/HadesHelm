@@ -81,6 +81,16 @@ a:focus-visible {
   text-decoration: none;
 }
 
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
 li + li {
   margin-top: 0.5rem;
 }
