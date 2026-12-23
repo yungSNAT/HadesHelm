@@ -155,3 +155,23 @@ fn the_workflow_publishes_each_file_the_pages_use() {
         }
     }
 }
+
+// A shared link shows this picture. Services want a full address and 1,200 by 630 pixels.
+#[test]
+fn each_page_names_the_published_social_picture() {
+    for page in PAGES {
+        let html = read(&format!("site/{page}"));
+        let image = "<meta property=\"og:image\" content=\"https://yungsnat.github.io/HadesHelm/social.png\">";
+        assert!(html.contains(image), "{page}");
+        let address = page.trim_start_matches("index.html");
+        let url = format!(
+            "property=\"og:url\" content=\"https://yungsnat.github.io/HadesHelm/{address}\""
+        );
+        assert!(html.contains(&url), "{page}");
+    }
+    assert!(is_published("social.png"));
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("site/social.png");
+    let png = std::fs::read(path).expect("read the picture");
+    assert_eq!(png[..8], *b"\x89PNG\r\n\x1a\n");
+    assert_eq!(png[16..24], [0, 0, 0x04, 0xb0, 0, 0, 0x02, 0x76]);
+}
