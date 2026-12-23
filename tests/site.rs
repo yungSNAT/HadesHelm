@@ -63,12 +63,12 @@ fn rule<'a>(css: &'a str, selector: &str) -> &'a str {
     rest.split('}').next().expect("a rule ends")
 }
 
-// A long command or letter line wraps, so none is cut off or widens a phone's page.
+// A long command, letter line or word wraps, so none is cut off or widens a phone's page.
 #[test]
 fn commands_and_letters_wrap() {
     let css = read("site/style.css");
     assert!(rule(&css, "pre").contains("white-space: pre-wrap;"));
-    assert!(rule(&css, "code").contains("overflow-wrap: break-word;"));
+    assert!(rule(&css, "body").contains("overflow-wrap: break-word;"));
     assert!(rule(&css, ".flag").contains("white-space: nowrap;"));
     let demo = read("site/demo.html");
     assert_eq!(demo.matches("<td><code class=\"flag\">HH-").count(), 3);

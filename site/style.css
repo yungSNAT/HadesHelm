@@ -16,6 +16,7 @@ body {
   background: var(--black);
   color: var(--platinum);
   font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
 }
 
 header,
@@ -105,7 +106,6 @@ pre {
 code {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 0.95em;
-  overflow-wrap: break-word;
 }
 
 /* Keeps an option or a letter's tag in one piece. */
