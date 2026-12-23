@@ -58,8 +58,8 @@ fn release_notes_open_with_the_package_version() {
     );
 }
 
-// The download steps name one published release: the package version, or the release before
-// it until the new one is published, so main never links to a release that does not exist.
+// The download steps name the package version, or the release before it whilst the new one is
+// unpublished. This test cannot see GitHub, so name the new version only once it is published.
 #[test]
 fn download_docs_name_the_package_version_or_the_release_before_it() {
     let read = |file: &str| {
