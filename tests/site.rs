@@ -6,12 +6,20 @@ use std::path::Path;
 
 use hadeshelm::io;
 
+/// A text file of the repository, by its path from the root, with LF line endings.
+fn read(path: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+        .replace("\r\n", "\n")
+}
+
 // The site states the register's size, so adding or removing an entry must update it.
 #[test]
 fn the_site_states_the_register_size() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let files = io::register::load(&root.join("registry/au")).expect("read register");
-    let html = std::fs::read_to_string(root.join("site/index.html")).expect("read site");
+    let html = read("site/index.html");
     let stated = format!(
         "<strong id=\"register-entries\">{}</strong>",
         files.entries.len()
@@ -20,4 +28,29 @@ fn the_site_states_the_register_size() {
         html.contains(&stated),
         "site/index.html should contain {stated}"
     );
+}
+
+// Without its size, each banner pushes the page down when it loads.
+#[test]
+fn the_home_page_states_each_banner_size() {
+    let html = read("site/index.html");
+    for (tag, name) in [
+        ("srcset=\"banner-phone.svg\"", "banner-phone.svg"),
+        ("src=\"banner.svg\"", "banner.svg"),
+    ] {
+        let svg = read(&format!(".github/assets/{name}"));
+        let size = |side: &str| {
+            let (_, rest) = svg.split_once(&format!(" {side}=\"")).expect("a size");
+            rest.split('"').next().expect("a size").to_owned()
+        };
+        let stated = format!(
+            "{tag} width=\"{}\" height=\"{}\"",
+            size("width"),
+            size("height")
+        );
+        assert!(
+            html.contains(&stated),
+            "the home page should contain {stated}"
+        );
+    }
 }
