@@ -54,3 +54,19 @@ fn the_home_page_states_each_banner_size() {
         );
     }
 }
+
+/// The declarations of the first rule in `css` that opens with `selector`.
+fn rule<'a>(css: &'a str, selector: &str) -> &'a str {
+    let (_, rest) = css
+        .split_once(&format!("\n{selector} {{"))
+        .unwrap_or_else(|| panic!("site/style.css should have a rule for {selector}"));
+    rest.split('}').next().expect("a rule ends")
+}
+
+// A long command or letter line wraps, so none is cut off or widens a phone's page.
+#[test]
+fn commands_and_letters_wrap() {
+    let css = read("site/style.css");
+    assert!(rule(&css, "pre").contains("white-space: pre-wrap;"));
+    assert!(rule(&css, "code").contains("overflow-wrap: break-word;"));
+}

@@ -85,7 +85,7 @@ li + li {
 }
 
 pre {
-  overflow-x: auto;
+  white-space: pre-wrap;
   padding: 1rem;
   border: 1px solid var(--platinum);
   border-radius: 0.25rem;
@@ -94,6 +94,12 @@ pre {
 code {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 0.95em;
+  overflow-wrap: break-word;
+}
+
+/* Keeps an option in one piece where its command wraps. */
+.flag {
+  white-space: nowrap;
 }
 
 /* The register page (register.html). */
