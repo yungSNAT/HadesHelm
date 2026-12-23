@@ -108,7 +108,7 @@ code {
   overflow-wrap: break-word;
 }
 
-/* Keeps an option in one piece where its command wraps. */
+/* Keeps an option or a letter's tag in one piece. */
 .flag {
   white-space: nowrap;
 }
@@ -171,8 +171,9 @@ td.date {
   white-space: nowrap;
 }
 
-/* On a phone each row is a block, with every cell after the first under its column's name. */
-@media (max-width: 42em) {
+/* On a phone each row is a block, with every cell after the first under its column's name.
+   Just above this width the tracker's 6 columns still fit beside a scroll bar. */
+@media (max-width: 44em) {
   thead {
     position: absolute;
     width: 1px;

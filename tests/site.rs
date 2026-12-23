@@ -69,6 +69,9 @@ fn commands_and_letters_wrap() {
     let css = read("site/style.css");
     assert!(rule(&css, "pre").contains("white-space: pre-wrap;"));
     assert!(rule(&css, "code").contains("overflow-wrap: break-word;"));
+    assert!(rule(&css, ".flag").contains("white-space: nowrap;"));
+    let demo = read("site/demo.html");
+    assert_eq!(demo.matches("<td><code class=\"flag\">HH-").count(), 3);
 }
 
 // A phone stacks each row's cells, so the stylesheet repeats the column names. A row the
@@ -122,6 +125,8 @@ fn each_page_opens_with_a_link_to_its_main_content() {
         );
         assert!(html.contains("\n<main id=\"main\">\n"), "{page}");
     }
+    let css = read("site/style.css");
+    assert!(rule(&css, ".skip:not(:focus)").contains("transform: translateY(-200%);"));
 }
 
 /// Whether the Pages workflow copies `name` to the site it publishes.
