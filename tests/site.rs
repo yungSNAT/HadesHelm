@@ -103,3 +103,9 @@ fn a_search_with_no_match_hides_the_table() {
     assert!(js.contains("table.hidden = count === 0;"));
     assert!(read("site/register.html").contains("<div class=\"table-wrap\""));
 }
+
+// The page is black, so the browser's own controls and scroll bars must be its dark ones.
+#[test]
+fn the_browser_draws_its_controls_for_a_dark_page() {
+    assert!(rule(&read("site/style.css"), ":root").contains("color-scheme: dark;"));
+}
