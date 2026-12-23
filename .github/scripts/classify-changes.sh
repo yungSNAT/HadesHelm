@@ -52,12 +52,13 @@ is_safe_path() {
   return 0
 }
 
-# VERSION and RELEASE_NOTES.md are verified by tests/cli.rs, docs/plan.md by
-# xtask, site/ and registry/ by site and register tests, LICENSE-DATA by
-# release.yml data-files, and .github/scripts/ by CI, so they stay out.
+# VERSION, RELEASE_NOTES.md, README.md and llms.txt are verified by
+# tests/cli.rs, docs/plan.md by xtask, site/ and registry/ by site and register
+# tests, LICENSE-DATA by release.yml data-files, and .github/scripts/ by CI, so
+# they stay out.
 is_allowed_doc() {
   case "$1" in
-    README.md|llms.txt|SECURITY.md|CONTRIBUTING.md|AGENTS.md|CITATION.cff|NOTICE|LICENSE|docs/provenance.md|skills/hadeshelm/SKILL.md|.github/assets/*.svg)
+    SECURITY.md|CONTRIBUTING.md|AGENTS.md|CITATION.cff|NOTICE|LICENSE|docs/provenance.md|skills/hadeshelm/SKILL.md|.github/assets/*.svg)
       return 0
       ;;
     *)

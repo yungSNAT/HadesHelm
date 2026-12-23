@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
+use std::collections::BTreeSet;
 use std::process::{Command, Output};
 
 fn hadeshelm(args: &[&str]) -> Output {
@@ -54,6 +55,41 @@ fn release_notes_open_with_the_package_version() {
     assert_eq!(
         notes.lines().next(),
         Some(format!("# v{}", env!("CARGO_PKG_VERSION")).as_str())
+    );
+}
+
+// The download steps name the package version, or the release before it whilst the new one is
+// unpublished. This test cannot see GitHub, so name the new version only once it is published.
+#[test]
+fn download_docs_name_the_package_version_or_the_release_before_it() {
+    let read = |file: &str| {
+        std::fs::read_to_string(format!("{}/{file}", env!("CARGO_MANIFEST_DIR"))).expect(file)
+    };
+    let notes = read("RELEASE_NOTES.md");
+    let newest: Vec<&str> = notes
+        .lines()
+        .filter_map(|line| line.strip_prefix("# v"))
+        .take(2)
+        .collect();
+    let docs = ["README.md", "llms.txt"].map(|file| {
+        let named: BTreeSet<String> = read(file)
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '.')
+            .filter_map(|word| {
+                let word = word.strip_prefix('v').unwrap_or(word);
+                let parts: Vec<&str> = word.split('.').take(3).collect();
+                (parts.len() == 3 && parts.iter().all(|part| part.parse::<u32>().is_ok()))
+                    .then(|| parts.join("."))
+            })
+            .collect();
+        assert!(
+            named.len() == 1 && newest.iter().any(|version| named.contains(*version)),
+            "{file} names {named:?}, not one of the 2 newest releases {newest:?}"
+        );
+        named
+    });
+    assert_eq!(
+        docs[0], docs[1],
+        "README.md and llms.txt name different releases"
     );
 }
 
