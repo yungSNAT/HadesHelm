@@ -49,11 +49,11 @@ test_stream_allowlist() {
   local empty_file="$TMP_ROOT/empty"
   : > "$empty_file"
   assert_eq "empty stream fails closed" "$(classify_stream "$empty_file")" "true"
-  assert_paths "allowed docs" "false" README.md llms.txt docs/provenance.md \
+  assert_paths "allowed docs" "false" SECURITY.md docs/provenance.md \
     skills/hadeshelm/SKILL.md .github/assets/banner.svg .github/assets/badges/rust.svg
-  assert_paths "mixed docs and code" "true" README.md src/main.rs
+  assert_paths "mixed docs and code" "true" SECURITY.md src/main.rs
   local p
-  for p in VERSION RELEASE_NOTES.md docs/plan.md site/index.html registry/README.md \
+  for p in VERSION RELEASE_NOTES.md README.md llms.txt docs/plan.md site/index.html registry/README.md \
     LICENSE-DATA .github/workflows/ci.yml .github/scripts/classify-changes.sh; do
     assert_paths "excluded $p" "true" "$p"
   done
@@ -83,7 +83,7 @@ init_fixture_repo() {
   git_clean -C "$repo" init -q -b main
   git_clean -C "$repo" config user.email test@example.com
   git_clean -C "$repo" config user.name Test
-  echo "base" > "$repo/README.md"
+  echo "base" > "$repo/SECURITY.md"
   echo "base" > "$repo/docs/plan.md"
   echo "base" > "$repo/src/lib.rs"
   git_clean -C "$repo" add .
@@ -111,7 +111,7 @@ test_git_diff_paths() {
   local repo="$1" base_sha="$2"
   git_clean -C "$repo" checkout -q -b pr-cherry "$base_sha"
   echo "same code" >> "$repo/src/lib.rs"
-  echo "doc edit" >> "$repo/README.md"
+  echo "doc edit" >> "$repo/SECURITY.md"
   git_clean -C "$repo" commit -q -am "code and doc"
   local pr_cherry moved_base pr_doc pr_plan
   pr_cherry="$(git_clean -C "$repo" rev-parse HEAD)"
@@ -126,7 +126,7 @@ test_git_diff_paths() {
   assert_eq "cherry-pick merge catches code" "$(run_classifier_in "$repo" pull_request success "$moved_base" "$pr_cherry")" "code=true"
 
   git_clean -C "$repo" checkout -q -b pr-doc "$base_sha"
-  echo "only doc" >> "$repo/README.md"
+  echo "only doc" >> "$repo/SECURITY.md"
   git_clean -C "$repo" commit -q -am "only doc"
   pr_doc="$(git_clean -C "$repo" rev-parse HEAD)"
   assert_eq "fallback docs-only" "$(run_classifier_in "$repo" pull_request success "$base_sha" "$pr_doc")" "code=false"
