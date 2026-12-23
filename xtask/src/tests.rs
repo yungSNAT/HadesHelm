@@ -69,7 +69,7 @@ fn reports_a_law_with_a_version_the_table_has_not_read() {
         "C2006A00088" => Ok("C2021C00356".to_owned()),
         "C2004A00851" => Ok("C2024C00646".to_owned()),
         "F2021L00285" => Err("timed out".to_owned()),
-        _ => Ok("C2026C00243".to_owned()),
+        _ => Ok("C2026C00550".to_owned()),
     });
     assert_eq!(
         lines,

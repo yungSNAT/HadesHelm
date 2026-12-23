@@ -74,7 +74,7 @@ const LAWS: [(&str, &str, &str); 7] = [
         "C2004A00851",
         "C2024C00646",
     ),
-    ("Criminal Code", "C2004A04868", "C2026C00243"),
+    ("Criminal Code", "C2004A04868", "C2026C00550"),
 ];
 
 /// Pages outside the register that the escalation targets rest on: a name, a file name
