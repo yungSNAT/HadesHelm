@@ -74,6 +74,7 @@ fn page(register: &Register) -> String {
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <title>HadesHelm register: {count} Australian businesses that hold personal information</title>
 <meta name="description" content="Search HadesHelm's public register of {count} Australian businesses that hold personal information, with how to reach each one and the date it was last checked.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script src="register.js" defer></script>
 </head>

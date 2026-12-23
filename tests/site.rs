@@ -123,3 +123,35 @@ fn each_page_opens_with_a_link_to_its_main_content() {
         assert!(html.contains("\n<main id=\"main\">\n"), "{page}");
     }
 }
+
+/// Whether the Pages workflow copies `name` to the site it publishes.
+fn is_published(name: &str) -> bool {
+    let workflow = read(".github/workflows/pages.yml");
+    let copy = workflow
+        .lines()
+        .find(|line| line.trim_start().starts_with("cp site/index.html "))
+        .expect("the workflow copies the site");
+    copy.split_whitespace()
+        .any(|path| path.ends_with(&format!("/{name}")))
+}
+
+// A file a page uses but the workflow does not copy would be missing from the site.
+#[test]
+fn the_workflow_publishes_each_file_the_pages_use() {
+    for page in PAGES {
+        let html = read(&format!("site/{page}"));
+        assert!(html.contains("<link rel=\"icon\" href=\"icon.svg\" type=\"image/svg+xml\">"));
+        for attribute in [" href=\"", " src=\"", " srcset=\""] {
+            for rest in html.split(attribute).skip(1) {
+                let link = rest.split('"').next().expect("a link ends");
+                if link.starts_with("https://") || link.starts_with('#') || link == "./" {
+                    continue;
+                }
+                assert!(
+                    is_published(link),
+                    "{page} uses {link}, which is not published"
+                );
+            }
+        }
+    }
+}
