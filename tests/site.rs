@@ -70,3 +70,27 @@ fn commands_and_letters_wrap() {
     assert!(rule(&css, "pre").contains("white-space: pre-wrap;"));
     assert!(rule(&css, "code").contains("overflow-wrap: break-word;"));
 }
+
+// A phone stacks each row's cells, so the stylesheet repeats the column names. A row the
+// search hides must stay hidden there.
+#[test]
+fn a_phone_names_each_stacked_cell_by_its_column() {
+    let css = read("site/style.css");
+    for (table, page) in [("register", "register.html"), ("tracker", "demo.html")] {
+        let html = read(&format!("site/{page}"));
+        assert!(html.contains(&format!("<table id=\"{table}\">")));
+        let columns: Vec<&str> = html
+            .split("<th scope=\"col\">")
+            .skip(1)
+            .filter_map(|rest| rest.split("</th>").next())
+            .collect();
+        for (i, column) in columns.iter().enumerate().skip(1) {
+            let cell = format!("  #{table} td:nth-child({})::before", i + 1);
+            let label = format!("content: \"{column}: \";");
+            assert!(rule(&css, &cell).contains(&label), "{cell} needs {label}");
+        }
+        let extra = format!("#{table} td:nth-child({})", columns.len() + 1);
+        assert!(!css.contains(&extra), "{table} has no such column: {extra}");
+    }
+    assert!(css.contains("  tr:not([hidden]),\n"));
+}

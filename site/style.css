@@ -160,6 +160,84 @@ td.date {
   white-space: nowrap;
 }
 
+/* On a phone each row is a block, with every cell after the first under its column's name. */
+@media (max-width: 42em) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table,
+  caption,
+  tbody,
+  tr:not([hidden]),
+  td {
+    display: block;
+  }
+
+  tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--platinum);
+  }
+
+  td {
+    padding: 0;
+    border: 0;
+  }
+
+  td.date {
+    white-space: normal;
+  }
+
+  td::before {
+    font-weight: 600;
+  }
+
+  #register td:nth-child(n + 4) {
+    display: inline-block;
+    margin-right: 1.5rem;
+  }
+
+  #register td:nth-child(2)::before {
+    content: "Kinds: ";
+  }
+
+  #register td:nth-child(3)::before {
+    content: "Route: ";
+  }
+
+  #register td:nth-child(4)::before {
+    content: "Effort: ";
+  }
+
+  #register td:nth-child(5)::before {
+    content: "Checked: ";
+  }
+
+  #tracker td:nth-child(2)::before {
+    content: "Business: ";
+  }
+
+  #tracker td:nth-child(3)::before {
+    content: "Status: ";
+  }
+
+  #tracker td:nth-child(4)::before {
+    content: "Sent: ";
+  }
+
+  #tracker td:nth-child(5)::before {
+    content: "Guide / due date: ";
+  }
+
+  #tracker td:nth-child(6)::before {
+    content: "Next step: ";
+  }
+}
+
 footer {
   margin-top: 3rem;
   padding-bottom: 2rem;
