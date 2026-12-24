@@ -159,9 +159,18 @@ fn manifest_round_trips_and_rejects_bad_lines_and_traversal() {
         "dir\\file",
         "C:file",
         "a\0b",
+        "a\u{1b}[2Jb",
+        "\u{202e}a",
+        "\u{200b}a",
+        "a\u{2028}b",
     ] {
         let bad = format!("{digest}  {unsafe_name}\n");
-        assert!(parse_manifest(&bad).unwrap_err().contains("unsafe path"));
+        let err = parse_manifest(&bad).unwrap_err();
+        assert!(err.contains("unsafe path"), "{err:?}");
+        assert!(
+            !err.contains(['\u{1b}', '\u{202e}', '\u{200b}', '\u{2028}']),
+            "{err:?}"
+        );
     }
 }
 

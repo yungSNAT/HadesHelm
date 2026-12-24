@@ -20,6 +20,13 @@ fn verify_export_validates_schema_and_redacts_pii() {
             .unwrap_err()
             .contains("cannot read manifest")
     );
+    let escaped_err = verify_manifest_file(&tmp.path().join("bad\u{202e}.toml")).unwrap_err();
+    assert!(
+        escaped_err.contains("cannot read manifest"),
+        "{escaped_err}"
+    );
+    assert!(escaped_err.contains(r"bad\u{202e}.toml"), "{escaped_err}");
+    assert!(!escaped_err.contains('\u{202e}'), "{escaped_err}");
 
     let bad_utf8 = tmp.path().join("bad-utf8.toml");
     fs::write(&bad_utf8, [0xff, 0xfe]).unwrap();
