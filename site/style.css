@@ -98,6 +98,7 @@ li + li {
 
 pre {
   white-space: pre-wrap;
+  overflow-x: auto;
   padding: 1rem;
   border: 1px solid var(--platinum);
   border-radius: 0.25rem;
@@ -179,42 +180,56 @@ td.date {
 /* On a phone each row is a block, with every cell after the first under its column's name.
    Just above this width the tracker's 6 columns still fit beside a scroll bar. */
 @media (max-width: 44em) {
-  thead {
+  #register thead,
+  #tracker thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  table,
-  caption,
-  tbody,
-  tr:not([hidden]),
-  td {
+  #register,
+  #tracker,
+  #register caption,
+  #tracker caption,
+  #register tbody,
+  #tracker tbody,
+  #register tr:not([hidden]),
+  #tracker tr:not([hidden]),
+  #register td,
+  #tracker td {
     display: block;
   }
 
-  tr {
+  #register tr,
+  #tracker tr {
     padding: 0.75rem 0;
     border-bottom: 1px solid var(--platinum);
   }
 
-  td {
+  #register td,
+  #tracker td {
     padding: 0;
     border: 0;
   }
 
-  td.date {
+  #register td.date,
+  #tracker td.date {
     white-space: normal;
   }
 
-  td::before {
+  #register td::before,
+  #tracker td::before {
     font-weight: 600;
   }
 
   #register td:nth-child(n + 4) {
     display: inline-block;
+  }
+
+  #register td:nth-child(n + 4):not(:last-child) {
     margin-right: 1.5rem;
   }
 

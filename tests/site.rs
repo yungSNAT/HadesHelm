@@ -39,8 +39,9 @@ fn the_home_page_states_each_banner_size() {
         ("src=\"banner.svg\"", "banner.svg"),
     ] {
         let svg = read(&format!(".github/assets/{name}"));
+        let head = svg.split('>').next().expect("opening tag");
         let size = |side: &str| {
-            let (_, rest) = svg.split_once(&format!(" {side}=\"")).expect("a size");
+            let (_, rest) = head.split_once(&format!(" {side}=\"")).expect("a size");
             rest.split('"').next().expect("a size").to_owned()
         };
         let stated = format!(
@@ -68,8 +69,10 @@ fn rule<'a>(css: &'a str, selector: &str) -> &'a str {
 fn commands_and_letters_wrap() {
     let css = read("site/style.css");
     assert!(rule(&css, "pre").contains("white-space: pre-wrap;"));
+    assert!(rule(&css, "pre").contains("overflow-x: auto;"));
     assert!(rule(&css, "body").contains("overflow-wrap: break-word;"));
     assert!(rule(&css, ".flag").contains("white-space: nowrap;"));
+    assert!(read("site/index.html").contains("<span class=\"flag\">--locked</span>"));
     let demo = read("site/demo.html");
     assert_eq!(demo.matches("<td><code class=\"flag\">HH-").count(), 3);
 }
@@ -95,7 +98,11 @@ fn a_phone_names_each_stacked_cell_by_its_column() {
         let extra = format!("#{table} td:nth-child({})", columns.len() + 1);
         assert!(!css.contains(&extra), "{table} has no such column: {extra}");
     }
-    assert!(css.contains("  tr:not([hidden]),\n"));
+    let (_, phone) = css
+        .split_once("@media (max-width: 44em) {")
+        .expect("phone media query");
+    assert!(phone.contains("  #register tr:not([hidden]),\n"));
+    assert!(phone.contains("  #tracker tr:not([hidden]),\n"));
 }
 
 // A search that matches nothing shows its message without an empty table under it.
@@ -123,7 +130,10 @@ fn each_page_opens_with_a_link_to_its_main_content() {
             html.contains("<body>\n<a class=\"button skip\" href=\"#main\">"),
             "{page}"
         );
-        assert!(html.contains("\n<main id=\"main\">\n"), "{page}");
+        assert!(
+            html.contains("\n<main id=\"main\" tabindex=\"-1\">\n"),
+            "{page}"
+        );
     }
     let css = read("site/style.css");
     assert!(rule(&css, ".skip:not(:focus)").contains("transform: translateY(-200%);"));
@@ -166,9 +176,20 @@ fn the_workflow_publishes_each_file_the_pages_use() {
 fn each_page_names_the_published_social_picture() {
     for page in PAGES {
         let html = read(&format!("site/{page}"));
-        let image = "<meta property=\"og:image\" content=\"https://yungsnat.github.io/HadesHelm/social.png\">";
+        let image = concat!(
+            "<meta property=\"og:image\" ",
+            "content=\"https://yungsnat.github.io/HadesHelm/social.png\">"
+        );
         assert!(html.contains(image), "{page}");
-        let address = page.trim_start_matches("index.html");
+        assert!(
+            html.contains("<meta property=\"og:image:width\" content=\"1200\">"),
+            "{page}"
+        );
+        assert!(
+            html.contains("<meta property=\"og:image:height\" content=\"630\">"),
+            "{page}"
+        );
+        let address = if page == "index.html" { "" } else { page };
         let url = format!(
             "property=\"og:url\" content=\"https://yungsnat.github.io/HadesHelm/{address}\""
         );
@@ -177,6 +198,8 @@ fn each_page_names_the_published_social_picture() {
     assert!(is_published("social.png"));
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("site/social.png");
     let png = std::fs::read(path).expect("read the picture");
-    assert_eq!(png[..8], *b"\x89PNG\r\n\x1a\n");
-    assert_eq!(png[16..24], [0, 0, 0x04, 0xb0, 0, 0, 0x02, 0x76]);
+    assert!(png.len() >= 24);
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    assert_eq!(&png[12..16], b"IHDR");
+    assert_eq!(&png[16..24], &[0, 0, 0x04, 0xb0, 0, 0, 0x02, 0x76]);
 }

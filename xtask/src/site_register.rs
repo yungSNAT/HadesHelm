@@ -79,6 +79,8 @@ fn page(register: &Register) -> String {
 <meta property="og:description" content="Search HadesHelm's public register of {count} Australian businesses that hold personal information, with how to reach each one and the date it was last checked.">
 <meta property="og:url" content="https://yungsnat.github.io/HadesHelm/register.html">
 <meta property="og:image" content="https://yungsnat.github.io/HadesHelm/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="HadesHelm. Privacy Act requests to data brokers, sent by you. Pixel art of a Corinthian helm beside the HadesHelm wordmark.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -91,7 +93,7 @@ fn page(register: &Register) -> String {
   <p><a href="./">HadesHelm home</a></p>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
   <h1>The register</h1>
   <p>HadesHelm drafts its letters from this register of <strong id="register-count">{count}</strong> businesses that hold personal information about people in Australia. Each name links to the business's own page the entry was checked against, and 'Checked' is the date of that check. The register is public domain (CC0-1.0), is built into HadesHelm so it works offline, and is generated here from <a href="https://github.com/yungSNAT/HadesHelm/tree/main/registry/au">its source files</a>.</p>
 
