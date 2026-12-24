@@ -220,35 +220,55 @@ pub(super) fn refuse_link(folder: &Path) -> std::io::Result<()> {
 pub(super) fn tally(path: &Path, result: std::io::Result<()>, failed: &mut usize) {
     if let Err(e) = result {
         *failed += 1;
-        eprintln!("error: cannot delete {}: {e}", path.display());
+        eprintln!(
+            "error: cannot delete {}: {}",
+            printable(&path.display().to_string(), false),
+            printable(&e.to_string(), false)
+        );
     }
 }
 
 fn report_cleaned_bundle(dir: &Path, cleaned: &io::bundle::CleanedBundle) {
+    let dir = printable(&dir.display().to_string(), false);
     println!(
-        "Deleted {} escalation bundle files from {}.",
-        cleaned.deleted,
-        dir.display()
+        "Deleted {} escalation bundle files from {dir}.",
+        cleaned.deleted
     );
     for name in &cleaned.kept {
-        println!("kept    {name}: unrelated file left in {}", dir.display());
+        println!(
+            "kept    {}: unrelated file left in {dir}",
+            printable(name, false)
+        );
     }
 }
 
 /// Print what `clean` did in `dir`.
 pub(super) fn report_cleaned(dir: &Path, cleaned: &io::drafts::Cleaned) {
-    println!("Deleted {} drafts from {}.", cleaned.deleted, dir.display());
+    let dir = printable(&dir.display().to_string(), false);
+    println!("Deleted {} drafts from {dir}.", cleaned.deleted);
     for name in &cleaned.kept {
-        println!("kept    {name}: it no longer holds the letter HadesHelm wrote");
+        println!(
+            "kept    {}: it no longer holds the letter HadesHelm wrote",
+            printable(name, false)
+        );
     }
     for name in &cleaned.unconfirmed {
-        println!("check   {name}: its write never finished recording; delete it if unwanted");
+        println!(
+            "check   {}: its write never finished recording; delete it if unwanted",
+            printable(name, false)
+        );
     }
     for name in &cleaned.leftovers {
-        println!("check   {name}: left by a write that stopped part-way; delete it if unwanted");
+        println!(
+            "check   {}: left by a write that stopped part-way; delete it if unwanted",
+            printable(name, false)
+        );
     }
     for name in &cleaned.unrecorded {
-        println!("check   {name}: HadesHelm has no record of writing it; delete it if unwanted");
+        println!(
+            "check   {}: HadesHelm has no record of writing it; delete it if unwanted",
+            printable(name, false)
+        );
     }
 }
 

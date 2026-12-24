@@ -6,6 +6,11 @@
 
 use super::*;
 
+use hadeshelm::core::audit::{self, AuditKind};
+use hadeshelm::core::profile::Profile;
+use hadeshelm::core::sha256;
+use hadeshelm::core::tracker::State;
+
 #[test]
 fn audit_verifies_encrypted_vault_empty_and_populated_states() {
     let tmp = tempfile::tempdir().unwrap();
@@ -170,4 +175,134 @@ fn audit_export_cli_accepts_early_format_2_days() {
     let parsed: serde_json::Value = serde_json::from_slice(&verify.stdout).unwrap();
     assert_eq!(parsed["chain_verified"], true);
     assert_eq!(parsed["count"], 1);
+}
+
+#[test]
+fn audit_list_escapes_terminal_controls() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut state = State::new(Profile::default());
+    audit::append(
+        &mut state.audit,
+        jiff::civil::date(2026, 11, 2),
+        "tag\u{1b}[2J",
+        "entry\u{1b}[31m",
+        AuditKind::Sent,
+        "detail\u{1b}]0;x\u{7}\nforged".to_owned(),
+    );
+    let summary = audit::verify_chain(&state.audit).unwrap();
+    let export_path = tmp.path().join("hostile.toml");
+    let export_bytes = toml::to_string(&state).unwrap();
+    fs::write(&export_path, &export_bytes).unwrap();
+    let digest = sha256(export_bytes.as_bytes());
+    let manifest_path = tmp.path().join("hostile.toml.sha256");
+    fs::write(
+        &manifest_path,
+        audit::format_manifest("2026-11-02", &summary, &[("hostile.toml", &digest)]),
+    )
+    .unwrap();
+
+    let out = hadeshelm(
+        tmp.path(),
+        &["audit", "--export", export_path.to_str().unwrap(), "--list"],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("Companion manifest OK:"), "{stdout:?}");
+    assert!(!stdout.contains(['\u{1b}', '\u{7}']), "{stdout:?}");
+    for shown in [
+        r"tag\u{1b}[2J",
+        r"entry\u{1b}[31m",
+        r"detail\u{1b}]0;x\u{7}\u{a}forged",
+    ] {
+        assert!(stdout.contains(shown), "missing {shown:?}: {stdout:?}");
+    }
+}
+
+#[test]
+fn audit_manifest_escapes_unsafe_control_and_bidi_filenames() {
+    let tmp = tempfile::tempdir().unwrap();
+    let digest = "a".repeat(64);
+    let cases = [
+        (
+            "osc.sha256",
+            format!("{digest}  bad\u{1b}]0;x\u{7}.toml\n"),
+            r"bad\u{1b}]0;x\u{7}.toml",
+        ),
+        (
+            "bidi.sha256",
+            format!("{digest}  bad\u{202e}\u{200b}txt.toml\n"),
+            r"bad\u{202e}\u{200b}txt.toml",
+        ),
+    ];
+    for (file, body, expected) in cases {
+        let path = tmp.path().join(file);
+        fs::write(&path, body).unwrap();
+        let out = hadeshelm(
+            tmp.path(),
+            &["audit", "--manifest", path.to_str().unwrap()],
+            "",
+        );
+        assert_eq!(out.status.code(), Some(1));
+        let stderr = text(&out.stderr);
+        assert!(
+            !stderr.contains(['\u{1b}', '\u{7}', '\u{202e}', '\u{200b}']),
+            "{stderr:?}"
+        );
+        assert!(
+            stderr.contains(expected),
+            "missing {expected:?}: {stderr:?}"
+        );
+    }
+}
+
+#[test]
+fn audit_json_escapes_c1_bidi_and_line_separator_controls() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut state = State::new(Profile::default());
+    audit::append(
+        &mut state.audit,
+        jiff::civil::date(2026, 11, 2),
+        "tag\u{85}",
+        "entry\u{202e}",
+        AuditKind::Sent,
+        "detail\u{2028}\u{200b}".to_owned(),
+    );
+    let dir = tmp.path().join("dir-\u{202e}");
+    fs::create_dir_all(&dir).unwrap();
+    let export_path = dir.join("export.toml");
+    let export_bytes = toml::to_string(&state).unwrap();
+    fs::write(&export_path, &export_bytes).unwrap();
+    let manifest_path = dir.join("export.toml.sha256");
+    let summary = audit::verify_chain(&state.audit).unwrap();
+    let digest = sha256(export_bytes.as_bytes());
+    fs::write(
+        &manifest_path,
+        audit::format_manifest("2026-11-02", &summary, &[("export.toml", &digest)]),
+    )
+    .unwrap();
+
+    let out = hadeshelm(
+        tmp.path(),
+        &[
+            "audit",
+            "--export",
+            export_path.to_str().unwrap(),
+            "--list",
+            "--json",
+        ],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(
+        !stdout.contains(['\u{85}', '\u{202e}', '\u{2028}', '\u{200b}']),
+        "{stdout:?}"
+    );
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(parsed["entries"][0]["tag"], r"tag\u{85}");
+    assert_eq!(parsed["entries"][0]["entry"], r"entry\u{202e}");
+    assert_eq!(parsed["entries"][0]["detail"], r"detail\u{2028}\u{200b}");
+    let mpath = parsed["manifest"]["path"].as_str().unwrap();
+    assert!(mpath.contains(r"dir-\u{202e}"), "{mpath:?}");
 }

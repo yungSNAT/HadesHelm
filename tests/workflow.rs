@@ -341,6 +341,43 @@ fn clean_reports_a_draft_it_has_no_record_of_and_leaves_it() {
 }
 
 #[test]
+fn clean_escapes_hostile_leftover_filename() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("drafts");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&dir)
+            .unwrap();
+    }
+    #[cfg(not(unix))]
+    fs::create_dir_all(&dir).unwrap();
+    #[cfg(unix)]
+    let (leftover, expected) = (
+        ".example-HH-\u{1b}[2J.eml.42.tmp",
+        r".example-HH-\u{1b}[2J.eml.42.tmp",
+    );
+    #[cfg(not(unix))]
+    let (leftover, expected) = (
+        ".example-HH-\u{202e}.eml.42.tmp",
+        r".example-HH-\u{202e}.eml.42.tmp",
+    );
+    fs::write(dir.join(leftover), "interrupted letter").unwrap();
+
+    let out = hadeshelm(tmp.path(), &["clean", "--out", dir.to_str().unwrap()], "");
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(!stdout.contains(['\u{1b}', '\u{202e}']), "{stdout:?}");
+    assert!(
+        stdout.contains(&format!("check   {expected}:")),
+        "{stdout:?}"
+    );
+}
+
+#[test]
 fn draft_without_a_profile_says_to_run_init() {
     let tmp = tempfile::tempdir().unwrap();
     let args = [
