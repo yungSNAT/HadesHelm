@@ -150,3 +150,79 @@ fn verify_export_accepts_early_format_2_days_and_rejects_malformed_toml() {
     assert!(err.contains("not a valid HadesHelm state export"), "{err}");
     assert!(!err.contains("SENTINEL-SYNTAX-PII"), "PII leaked: {err}");
 }
+
+#[test]
+fn listed_file_reads_enforce_size_limits() {
+    let tmp = tempfile::tempdir().unwrap();
+    let summary = audit::verify_chain(&sample_state().audit).unwrap();
+
+    // 2 MiB listed file rejected against a 1 MiB limit, naming file and limit.
+    let big_bytes = vec![b'a'; 2 * 1024 * 1024];
+    fs::write(tmp.path().join("large.toml"), &big_bytes).unwrap();
+    let big_manifest = tmp.path().join("large.sha256");
+    let big_sha = sha256(&big_bytes);
+    fs::write(
+        &big_manifest,
+        audit::format_manifest("2026-12-24", &summary, &[("large.toml", &big_sha)]),
+    )
+    .unwrap();
+    let err = verify::verify_manifest_entries(&big_manifest, None, 1024 * 1024).unwrap_err();
+    assert!(err.contains("large.toml") && err.contains("1 MiB"), "{err}");
+
+    // 1 KiB listed file verifies cleanly under the same 1 MiB limit.
+    let small_bytes = vec![b'b'; 1024];
+    fs::write(tmp.path().join("small.toml"), &small_bytes).unwrap();
+    let small_manifest = tmp.path().join("small.sha256");
+    let small_sha = sha256(&small_bytes);
+    fs::write(
+        &small_manifest,
+        audit::format_manifest("2026-12-24", &summary, &[("small.toml", &small_sha)]),
+    )
+    .unwrap();
+    let checked = verify::verify_manifest_entries(&small_manifest, None, 1024 * 1024).unwrap();
+    assert_eq!(checked.files, vec!["small.toml"]);
+}
+
+#[test]
+fn manifest_reads_enforce_size_limits() {
+    let tmp = tempfile::tempdir().unwrap();
+    let summary = audit::verify_chain(&sample_state().audit).unwrap();
+    let small_bytes = vec![b'b'; 1024];
+    fs::write(tmp.path().join("small.toml"), &small_bytes).unwrap();
+    let small_sha = sha256(&small_bytes);
+    let base_manifest =
+        audit::format_manifest("2026-12-24", &summary, &[("small.toml", &small_sha)]);
+    let pad_len = MAX_MANIFEST as usize - base_manifest.len() - 2; // leading "# "
+
+    let exact_manifest = tmp.path().join("exact.sha256");
+    fs::write(
+        &exact_manifest,
+        format!("{base_manifest}# {}", "x".repeat(pad_len)),
+    )
+    .unwrap();
+    assert_eq!(fs::metadata(&exact_manifest).unwrap().len(), MAX_MANIFEST);
+    let exact = verify::verify_manifest_entries(&exact_manifest, None, 1024 * 1024).unwrap();
+    assert_eq!(exact.files, vec!["small.toml"]);
+
+    let over_manifest = tmp.path().join("over.sha256");
+    fs::write(
+        &over_manifest,
+        format!("{base_manifest}# {}", "x".repeat(pad_len + 1)),
+    )
+    .unwrap();
+    assert_eq!(
+        fs::metadata(&over_manifest).unwrap().len(),
+        MAX_MANIFEST + 1
+    );
+    let err = verify::verify_manifest_entries(&over_manifest, None, 1024 * 1024).unwrap_err();
+    assert!(
+        err.contains("over.sha256") && err.contains("64 KiB"),
+        "{err}"
+    );
+
+    // Oversized manifest inside an escalation bundle dir is skipped safely by forget discovery.
+    let bundle_dir = tmp.path().join("hadeshelm-escalation-HH-OVER1-2026-12-24");
+    fs::create_dir(&bundle_dir).unwrap();
+    fs::copy(&over_manifest, bundle_dir.join("manifest.sha256")).unwrap();
+    assert!(own_escalation_bundles(tmp.path()).unwrap().is_empty());
+}
