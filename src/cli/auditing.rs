@@ -41,21 +41,22 @@ pub(super) fn audit_command(args: &AuditArgs) -> Result<(), String> {
 }
 
 fn print_manifest_result(manifest: &bundle::ManifestCheck, as_json: bool) -> Result<(), String> {
+    let path = printable(&manifest.manifest.display().to_string(), false);
     if as_json {
+        let files: Vec<String> = manifest.files.iter().map(|f| printable(f, false)).collect();
         let out = json!({
             "manifest_verified": true,
-            "manifest": manifest.manifest.display().to_string(),
-            "files": manifest.files,
+            "manifest": path,
+            "files": files,
         });
         println!("{}", serde_json::to_string_pretty(&out).expect("json"));
     } else {
         println!(
-            "Manifest OK: {} ({} file(s) verified).",
-            manifest.manifest.display(),
+            "Manifest OK: {path} ({} file(s) verified).",
             manifest.files.len()
         );
         for file in &manifest.files {
-            println!("  ok  {file}");
+            println!("  ok  {}", printable(file, false));
         }
     }
     Ok(())
@@ -77,13 +78,24 @@ fn print_chain_json(
         "manifest_verified": manifest.is_some(),
     });
     if let Some(manifest) = manifest {
+        let files: Vec<String> = manifest.files.iter().map(|f| printable(f, false)).collect();
         out["manifest"] = json!({
-            "path": manifest.manifest.display().to_string(),
-            "files": manifest.files,
+            "path": printable(&manifest.manifest.display().to_string(), false),
+            "files": files,
         });
     }
     if list {
-        out["entries"] = json!(entries);
+        let safe_entries: Vec<Value> = entries
+            .iter()
+            .map(|item| {
+                let mut obj = json!(item);
+                obj["tag"] = json!(printable(&item.tag, false));
+                obj["entry"] = json!(printable(&item.entry, false));
+                obj["detail"] = json!(printable(&item.detail, false));
+                obj
+            })
+            .collect();
+        out["entries"] = json!(safe_entries);
     }
     println!("{}", serde_json::to_string_pretty(&out).expect("json"));
 }
@@ -111,7 +123,7 @@ fn print_chain_result(
     if let Some(manifest) = manifest {
         println!(
             "Companion manifest OK: {} ({} file(s) verified).",
-            manifest.manifest.display(),
+            printable(&manifest.manifest.display().to_string(), false),
             manifest.files.len()
         );
     } else if is_export {

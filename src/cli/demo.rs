@@ -15,7 +15,7 @@ pub(super) fn run_demo(args: &DemoArgs) -> Result<(), String> {
         bundle::write_new_file(path, html.as_bytes(), false).map_err(|e| e.to_string())?;
         println!(
             "Wrote synthetic HTML demo preview (example.com fixtures only) to {}.",
-            path.display()
+            printable(&path.display().to_string(), false)
         );
         return Ok(());
     }

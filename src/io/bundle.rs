@@ -14,6 +14,7 @@ use serde::Serialize;
 
 use crate::core::audit::{self, AuditEntry, AuditSummary, LEGACY_MANIFEST_HEADER, MANIFEST_HEADER};
 use crate::core::letters;
+use crate::core::printable;
 use crate::core::register::Entry;
 use crate::core::sha256;
 use crate::core::tracker::{Message, State};
@@ -51,8 +52,9 @@ pub fn validate_export_basename(path: &Path) -> io::Result<String> {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             format!(
-                "export filename `{name}` cannot be safely recorded in a SHA-256 manifest; \
-                 nothing was exported"
+                "export filename `{}` cannot be safely recorded in a SHA-256 manifest; \
+                 nothing was exported",
+                printable(name, false)
             ),
         ));
     }

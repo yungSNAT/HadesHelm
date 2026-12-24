@@ -20,7 +20,6 @@ use crate::core::embedded;
 use crate::core::form;
 use crate::core::law::{self, Deadline};
 use crate::core::letters::{self, Letter, Request};
-use crate::core::named;
 use crate::core::plan::{self, Selection, Step};
 use crate::core::profile::Profile;
 use crate::core::register::{
@@ -28,6 +27,7 @@ use crate::core::register::{
     Severity,
 };
 use crate::core::tracker::{self, DraftFile, Message, Send};
+use crate::core::{hidden, named, printable};
 use crate::io;
 use crate::io::prompt::Input;
 use crate::io::state::{self, State};
@@ -251,11 +251,17 @@ fn warn_exposed(dir: &Path, (folder, holds): Folder) {
     for exposure in io::exposure::exposures(dir, &roots) {
         let (place, consequence) = match exposure {
             io::exposure::Exposure::Git { root } => (
-                format!("the Git working tree at {}", io::exposure::display(&root)),
+                format!(
+                    "the Git working tree at {}",
+                    printable(&io::exposure::display(&root), false)
+                ),
                 "committed",
             ),
             io::exposure::Exposure::Sync { service, root } => (
-                format!("the {service} folder at {}", io::exposure::display(&root)),
+                format!(
+                    "the {service} folder at {}",
+                    printable(&io::exposure::display(&root), false)
+                ),
                 "uploaded",
             ),
         };
@@ -376,10 +382,11 @@ fn check_file(file: &Path, reply: bool, json: bool) -> Result<(), String> {
         CHECK_LIMITS
     };
     let failed = |why: String| format!("{why}\n{limits}\n{LEGAL_NOTICE}");
-    let text = std::fs::read_to_string(file)
-        .map_err(|e| failed(format!("cannot read {}: {e}", file.display())))?;
+    let shown = printable(&file.display().to_string(), false);
+    let text =
+        std::fs::read_to_string(file).map_err(|e| failed(format!("cannot read {shown}: {e}")))?;
     if let Some(why) = check::refusal(&text) {
-        return Err(failed(format!("cannot check {}: {why}", file.display())));
+        return Err(failed(format!("cannot check {shown}: {why}")));
     }
     let flags = if reply {
         check::check_reply(&text)
@@ -422,7 +429,10 @@ fn registry_command(path: Option<PathBuf>) -> ExitCode {
         Some(dir) => match io::register::load(&dir) {
             Ok(files) => registry_check(&files, &dir.display().to_string()),
             Err(e) => {
-                eprintln!("error: cannot read {}: {e}", dir.display());
+                eprintln!(
+                    "error: cannot read {}: {e}",
+                    printable(&dir.display().to_string(), false)
+                );
                 ExitCode::FAILURE
             }
         },
@@ -441,16 +451,10 @@ fn registry_check(files: &RegisterFiles, place_name: &str) -> ExitCode {
         } else {
             format!("{place_name}/{}", finding.file)
         };
-        // A TOML error spans lines. The indent stops text from a file starting its own.
-        let message: Vec<String> = finding
-            .message
-            .lines()
-            .map(|line| printable(line, false))
-            .collect();
         eprintln!(
             "{label}: {}: {}",
             printable(&place, false),
-            message.join("\n  ")
+            printable(&finding.message, false)
         );
     }
     println!(
