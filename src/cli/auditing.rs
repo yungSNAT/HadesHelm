@@ -124,9 +124,9 @@ fn print_chain_result(
                 item.seq,
                 item.recorded_on,
                 named(item.kind),
-                item.tag,
-                item.entry,
-                item.detail,
+                printable(&item.tag, false),
+                printable(&item.entry, false),
+                printable(&item.detail, false),
                 &item.hash[..12]
             );
         }

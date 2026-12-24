@@ -171,3 +171,39 @@ fn audit_export_cli_accepts_early_format_2_days() {
     assert_eq!(parsed["chain_verified"], true);
     assert_eq!(parsed["count"], 1);
 }
+
+#[test]
+fn audit_list_escapes_terminal_controls() {
+    use ::hadeshelm::core::audit::{self, AuditKind};
+    use ::hadeshelm::core::profile::Profile;
+    use ::hadeshelm::core::tracker::State;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut state = State::new(Profile::default());
+    audit::append(
+        &mut state.audit,
+        jiff::civil::date(2026, 11, 2),
+        "tag\u{1b}[2J",
+        "entry\u{1b}[31m",
+        AuditKind::Sent,
+        "detail\u{1b}]0;x\u{7}\nforged".to_owned(),
+    );
+    let export_path = tmp.path().join("hostile.toml");
+    fs::write(&export_path, toml::to_string(&state).unwrap()).unwrap();
+
+    let out = hadeshelm(
+        tmp.path(),
+        &["audit", "--export", export_path.to_str().unwrap(), "--list"],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(!stdout.contains(['\u{1b}', '\u{7}']), "{stdout:?}");
+    for shown in [
+        r"tag\u{1b}[2J",
+        r"entry\u{1b}[31m",
+        r"detail\u{1b}]0;x\u{7}\u{a}forged",
+    ] {
+        assert!(stdout.contains(shown), "missing {shown:?}: {stdout:?}");
+    }
+}

@@ -441,7 +441,17 @@ fn registry_check(files: &RegisterFiles, place_name: &str) -> ExitCode {
         } else {
             format!("{place_name}/{}", finding.file)
         };
-        eprintln!("{label}: {place}: {}", finding.message);
+        // A TOML error spans lines. The indent stops text from a file starting its own.
+        let message: Vec<String> = finding
+            .message
+            .lines()
+            .map(|line| printable(line, false))
+            .collect();
+        eprintln!(
+            "{label}: {}: {}",
+            printable(&place, false),
+            message.join("\n  ")
+        );
     }
     println!(
         "Checked {} entries and {} packs; errors: {}, warnings: {}.",

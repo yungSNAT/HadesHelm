@@ -271,7 +271,7 @@ fn label_text(label: &str) -> &str {
 }
 
 /// Escape control characters even in arguments. Keep the full path or URL intact.
-fn printable(text: &str, field: bool) -> String {
+pub(super) fn printable(text: &str, field: bool) -> String {
     let mut shown = String::new();
     let mut space = false;
     let mut left = if field { MAX_LABEL } else { usize::MAX };

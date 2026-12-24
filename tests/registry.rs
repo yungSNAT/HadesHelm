@@ -773,3 +773,39 @@ fn check_form_merges_repeated_identical_radio_group_fields() {
     assert_eq!(fields[0]["required"], true);
     assert!(fields[1].get("options").is_none());
 }
+
+#[test]
+fn registry_finding_escapes_terminal_controls() {
+    let tmp = tempfile::tempdir().unwrap();
+    let fixture = include_str!("fixtures/registry/no-source/no-source-au.toml").replace(
+        "verified_at = 2026-10-24",
+        "verified_at = 2026-10-24\nsources = [\"\\u001b[2J\\nerror: forged\"]",
+    );
+    std::fs::write(tmp.path().join("no-source-au.toml"), fixture).unwrap();
+    let out = registry_check(tmp.path().to_str().unwrap());
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = text(&out.stderr);
+    assert!(!stderr.contains('\u{1b}'), "{stderr:?}");
+    assert!(stderr.contains(r"source `\u{1b}[2J"), "{stderr:?}");
+    // A line break from the file cannot start a line that looks like another finding.
+    assert!(
+        !stderr.lines().any(|line| line.starts_with("error: forged")),
+        "{stderr:?}"
+    );
+}
+
+#[test]
+fn registry_toml_error_keeps_its_lines_and_escapes_terminal_controls() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("broken-au.toml"), "id = \u{1b}[2J\n").unwrap();
+    let out = registry_check(tmp.path().to_str().unwrap());
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = text(&out.stderr);
+    assert!(!stderr.contains('\u{1b}'), "{stderr:?}");
+    assert!(stderr.contains(r"\u{1b}[2J"), "{stderr:?}");
+    // The parser's source excerpt stays on lines of its own, under the finding.
+    assert!(
+        stderr.lines().any(|line| line.starts_with("  1 |")),
+        "{stderr:?}"
+    );
+}
