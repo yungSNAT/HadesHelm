@@ -276,6 +276,9 @@ fn format_limit_and_hash_reader_cover_byte_limits_and_read_errors() {
         io::ErrorKind::PermissionDenied
     );
 
+    let mut exact = ScriptedRead(vec![Ok(b"abcd"), Ok(b"")]);
+    assert_eq!(hash_reader(&mut exact, path, 4).unwrap(), sha256(b"abcd"));
+
     let mut over = ScriptedRead(vec![Ok(b"abcd")]);
     let err = hash_reader(&mut over, path, 3).unwrap_err();
     assert_eq!(err.kind(), io::ErrorKind::InvalidData);
