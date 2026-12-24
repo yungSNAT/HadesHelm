@@ -4,6 +4,7 @@
   --platinum: #e5e4e2;
   --gold: #ffd32a;
   --crimson: #990024;
+  color-scheme: dark;
 }
 
 * {
@@ -15,6 +16,7 @@ body {
   background: var(--black);
   color: var(--platinum);
   font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
 }
 
 header,
@@ -80,11 +82,22 @@ a:focus-visible {
   text-decoration: none;
 }
 
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
 li + li {
   margin-top: 0.5rem;
 }
 
 pre {
+  white-space: pre-wrap;
   overflow-x: auto;
   padding: 1rem;
   border: 1px solid var(--platinum);
@@ -94,6 +107,11 @@ pre {
 code {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 0.95em;
+}
+
+/* Keeps an option or a letter's tag in one piece. */
+.flag {
+  white-space: nowrap;
 }
 
 /* The register page (register.html). */
@@ -119,6 +137,11 @@ code {
 .table-wrap:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
+}
+
+/* A search that finds nothing hides every row, so the empty table goes too. */
+.table-wrap:not(:has(tbody tr:not([hidden]))) {
+  display: none;
 }
 
 .table-wrap {
@@ -152,6 +175,99 @@ thead th {
 td.date {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* On a phone each row is a block, with every cell after the first under its column's name.
+   Just above this width the tracker's 6 columns still fit beside a scroll bar. */
+@media (max-width: 44em) {
+  #register thead,
+  #tracker thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #register,
+  #tracker,
+  #register caption,
+  #tracker caption,
+  #register tbody,
+  #tracker tbody,
+  #register tr:not([hidden]),
+  #tracker tr:not([hidden]),
+  #register td,
+  #tracker td {
+    display: block;
+  }
+
+  #register tr,
+  #tracker tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--platinum);
+  }
+
+  #register td,
+  #tracker td {
+    padding: 0;
+    border: 0;
+  }
+
+  #register td.date,
+  #tracker td.date {
+    white-space: normal;
+  }
+
+  #register td::before,
+  #tracker td::before {
+    font-weight: 600;
+  }
+
+  #register td:nth-child(n + 4) {
+    display: inline-block;
+  }
+
+  #register td:nth-child(n + 4):not(:last-child) {
+    margin-right: 1.5rem;
+  }
+
+  #register td:nth-child(2)::before {
+    content: "Kinds: ";
+  }
+
+  #register td:nth-child(3)::before {
+    content: "Route: ";
+  }
+
+  #register td:nth-child(4)::before {
+    content: "Effort: ";
+  }
+
+  #register td:nth-child(5)::before {
+    content: "Checked: ";
+  }
+
+  #tracker td:nth-child(2)::before {
+    content: "Business: ";
+  }
+
+  #tracker td:nth-child(3)::before {
+    content: "Status: ";
+  }
+
+  #tracker td:nth-child(4)::before {
+    content: "Sent: ";
+  }
+
+  #tracker td:nth-child(5)::before {
+    content: "Guide / due date: ";
+  }
+
+  #tracker td:nth-child(6)::before {
+    content: "Next step: ";
+  }
 }
 
 footer {

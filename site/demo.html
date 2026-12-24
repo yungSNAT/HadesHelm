@@ -7,14 +7,25 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <title>HadesHelm demo: fictional Privacy Act plan, letter and tracker</title>
 <meta name="description" content="Walk through a fictional HadesHelm run using synthetic Australian details: plan output, a Privacy Act direct-marketing letter, and an encrypted tracker view.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HadesHelm demo: fictional Privacy Act plan, letter and tracker">
+<meta property="og:description" content="Walk through a fictional HadesHelm run using synthetic Australian details: plan output, a Privacy Act direct-marketing letter, and an encrypted tracker view.">
+<meta property="og:url" content="https://yungsnat.github.io/HadesHelm/demo.html">
+<meta property="og:image" content="https://yungsnat.github.io/HadesHelm/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HadesHelm. Privacy Act requests to data brokers, sent by you. Pixel art of a Corinthian helm beside the HadesHelm wordmark.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="button skip" href="#main">Skip to the main content</a>
 <header>
   <p><a href="./">HadesHelm home</a> · <a href="register.html">Search the register</a></p>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <h1>Fictional demo</h1>
   <p>This walkthrough uses synthetic details for a fictional person in Australia (<strong>Alex Sample</strong>, <code>alex.sample@example.invalid</code>, 10 Example Street, Melbourne VIC 3000) so you can preview what HadesHelm produces before installing it. HadesHelm sends nothing itself; you review and send every request from your own mailbox. You can also run <code>hadeshelm demo</code> locally for a zero-PII dry run.</p>
 
@@ -59,15 +70,15 @@ Alex Sample</code></pre>
     <h2 id="demo-tracker">3. Track sent dates, response guide dates and escalation</h2>
     <p>Once you send a drafted letter from your own email program, record it by its subject tag with <code>hadeshelm sent HH-7K3QX</code>, record replies with <code>hadeshelm reply HH-7K3QX &lt;status&gt;</code>, and check what is due next with <code>hadeshelm status</code>. HadesHelm shows either the statutory deadline (where Part IIIA sets one) or the OAIC 30-day response guide date (for APP 7 requests), plus the external dispute resolution scheme to use before complaining to the OAIC.</p>
     <div class="table-wrap" role="region" aria-labelledby="tracker-caption" tabindex="0">
-      <table>
+      <table id="tracker">
         <caption id="tracker-caption">Sample tracker state (fictional run, illustrative)</caption>
         <thead>
         <tr><th scope="col">Tag</th><th scope="col">Business</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Guide / due date</th><th scope="col">Next step</th></tr>
         </thead>
         <tbody>
-        <tr><td><code>HH-7K3QX</code></td><td>Example Data Broker Pty Ltd</td><td>Waiting</td><td class="date">2026-11-01</td><td class="date">2026-12-01 (OAIC guide)</td><td>Follow up or complain to OAIC after guide date</td></tr>
-        <tr><td><code>HH-9M2LP</code></td><td>Sample Telco Pty Ltd</td><td>Action needed</td><td class="date">2026-11-01</td><td class="date">2026-12-01 (OAIC guide)</td><td>Escalate to TIO if unresolved</td></tr>
-        <tr><td><code>HH-4V8RN</code></td><td>Synthetic Credit Bureau</td><td>Waiting</td><td class="date">2026-11-02</td><td class="date">2026-12-02 (Part IIIA)</td><td>Review credit access reply within statutory period</td></tr>
+        <tr><td><code class="flag">HH-7K3QX</code></td><td>Example Data Broker Pty Ltd</td><td>Waiting</td><td class="date">2026-11-01</td><td class="date">2026-12-01 (OAIC guide)</td><td>Follow up or complain to OAIC after guide date</td></tr>
+        <tr><td><code class="flag">HH-9M2LP</code></td><td>Sample Telco Pty Ltd</td><td>Action needed</td><td class="date">2026-11-01</td><td class="date">2026-12-01 (OAIC guide)</td><td>Escalate to TIO if unresolved</td></tr>
+        <tr><td><code class="flag">HH-4V8RN</code></td><td>Synthetic Credit Bureau</td><td>Waiting</td><td class="date">2026-11-02</td><td class="date">2026-12-02 (Part IIIA)</td><td>Review credit access reply within statutory period</td></tr>
         </tbody>
       </table>
     </div>

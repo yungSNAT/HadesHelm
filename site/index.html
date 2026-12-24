@@ -7,18 +7,29 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <title>HadesHelm: Privacy Act requests to data brokers, sent by you</title>
 <meta name="description" content="HadesHelm is a free tool for people in Australia. It prepares Privacy Act requests to data brokers, recruiters and other businesses for you to send from your own mailbox, and keeps your details on your computer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HadesHelm: Privacy Act requests to data brokers, sent by you">
+<meta property="og:description" content="HadesHelm is a free tool for people in Australia. It prepares Privacy Act requests to data brokers, recruiters and other businesses for you to send from your own mailbox, and keeps your details on your computer.">
+<meta property="og:url" content="https://yungsnat.github.io/HadesHelm/">
+<meta property="og:image" content="https://yungsnat.github.io/HadesHelm/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HadesHelm. Privacy Act requests to data brokers, sent by you. Pixel art of a Corinthian helm beside the HadesHelm wordmark.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="button skip" href="#main">Skip to the main content</a>
 <header>
   <picture>
-    <source media="(max-width: 600px)" srcset="banner-phone.svg">
-    <img src="banner.svg" alt="HadesHelm. Privacy Act requests to data brokers, sent by you. Pixel art of a Corinthian helm beside the HadesHelm wordmark.">
+    <source media="(max-width: 600px)" srcset="banner-phone.svg" width="720" height="522">
+    <img src="banner.svg" width="1200" height="412" alt="HadesHelm. Privacy Act requests to data brokers, sent by you. Pixel art of a Corinthian helm beside the HadesHelm wordmark.">
   </picture>
   <p class="tagline"><em>A helm of invisibility for your details.</em></p>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <section aria-labelledby="what">
     <h1 id="what">Ask Australian businesses to stop using your details</h1>
     <p>HadesHelm is a free tool for people in Australia. It prepares requests under the Privacy Act to data brokers, recruiters and other businesses, and you send each one from your own mailbox. Your details stay on your computer, encrypted under your passphrase.</p>
@@ -58,9 +69,9 @@
   <section aria-labelledby="start">
     <h2 id="start">Start</h2>
     <p>Download the archive for your computer (Linux, macOS or Windows, x86_64 or arm64) from the <a href="https://github.com/yungSNAT/HadesHelm/releases/latest">latest release</a>, check it against the release's <code>SHA256SUMS</code> and unpack the <code>hadeshelm</code> executable. The <a href="https://github.com/yungSNAT/HadesHelm#install">README</a> lists each archive and the commands. Then this shows what HadesHelm would send. It needs none of your details and sends nothing.</p>
-    <pre><code>hadeshelm plan --pack start-here</code></pre>
+    <pre><code>hadeshelm plan <span class="flag">--pack</span> start-here</code></pre>
     <p>To build it yourself instead, you need <a href="https://git-scm.com/">Git</a> and <a href="https://rustup.rs/">Rust</a>:</p>
-    <pre><code>cargo install --git https://github.com/yungSNAT/HadesHelm hadeshelm --locked</code></pre>
+    <pre><code>cargo install <span class="flag">--git</span> https://github.com/yungSNAT/HadesHelm hadeshelm <span class="flag">--locked</span></code></pre>
     <p>That installs the latest commit on the default branch. To build from a clone instead, run <code>git clone https://github.com/yungSNAT/HadesHelm</code>, then <code>cargo install --locked --path .</code> inside it.</p>
     <p>The <a href="https://github.com/yungSNAT/HadesHelm#use">README</a> shows the next steps: <code>hadeshelm init</code> for your encrypted profile, then <code>hadeshelm draft</code>.</p>
   </section>
