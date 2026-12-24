@@ -225,34 +225,11 @@ fn serve(status: &str, media: &str, body: &str) -> (String, JoinHandle<()>) {
 }
 
 #[test]
-fn evidence_hash_keeps_successful_results_when_another_url_fails() {
-    let fixture = Fixture::new("evidence-hash");
-    let (binary, binary_server) = serve("200 OK", "application/octet-stream", "abc");
-    let (short, short_server) = serve("200 OK", "text/html", "<main>Too short</main>");
-    let out = fixture
-        .command()
-        .args(["evidence-hash", &binary, &short])
-        .env("NO_PROXY", "127.0.0.1")
-        .env("no_proxy", "127.0.0.1")
-        .output()
-        .unwrap();
-    assert_eq!(out.status.code(), Some(1), "{out:?}");
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert_eq!(
-        stdout.trim_end(),
-        format!("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  {binary}")
-    );
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains(&format!("error: {short}: only ")));
-    assert!(stderr.contains("the page may need a browser"));
-    binary_server.join().unwrap();
-    short_server.join().unwrap();
-}
-
-#[test]
-fn evidence_hash_succeeds_when_every_url_hashes() {
-    let fixture = Fixture::new("evidence-hash-success");
-    let (url, server) = serve("200 OK", "application/octet-stream", "abc");
+fn evidence_hash_refuses_loopback_without_connecting() {
+    let fixture = Fixture::new("evidence-hash-loopback");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
     let out = fixture
         .command()
         .args(["evidence-hash", &url])
@@ -260,13 +237,14 @@ fn evidence_hash_succeeds_when_every_url_hashes() {
         .env("no_proxy", "127.0.0.1")
         .output()
         .unwrap();
-    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(out.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("not a public address"), "{stderr}");
     assert_eq!(
-        String::from_utf8_lossy(&out.stdout).trim_end(),
-        format!("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  {url}")
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
     );
-    assert!(out.stderr.is_empty());
-    server.join().unwrap();
 }
 
 #[test]

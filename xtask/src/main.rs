@@ -125,14 +125,13 @@ impl std::fmt::Display for PageError {
 /// Fetch `url`. Its evidence hash is SHA-256 of its normalised main text, or of the raw
 /// bytes for a non-HTML response.
 fn evidence_page(agent: &ureq::Agent, url: &str) -> Result<Page, PageError> {
-    let mut response = agent
-        .get(url)
-        .header("User-Agent", USER_AGENT)
-        .call()
-        .map_err(|e| match e {
-            ureq::Error::StatusCode(401 | 403 | 429) => PageError::Refused(e.to_string()),
-            _ => PageError::Failed(e.to_string()),
-        })?;
+    let mut response = get_same_host(agent, url).map_err(|e| match e {
+        RedirectError::Request(e @ ureq::Error::StatusCode(401 | 403 | 429)) => {
+            PageError::Refused(e.to_string())
+        }
+        RedirectError::Request(e) => PageError::Failed(e.to_string()),
+        RedirectError::Refused(why) => PageError::Failed(why),
+    })?;
     let content_type = response
         .headers()
         .get("content-type")
@@ -184,14 +183,29 @@ fn text_file(id: &str, url: &str, main: &str) -> (String, String) {
 }
 
 fn hash(urls: &[String]) -> ExitCode {
-    let agent = agent(TIMEOUT);
+    hash_with(
+        &guard::form_agent(TIMEOUT),
+        urls,
+        &mut std::io::stdout().lock(),
+        &mut std::io::stderr().lock(),
+    )
+}
+
+fn hash_with(
+    agent: &ureq::Agent,
+    urls: &[String],
+    out: &mut dyn std::io::Write,
+    err: &mut dyn std::io::Write,
+) -> ExitCode {
     let mut failed = false;
     for url in urls {
-        match evidence_page(&agent, url) {
-            Ok(page) => println!("{}  {url}", page.sha256),
+        match evidence_page(agent, url) {
+            Ok(page) => {
+                let _ = writeln!(out, "{}  {url}", page.sha256);
+            }
             Err(e) => {
                 failed = true;
-                eprintln!("error: {url}: {e}");
+                let _ = writeln!(err, "error: {url}: {e}");
             }
         }
     }
@@ -209,6 +223,7 @@ fn drift(
     dir: &Path,
     text_dir: Option<&Path>,
     agent: &ureq::Agent,
+    lookup_agent: &ureq::Agent,
     dns_resolver: &str,
     versions_url: &str,
     legal_pages: &[LegalPage],
@@ -224,8 +239,8 @@ fn drift(
         agent,
         &files.entries,
         text_dir,
-        &|name, record| dns_query(agent, dns_resolver, name, record),
-        &|title| latest_version(agent, versions_url, title),
+        &|name, record| dns_query(lookup_agent, dns_resolver, name, record),
+        &|title| latest_version(lookup_agent, versions_url, title),
         legal_pages,
     );
     print!("{report}");
@@ -489,6 +504,7 @@ fn main() -> ExitCode {
         Some((command, rest)) if command == "evidence-drift" && rest.len() <= 2 => drift(
             Path::new(rest.first().map_or("registry/au", String::as_str)),
             rest.get(1).map(Path::new),
+            &guard::form_agent(TIMEOUT),
             &agent(TIMEOUT),
             DNS_RESOLVER,
             LEGISLATION_VERSIONS,
