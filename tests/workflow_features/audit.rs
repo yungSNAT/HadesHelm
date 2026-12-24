@@ -268,9 +268,19 @@ fn audit_json_escapes_c1_bidi_and_line_separator_controls() {
         AuditKind::Sent,
         "detail\u{2028}\u{200b}".to_owned(),
     );
-    let export_path = tmp.path().join("json-bidi-\u{202e}.toml");
+    let dir = tmp.path().join("dir-\u{202e}");
+    fs::create_dir_all(&dir).unwrap();
+    let export_path = dir.join("export.toml");
     let export_bytes = toml::to_string(&state).unwrap();
     fs::write(&export_path, &export_bytes).unwrap();
+    let manifest_path = dir.join("export.toml.sha256");
+    let summary = audit::verify_chain(&state.audit).unwrap();
+    let digest = sha256(export_bytes.as_bytes());
+    fs::write(
+        &manifest_path,
+        audit::format_manifest("2026-11-02", &summary, &[("export.toml", &digest)]),
+    )
+    .unwrap();
 
     let out = hadeshelm(
         tmp.path(),
@@ -293,4 +303,6 @@ fn audit_json_escapes_c1_bidi_and_line_separator_controls() {
     assert_eq!(parsed["entries"][0]["tag"], r"tag\u{85}");
     assert_eq!(parsed["entries"][0]["entry"], r"entry\u{202e}");
     assert_eq!(parsed["entries"][0]["detail"], r"detail\u{2028}\u{200b}");
+    let mpath = parsed["manifest"]["path"].as_str().unwrap();
+    assert!(mpath.contains(r"dir-\u{202e}"), "{mpath:?}");
 }

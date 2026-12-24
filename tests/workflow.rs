@@ -344,6 +344,16 @@ fn clean_reports_a_draft_it_has_no_record_of_and_leaves_it() {
 fn clean_escapes_hostile_leftover_filename() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("drafts");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&dir)
+            .unwrap();
+    }
+    #[cfg(not(unix))]
     fs::create_dir_all(&dir).unwrap();
     #[cfg(unix)]
     let (leftover, expected) = (

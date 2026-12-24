@@ -221,8 +221,9 @@ pub(super) fn tally(path: &Path, result: std::io::Result<()>, failed: &mut usize
     if let Err(e) = result {
         *failed += 1;
         eprintln!(
-            "error: cannot delete {}: {e}",
-            printable(&path.display().to_string(), false)
+            "error: cannot delete {}: {}",
+            printable(&path.display().to_string(), false),
+            printable(&e.to_string(), false)
         );
     }
 }

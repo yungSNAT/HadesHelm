@@ -224,7 +224,8 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
 }
 
 /// Text from a saved page as it may be shown: each control, bidirectional and line
-/// separator character, and the invisible or blank-looking ones listed below, written as
+/// separator character, and the invisible or blank-looking ones listed in
+/// [`crate::core::hidden`], written as
 /// its `\u{..}` escape and each run of other whitespace as one space, so the page can
 /// neither forge nor hide nor reorder a line, cut at [`crate::core::MAX_LABEL`] characters.
 fn visible(text: &str) -> String {

@@ -157,7 +157,10 @@ fn create_new_file_with(
         let mapped = match e.kind() {
             io::ErrorKind::AlreadyExists => io::Error::new(
                 e.kind(),
-                format!("{} already exists; nothing was written", path.display()),
+                format!(
+                    "{} already exists; nothing was written",
+                    printable(&path.display().to_string(), false)
+                ),
             ),
             _ => e,
         };
