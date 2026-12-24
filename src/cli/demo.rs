@@ -12,10 +12,11 @@ pub(super) fn run_demo(args: &DemoArgs) -> Result<(), String> {
     let snapshot = core_demo::build();
     if let Some(path) = &args.html {
         let html = core_demo::render_html(&snapshot);
-        bundle::write_new_file(path, html.as_bytes(), false).map_err(|e| e.to_string())?;
+        bundle::write_new_file(path, html.as_bytes(), false)
+            .map_err(|e| printable(&e.to_string(), false))?;
         println!(
             "Wrote synthetic HTML demo preview (example.com fixtures only) to {}.",
-            path.display()
+            printable(&path.display().to_string(), false)
         );
         return Ok(());
     }

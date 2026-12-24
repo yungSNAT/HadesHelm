@@ -6,6 +6,7 @@
 //! forms ask and what a selection would send.
 
 use super::*;
+use crate::core::{hidden, printable};
 
 fn matches_query(entry: &Entry, query: &str) -> bool {
     fn compact(text: &str) -> impl Iterator<Item = char> {
@@ -72,8 +73,6 @@ pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Resu
 
 /// The most of a saved form page `registry check-form` reads.
 const MAX_PAGE: u64 = 5 * 1024 * 1024;
-/// Characters of a field's name or label `registry check-form` shows.
-const MAX_LABEL: usize = 60;
 
 /// A form's address and the levers the register says it carries.
 type FormLevers = (String, Vec<Lever>);
@@ -226,38 +225,12 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
 }
 
 /// Text from a saved page as it may be shown: each control, bidirectional and line
-/// separator character, and the invisible or blank-looking ones listed below, written as
+/// separator character, and the invisible or blank-looking ones listed in
+/// [`crate::core::hidden`], written as
 /// its `\u{..}` escape and each run of other whitespace as one space, so the page can
-/// neither forge nor hide nor reorder a line, cut at [`MAX_LABEL`] characters.
+/// neither forge nor hide nor reorder a line, cut at [`crate::core::MAX_LABEL`] characters.
 fn visible(text: &str) -> String {
     printable(text, true)
-}
-
-// Unicode 17 Default_Ignorable_Code_Point, except variation selectors, plus
-// controls, line separators and the blank braille pattern.
-fn hidden(c: char) -> bool {
-    c.is_control()
-        || matches!(
-            c,
-            '\u{ad}'
-                | '\u{34f}'
-                | '\u{61c}'
-                | '\u{115f}'..='\u{1160}'
-                | '\u{17b4}'..='\u{17b5}'
-                | '\u{180e}'
-                | '\u{200b}'..='\u{200f}'
-                | '\u{2028}'..='\u{202e}'
-                | '\u{2060}'..='\u{206f}'
-                | '\u{2800}'
-                | '\u{3164}'
-                | '\u{feff}'
-                | '\u{ffa0}'
-                | '\u{fff0}'..='\u{fff8}'
-                | '\u{1bca0}'..='\u{1bca3}'
-                | '\u{1d173}'..='\u{1d17a}'
-                | '\u{e0000}'..='\u{e00ff}'
-                | '\u{e01f0}'..='\u{e0fff}'
-        )
 }
 
 // Start the preview at the prompt. A selector without a base or a run of hidden
@@ -268,38 +241,6 @@ fn label_text(label: &str) -> &str {
             || hidden(c)
             || matches!(c, '\u{180b}'..='\u{180d}' | '\u{180f}' | '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}')
     })
-}
-
-/// Escape control characters even in arguments. Keep the full path or URL intact.
-fn printable(text: &str, field: bool) -> String {
-    let mut shown = String::new();
-    let mut space = false;
-    let mut left = if field { MAX_LABEL } else { usize::MAX };
-    for c in text.chars() {
-        if left == 0 {
-            break;
-        }
-        // A saved form can rely on a private font that the terminal lacks.
-        let private = matches!(c, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}' | '\u{100000}'..='\u{10fffd}');
-        let escaped = hidden(c) || field && private;
-        if escaped {
-            let escape = c.escape_unicode();
-            if escape.len() > left {
-                shown.push('…');
-                break;
-            }
-            left -= escape.len();
-            shown.extend(escape);
-        } else {
-            if field && space && c.is_whitespace() {
-                continue;
-            }
-            shown.push(if field && c.is_whitespace() { ' ' } else { c });
-            left -= 1;
-        }
-        space = !escaped && c.is_whitespace();
-    }
-    shown
 }
 
 struct GroupedField<'a> {

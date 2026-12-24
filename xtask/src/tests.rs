@@ -316,7 +316,15 @@ fn drift_loads_a_register_and_reports_success_using_local_evidence() {
         r#"{"value":[{"registerId":"TEST-VERSION"}]}"#,
         LAWS.len(),
     );
-    let status = drift(fixture, None, &loopback_agent(), &dns, &versions, &[]);
+    let status = drift(
+        fixture,
+        None,
+        &loopback_agent(),
+        &loopback_agent(),
+        &dns,
+        &versions,
+        &[],
+    );
     std::fs::remove_file(&entry_path).unwrap();
     std::fs::remove_dir(fixture).unwrap();
     assert_eq!(status, ExitCode::SUCCESS);
@@ -560,4 +568,84 @@ fn law_check_exits_0_when_current_1_on_drift_and_3_when_inconclusive() {
         log.contains("inconclusive: Privacy Act 1988: timed out"),
         "{log}"
     );
+}
+
+#[test]
+fn evidence_page_refuses_loopback_without_connecting() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let url = format!("http://{}/policy", listener.local_addr().unwrap());
+    let entry: Entry = toml::from_str(&format!(
+        "{ENTRY}\n[[evidence]]\nurl = \"{url}\"\nchecked_at = 2026-12-24\nsha256 = \"{}\"\n",
+        "0".repeat(64)
+    ))
+    .unwrap();
+    let err = match evidence_page(
+        &guard::form_agent(Duration::from_secs(5)),
+        &entry.evidence[0].url,
+    ) {
+        Err(PageError::Failed(why)) => why,
+        Ok(_) => panic!("expected loopback evidence URL to be refused"),
+        Err(other) => panic!("expected PageError::Failed, got {other:?}"),
+    };
+    assert!(err.contains("not a public address"), "{err}");
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[test]
+fn evidence_page_refuses_a_redirect_to_another_host() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        for line in BufReader::new(&mut stream).lines() {
+            if line.unwrap().is_empty() {
+                break;
+            }
+        }
+        let _ = stream.write_all(
+            b"HTTP/1.1 302 Found\r\nLocation: http://localhost:9/elsewhere\r\n\
+              Content-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+    });
+    let err = match evidence_page(&loopback_agent(), &url) {
+        Err(PageError::Failed(why)) => why,
+        Ok(_) => panic!("expected cross-host redirect to be refused"),
+        Err(other) => panic!("expected PageError::Failed, got {other:?}"),
+    };
+    assert!(err.contains("another host"), "{err}");
+    server.join().unwrap();
+}
+
+#[test]
+fn hash_with_reports_hashes_and_keeps_going_when_one_fails() {
+    let agent = loopback_agent();
+    let binary = serve_body("200 OK", "application/octet-stream", "abc");
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = hash_with(&agent, std::slice::from_ref(&binary), &mut out, &mut err);
+    assert_eq!(code, ExitCode::SUCCESS);
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        format!("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  {binary}\n")
+    );
+    assert!(err.is_empty());
+
+    let binary = serve_body("200 OK", "application/octet-stream", "abc");
+    let short = serve_body("200 OK", "text/html", "<main>Too short</main>");
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = hash_with(&agent, &[binary.clone(), short.clone()], &mut out, &mut err);
+    assert_eq!(code, ExitCode::FAILURE);
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        format!("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  {binary}\n")
+    );
+    let stderr = String::from_utf8(err).unwrap();
+    assert!(
+        stderr.contains(&format!("error: {short}: only ")),
+        "{stderr}"
+    );
+    assert!(stderr.contains("the page may need a browser"), "{stderr}");
 }
