@@ -11,7 +11,9 @@ use crate::core::audit::{self, AuditEntry, AuditSummary};
 use crate::core::printable;
 use crate::core::sha256;
 use crate::core::tracker::{FORMAT, State};
-use crate::io::bundle::{manifest_path, read_regular_file};
+use crate::io::bundle::{
+    MAX_BUNDLE_FILE, MAX_MANIFEST, hash_regular_file, manifest_path, read_regular_file,
+};
 use crate::io::state;
 
 /// Verified files in a HadesHelm SHA-256 manifest.
@@ -25,11 +27,12 @@ fn shown(path: &Path) -> String {
     printable(&path.display().to_string(), false)
 }
 
-fn verify_manifest_entries(
+pub(super) fn verify_manifest_entries(
     manifest: &Path,
     preloaded: Option<(&str, &[u8])>,
+    file_limit: u64,
 ) -> Result<ManifestCheck, String> {
-    let raw = read_regular_file(manifest)
+    let raw = read_regular_file(manifest, MAX_MANIFEST)
         .map_err(|e| format!("cannot read manifest {}: {e}", shown(manifest)))?;
     let text = String::from_utf8(raw)
         .map_err(|_| format!("manifest {} is not valid UTF-8", shown(manifest)))?;
@@ -43,13 +46,12 @@ fn verify_manifest_entries(
             sha256(bytes)
         } else {
             let target = folder.join(&item.name);
-            let bytes = read_regular_file(&target).map_err(|e| {
+            hash_regular_file(&target, file_limit).map_err(|e| {
                 format!(
                     "manifest file {} is unreadable: {e}",
                     printable(&item.name, false)
                 )
-            })?;
-            sha256(&bytes)
+            })?
         };
         if actual != item.sha256 {
             return Err(format!(
@@ -68,7 +70,7 @@ fn verify_manifest_entries(
 
 /// Verify every file listed in a HadesHelm SHA-256 manifest against its SHA-256 digest.
 pub fn verify_manifest_file(manifest: &Path) -> Result<ManifestCheck, String> {
-    verify_manifest_entries(manifest, None)
+    verify_manifest_entries(manifest, None, MAX_BUNDLE_FILE)
 }
 
 /// Decode a HadesHelm `State` export without running `State::problems`, so a tampered
@@ -108,7 +110,7 @@ pub struct ExportCheck {
 /// Verify a plaintext HadesHelm export from a single TOCTOU-safe read (no symlink
 /// following), checking its schema, audit hash chain and companion `.sha256` manifest.
 pub fn verify_export_file(export_path: &Path) -> Result<ExportCheck, String> {
-    let raw = read_regular_file(export_path)
+    let raw = read_regular_file(export_path, MAX_BUNDLE_FILE)
         .map_err(|e| format!("cannot read export {}: {e}", shown(export_path)))?;
     let text = String::from_utf8(raw)
         .map_err(|_| format!("export {} is not valid UTF-8", shown(export_path)))?;
@@ -129,7 +131,11 @@ pub fn verify_export_file(export_path: &Path) -> Result<ExportCheck, String> {
     let manifest = match std::fs::symlink_metadata(&companion) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         _ => {
-            let checked = verify_manifest_entries(&companion, Some((&expected, text.as_bytes())))?;
+            let checked = verify_manifest_entries(
+                &companion,
+                Some((&expected, text.as_bytes())),
+                MAX_BUNDLE_FILE,
+            )?;
             if !checked.files.iter().any(|name| name == &expected) {
                 return Err(format!(
                     "companion manifest {} does not cover {}",

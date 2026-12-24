@@ -148,13 +148,16 @@ pub(super) fn check_form(
     get_form(agent, lookup, url).map_or_else(|check| check, |_| Check::Fine)
 }
 
-/// `check_form`'s request: the response, or the `Check` its failure counts as. It follows
-/// at most `guard::MAX_REDIRECTS` redirects, all to the host first requested.
-pub(super) fn get_form(
+pub(super) enum RedirectError {
+    Request(ureq::Error),
+    Refused(String),
+}
+
+/// Fetch `url`, following at most `guard::MAX_REDIRECTS` redirects on the same host.
+pub(super) fn get_same_host(
     agent: &ureq::Agent,
-    lookup: &dyn Fn(&str, &str) -> Result<Dns, String>,
     url: &str,
-) -> Result<ureq::http::Response<ureq::Body>, Check> {
+) -> Result<ureq::http::Response<ureq::Body>, RedirectError> {
     let mut current = url.to_owned();
     for _ in 0..=guard::MAX_REDIRECTS {
         let response = agent
@@ -164,7 +167,7 @@ pub(super) fn get_form(
             .build()
             .header("User-Agent", USER_AGENT)
             .call()
-            .map_err(|e| failed_request(lookup, url, e))?;
+            .map_err(RedirectError::Request)?;
         if !response.status().is_redirection() {
             return Ok(response);
         }
@@ -172,10 +175,23 @@ pub(super) fn get_form(
             .headers()
             .get("Location")
             .and_then(|v| v.to_str().ok())
-            .ok_or_else(|| Check::Inconclusive("a redirect with no Location".to_owned()))?;
-        current = guard::redirect_target(&current, location).map_err(Check::Inconclusive)?;
+            .ok_or_else(|| RedirectError::Refused("a redirect with no Location".to_owned()))?;
+        current = guard::redirect_target(&current, location).map_err(RedirectError::Refused)?;
     }
-    Err(Check::Inconclusive("too many redirects".to_owned()))
+    Err(RedirectError::Refused("too many redirects".to_owned()))
+}
+
+/// `check_form`'s request: the response, or the `Check` its failure counts as. It follows
+/// at most `guard::MAX_REDIRECTS` redirects, all to the host first requested.
+pub(super) fn get_form(
+    agent: &ureq::Agent,
+    lookup: &dyn Fn(&str, &str) -> Result<Dns, String>,
+    url: &str,
+) -> Result<ureq::http::Response<ureq::Body>, Check> {
+    get_same_host(agent, url).map_err(|e| match e {
+        RedirectError::Request(e) => failed_request(lookup, url, e),
+        RedirectError::Refused(why) => Check::Inconclusive(why),
+    })
 }
 
 fn failed_request(

@@ -23,6 +23,8 @@ mod verify;
 pub use verify::{ExportCheck, ManifestCheck, verify_export_file, verify_manifest_file};
 
 const BUNDLE_FILES: [&str; 3] = ["record.toml", "summary.txt", "manifest.sha256"];
+pub(crate) const MAX_MANIFEST: u64 = 64 * 1024;
+pub(crate) const MAX_BUNDLE_FILE: u64 = 20 * 1024 * 1024;
 const AUDIT_EXCERPT_NOTE: &str = "Tag-filtered excerpt from the global audit chain; integrity \
     is verified via manifest.sha256 rather than as a standalone chain.";
 
@@ -130,12 +132,71 @@ fn open_regular_file(path: &Path) -> io::Result<fs::File> {
     Ok(file)
 }
 
-/// Open and read a regular file fail-closed without following symlinks or blocking on FIFOs.
-pub(crate) fn read_regular_file(path: &Path) -> io::Result<Vec<u8>> {
-    let mut file = open_regular_file(path)?;
+fn format_limit(limit: u64) -> String {
+    const MIB: u64 = 1024 * 1024;
+    const KIB: u64 = 1024;
+    if limit.is_multiple_of(MIB) && limit >= MIB {
+        format!("{} MiB", limit / MIB)
+    } else if limit.is_multiple_of(KIB) && limit >= KIB {
+        format!("{} KiB", limit / KIB)
+    } else {
+        format!("{limit} bytes")
+    }
+}
+
+fn too_large_error(path: &Path, limit: u64) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!(
+            "{} exceeds the {} limit",
+            printable(&path.display().to_string(), false),
+            format_limit(limit)
+        ),
+    )
+}
+
+/// Open and read a regular file fail-closed up to `limit` bytes without following symlinks
+/// or blocking on FIFOs.
+pub(crate) fn read_regular_file(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
+    let file = open_regular_file(path)?;
     let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)?;
+    file.take(limit.saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(too_large_error(path, limit));
+    }
     Ok(bytes)
+}
+
+/// Open and SHA-256 hash a regular file by streaming chunks, refusing files over `limit`
+/// bytes without following symlinks or blocking on FIFOs.
+pub(crate) fn hash_regular_file(path: &Path, limit: u64) -> io::Result<String> {
+    hash_reader(&mut open_regular_file(path)?, path, limit)
+}
+
+fn hash_reader(reader: &mut impl Read, path: &Path, limit: u64) -> io::Result<String> {
+    use sha2::{Digest, Sha256};
+
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 8192];
+    let mut total = 0u64;
+    loop {
+        let read = match reader.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        total = total.saturating_add(read as u64);
+        if total > limit {
+            return Err(too_large_error(path, limit));
+        }
+        hasher.update(&buf[..read]);
+    }
+    Ok(hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
 }
 
 /// Create a new file (never replacing an existing file or link) and write to it via `write`.
@@ -418,7 +479,7 @@ fn is_escalation_bundle_dir_with(
 
 /// Default-named HadesHelm escalation bundle folders in `dir`.
 pub fn own_escalation_bundles(dir: &Path) -> io::Result<Vec<PathBuf>> {
-    own_escalation_bundles_with(dir, &read_regular_file)
+    own_escalation_bundles_with(dir, &|path| read_regular_file(path, MAX_MANIFEST))
 }
 
 fn own_escalation_bundles_with(
