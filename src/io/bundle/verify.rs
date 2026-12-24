@@ -8,6 +8,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::core::audit::{self, AuditEntry, AuditSummary};
+use crate::core::printable;
 use crate::core::sha256;
 use crate::core::tracker::{FORMAT, State};
 use crate::io::bundle::{manifest_path, read_regular_file};
@@ -20,14 +21,18 @@ pub struct ManifestCheck {
     pub files: Vec<String>,
 }
 
+fn shown(path: &Path) -> String {
+    printable(&path.display().to_string(), false)
+}
+
 fn verify_manifest_entries(
     manifest: &Path,
     preloaded: Option<(&str, &[u8])>,
 ) -> Result<ManifestCheck, String> {
     let raw = read_regular_file(manifest)
-        .map_err(|e| format!("cannot read manifest {}: {e}", manifest.display()))?;
+        .map_err(|e| format!("cannot read manifest {}: {e}", shown(manifest)))?;
     let text = String::from_utf8(raw)
-        .map_err(|_| format!("manifest {} is not valid UTF-8", manifest.display()))?;
+        .map_err(|_| format!("manifest {} is not valid UTF-8", shown(manifest)))?;
     let entries = audit::parse_manifest(&text)?;
     let folder = manifest.parent().unwrap_or_else(|| Path::new("."));
     let mut verified = Vec::with_capacity(entries.len());
@@ -38,14 +43,19 @@ fn verify_manifest_entries(
             sha256(bytes)
         } else {
             let target = folder.join(&item.name);
-            let bytes = read_regular_file(&target)
-                .map_err(|e| format!("manifest file {} is unreadable: {e}", item.name))?;
+            let bytes = read_regular_file(&target).map_err(|e| {
+                format!(
+                    "manifest file {} is unreadable: {e}",
+                    printable(&item.name, false)
+                )
+            })?;
             sha256(&bytes)
         };
         if actual != item.sha256 {
             return Err(format!(
                 "SHA-256 mismatch for {}: expected {}, got {actual}",
-                item.name, item.sha256
+                printable(&item.name, false),
+                item.sha256
             ));
         }
         verified.push(item.name);
@@ -83,7 +93,7 @@ fn redact_toml_error(path: &Path, text: &str, err: &toml::de::Error) -> String {
     });
     format!(
         "export {} is not a valid HadesHelm state export{place}",
-        path.display()
+        shown(path)
     )
 }
 
@@ -99,14 +109,14 @@ pub struct ExportCheck {
 /// following), checking its schema, audit hash chain and companion `.sha256` manifest.
 pub fn verify_export_file(export_path: &Path) -> Result<ExportCheck, String> {
     let raw = read_regular_file(export_path)
-        .map_err(|e| format!("cannot read export {}: {e}", export_path.display()))?;
+        .map_err(|e| format!("cannot read export {}: {e}", shown(export_path)))?;
     let text = String::from_utf8(raw)
-        .map_err(|_| format!("export {} is not valid UTF-8", export_path.display()))?;
+        .map_err(|_| format!("export {} is not valid UTF-8", shown(export_path)))?;
     let state = parse_export_state(export_path, &text)?;
     if state.format != FORMAT {
         return Err(format!(
             "export {} has unsupported state format {}, expected {FORMAT}",
-            export_path.display(),
+            shown(export_path),
             state.format
         ));
     }
@@ -122,8 +132,9 @@ pub fn verify_export_file(export_path: &Path) -> Result<ExportCheck, String> {
             let checked = verify_manifest_entries(&companion, Some((&expected, text.as_bytes())))?;
             if !checked.files.iter().any(|name| name == &expected) {
                 return Err(format!(
-                    "companion manifest {} does not cover {expected}",
-                    companion.display()
+                    "companion manifest {} does not cover {}",
+                    shown(&companion),
+                    printable(&expected, false)
                 ));
             }
             Some(checked)

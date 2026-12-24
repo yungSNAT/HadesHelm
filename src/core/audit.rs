@@ -11,10 +11,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::core::deadline::{self, Due};
 use crate::core::law;
-use crate::core::named;
 use crate::core::register::{ChannelKind, Entry, Escalation, Lever};
 use crate::core::sha256;
 use crate::core::tracker::{Message, Reason, Status, Withdrawn};
+use crate::core::{hidden, named, printable};
 
 /// Genesis digest for the first entry in an audit chain (64 zero hex digits).
 pub const GENESIS_HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
@@ -266,7 +266,7 @@ pub fn is_safe_filename(name: &str) -> bool {
         && name != ".."
         && !name
             .chars()
-            .any(|c| matches!(c, '/' | '\\' | ':') || c.is_control())
+            .any(|c| matches!(c, '/' | '\\' | ':') || hidden(c))
 }
 
 /// Parse a HadesHelm SHA-256 manifest, rejecting malformed lines and path traversal.
@@ -291,8 +291,9 @@ pub fn parse_manifest(text: &str) -> Result<Vec<ManifestEntry>, String> {
         }
         if !is_safe_filename(name) {
             return Err(format!(
-                "manifest line {} names an unsafe path `{name}`",
-                index + 1
+                "manifest line {} names an unsafe path `{}`",
+                index + 1,
+                printable(name, false)
             ));
         }
         entries.push(ManifestEntry {
