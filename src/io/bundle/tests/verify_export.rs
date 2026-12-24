@@ -233,3 +233,54 @@ fn manifest_reads_enforce_size_limits() {
     fs::copy(&over_manifest, bundle_dir.join("manifest.sha256")).unwrap();
     assert!(own_escalation_bundles(tmp.path()).unwrap().is_empty());
 }
+
+#[test]
+fn format_limit_and_hash_reader_cover_byte_limits_and_read_errors() {
+    assert_eq!(MAX_MANIFEST, 65_536);
+    assert_eq!(MAX_BUNDLE_FILE, 20_971_520);
+    assert_eq!(format_limit(0), "0 bytes");
+    assert_eq!(format_limit(500), "500 bytes");
+    assert_eq!(format_limit(2048), "2 KiB");
+    assert_eq!(format_limit(2 * 1024 * 1024), "2 MiB");
+
+    struct ScriptedRead(Vec<io::Result<&'static [u8]>>);
+    impl Read for ScriptedRead {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            match self.0.remove(0) {
+                Ok(chunk) => {
+                    buf[..chunk.len()].copy_from_slice(chunk);
+                    Ok(chunk.len())
+                }
+                Err(e) => Err(e),
+            }
+        }
+    }
+
+    let path = Path::new("sample.bin");
+    let mut interrupted = ScriptedRead(vec![
+        Err(io::Error::new(io::ErrorKind::Interrupted, "retry")),
+        Ok(b"hi"),
+        Ok(b""),
+    ]);
+    assert_eq!(
+        hash_reader(&mut interrupted, path, 10).unwrap(),
+        sha256(b"hi")
+    );
+
+    let mut denied = ScriptedRead(vec![Err(io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        "denied",
+    ))]);
+    assert_eq!(
+        hash_reader(&mut denied, path, 10).unwrap_err().kind(),
+        io::ErrorKind::PermissionDenied
+    );
+
+    let mut over = ScriptedRead(vec![Ok(b"abcd")]);
+    let err = hash_reader(&mut over, path, 3).unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    assert!(
+        err.to_string().contains("exceeds the 3 bytes limit"),
+        "{err}"
+    );
+}

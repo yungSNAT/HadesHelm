@@ -170,14 +170,17 @@ pub(crate) fn read_regular_file(path: &Path, limit: u64) -> io::Result<Vec<u8>> 
 /// Open and SHA-256 hash a regular file by streaming chunks, refusing files over `limit`
 /// bytes without following symlinks or blocking on FIFOs.
 pub(crate) fn hash_regular_file(path: &Path, limit: u64) -> io::Result<String> {
+    hash_reader(&mut open_regular_file(path)?, path, limit)
+}
+
+fn hash_reader(reader: &mut impl Read, path: &Path, limit: u64) -> io::Result<String> {
     use sha2::{Digest, Sha256};
 
-    let mut file = open_regular_file(path)?;
     let mut hasher = Sha256::new();
     let mut buf = [0u8; 8192];
     let mut total = 0u64;
     loop {
-        let read = match file.read(&mut buf) {
+        let read = match reader.read(&mut buf) {
             Ok(0) => break,
             Ok(n) => n,
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
