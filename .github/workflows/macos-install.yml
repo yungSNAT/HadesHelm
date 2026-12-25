@@ -5,7 +5,21 @@ name: macOS install
 on:
   push:
     branches: [main]
+    paths: &install_paths
+      - 'src/**'
+      - build.rs
+      - 'registry/au/**'
+      - 'checklist/au/**'
+      - 'letters/au/**'
+      - 'fonts/**'
+      - Cargo.toml
+      - Cargo.lock
+      - xtask/Cargo.toml
+      - rust-toolchain.toml
+      - README.md
+      - .github/workflows/macos-install.yml
   pull_request:
+    paths: *install_paths
   workflow_dispatch:
 
 concurrency:
