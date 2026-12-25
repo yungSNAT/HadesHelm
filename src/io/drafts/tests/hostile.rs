@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Folder names HadesHelm did not choose.
+//! Folder names and manifests HadesHelm did not write.
 
 use super::migration::private_folder;
 use super::*;
@@ -46,4 +46,30 @@ fn errors_escape_the_folder_they_name() {
         fs::set_permissions(&parent, fs::Permissions::from_mode(0o755)).unwrap();
         assert_escaped(check_private(&parent).unwrap_err(), "chmod 700");
     }
+}
+
+#[test]
+fn a_manifest_over_the_limit_is_refused_and_left_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let drafts = private_folder(tmp.path());
+    let draft = write(&drafts, NAME, "letter").unwrap();
+    let manifest = drafts.join(MANIFEST);
+    let record = fs::read_to_string(&manifest).unwrap();
+    let padded = |len: u64| record.clone() + &"\n".repeat(len as usize - record.len());
+
+    fs::write(&manifest, padded(MAX_MANIFEST + 1)).unwrap();
+    for error in [
+        read_manifest(&drafts).unwrap_err(),
+        write(&drafts, "b-HH-22222.eml", "another").unwrap_err(),
+        clean(&drafts, true).unwrap_err(),
+    ] {
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("exceeds the 5 MiB limit"));
+    }
+    assert_eq!(fs::read_to_string(&draft).unwrap(), "letter");
+    assert_eq!(fs::metadata(&manifest).unwrap().len(), MAX_MANIFEST + 1);
+
+    fs::write(&manifest, padded(MAX_MANIFEST)).unwrap();
+    assert_eq!(clean(&drafts, true).unwrap().deleted, 1);
+    assert!(!drafts.exists());
 }

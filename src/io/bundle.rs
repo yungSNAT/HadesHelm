@@ -145,7 +145,7 @@ fn format_limit(limit: u64) -> String {
     }
 }
 
-fn too_large_error(path: &Path, limit: u64) -> io::Error {
+pub(crate) fn too_large_error(path: &Path, limit: u64) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
         format!(

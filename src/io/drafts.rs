@@ -15,11 +15,12 @@
 
 use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::core::sha256;
+use crate::io::bundle::too_large_error;
 use crate::io::replace::replace;
 use crate::io::shown;
 use crate::io::state::{Lock, create_private_dir, rename_with_retry};
@@ -31,6 +32,8 @@ const LEGACY_MANIFEST: &str = ".ghostsoap-drafts";
 // GhostSoap and HadesHelm must lock the same draft folder with the same name.
 const LOCK: &str = ".ghostsoap-drafts.lock";
 const PENDING: &str = "pending";
+/// The most of a manifest HadesHelm reads: room for about 40,000 drafts.
+const MAX_MANIFEST: u64 = 5 * 1024 * 1024;
 
 /// What `clean` did.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -131,7 +134,8 @@ fn set_record(records: &mut Vec<Record>, first: &str, name: &str) {
 }
 
 /// The manifest's records, the last for each name winning; none if it is missing. Refuses a
-/// symbolic link, anything but a plain file at its name, or both manifest names together.
+/// symbolic link, anything but a plain file at its name, one over [`MAX_MANIFEST`], or both
+/// manifest names together.
 fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
     let current = dir.join(MANIFEST);
     let legacy = dir.join(LEGACY_MANIFEST);
@@ -150,8 +154,15 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
         (false, true) => legacy,
         (false, false) => return Ok(Vec::new()),
     };
+    let mut text = String::new();
+    fs::File::open(&path)?
+        .take(MAX_MANIFEST + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > MAX_MANIFEST {
+        return Err(too_large_error(&path, MAX_MANIFEST));
+    }
     let mut records = Vec::new();
-    for (first, name) in fs::read_to_string(path)?
+    for (first, name) in text
         .lines()
         .filter_map(|l| l.split_once(' '))
         .filter(|&(_, name)| is_draft(name))
