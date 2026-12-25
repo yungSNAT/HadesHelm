@@ -40,7 +40,14 @@ jobs:
           persist-credentials: false
       # rustup reads the pinned version from rust-toolchain.toml.
       - run: rustup toolchain install
-      - run: cargo install --locked --path .
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: macos-install
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - env:
+          CARGO_TARGET_DIR: target
+        run: cargo install --locked --path .
       - name: Run the README's command and compare its first lines
         run: |
           # The text block after 'You should see' in the Install section.
