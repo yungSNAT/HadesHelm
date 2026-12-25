@@ -24,8 +24,8 @@ use crate::core::register::Lever;
 use crate::core::sha256;
 use crate::core::tracker::FORMAT;
 pub use crate::core::tracker::State;
-use crate::io::bundle;
 use crate::io::replace::replace;
+use crate::io::{bundle, shown};
 
 const STATE_FILE: &str = "state.age";
 const LOCK_FILE: &str = "state.lock";
@@ -229,7 +229,7 @@ pub fn create(dir: &Path, state: &State, passphrase: SecretString) -> io::Result
     if path.exists() {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            format!("{} already exists", path.display()),
+            format!("{} already exists", shown(&path)),
         ));
     }
     write_atomic(dir, &bytes, || {})
@@ -271,10 +271,7 @@ pub fn export(
     if fs::symlink_metadata(&manifest).is_ok() {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            format!(
-                "{} already exists; nothing was exported",
-                manifest.display()
-            ),
+            format!("{} already exists; nothing was exported", shown(&manifest)),
         ));
     }
     let mut options = OpenOptions::new();
@@ -284,7 +281,7 @@ pub fn export(
     let mut file = options.open(path).map_err(|e| match e.kind() {
         io::ErrorKind::AlreadyExists => io::Error::new(
             e.kind(),
-            format!("{} already exists; nothing was exported", path.display()),
+            format!("{} already exists; nothing was exported", shown(path)),
         ),
         _ => e,
     })?;
@@ -311,7 +308,7 @@ fn discard(path: &Path, error: &io::Error) -> io::Error {
         Ok(()) => "was deleted".to_owned(),
         Err(e) => format!("could not be deleted ({e}); it is plaintext, so delete it yourself"),
     };
-    let export = path.display();
+    let export = shown(path);
     io::Error::new(
         error.kind(),
         format!("{error}; the part-written export at {export} {left}"),
@@ -449,10 +446,7 @@ pub(crate) fn update_then<T, U>(
 fn missing(path: &Path, kind: io::ErrorKind) -> io::Error {
     io::Error::new(
         kind,
-        format!(
-            "no profile at {}; run `hadeshelm init` first",
-            path.display()
-        ),
+        format!("no profile at {}; run `hadeshelm init` first", shown(path)),
     )
 }
 
@@ -469,7 +463,7 @@ fn read(path: &Path, passphrase: SecretString) -> io::Result<State> {
         age::DecryptError::DecryptionFailed | age::DecryptError::NoMatchingKeys => {
             io::Error::new(io::ErrorKind::PermissionDenied, "wrong passphrase")
         }
-        other => io::Error::other(format!("cannot decrypt {}: {other}", path.display())),
+        other => io::Error::other(format!("cannot decrypt {}: {other}", shown(path))),
     })?;
     // No detail: a byte that is not UTF-8 would be quoted from the profile's text.
     let text = String::from_utf8(text)
@@ -510,7 +504,7 @@ impl Lock {
                         "{} exists: another HadesHelm or GhostSoap process is writing, \
                          or one stopped mid-write. Remove the lock only when both programs \
                          are closed.",
-                        path.display()
+                        shown(&path)
                     ),
                 ),
                 _ => e,

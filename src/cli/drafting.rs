@@ -348,7 +348,8 @@ pub(super) fn stage_earlier_drafts(
         format!(
             "{} in {} has the name of the earlier draft under {tag}, and HadesHelm cannot \
          confirm it still holds the letter it wrote; move or delete it yourself, then draft again",
-            file.name, file.folder
+            printable(&file.name, false),
+            printable(&file.folder, false)
         )
     };
     for (tag, file) in &earlier {
@@ -405,7 +406,7 @@ pub(super) fn draft_destination(dir: &Path) -> Result<String, String> {
     resolved
         .to_str()
         .map(str::to_owned)
-        .ok_or_else(|| format!("{} is not a Unicode path", dir.display()))
+        .ok_or_else(|| format!("{} is not a Unicode path", io::shown(dir)))
 }
 
 pub(super) fn print_clean_reminder() {

@@ -133,7 +133,7 @@ fn clean_deletes_a_ghostsoap_folder_with_only_its_old_manifest() {
 }
 
 /// A `drafts` folder in `parent` that only its owner can open, as GhostSoap made them.
-fn private_folder(parent: &Path) -> PathBuf {
+pub(super) fn private_folder(parent: &Path) -> PathBuf {
     let drafts = parent.join("drafts");
     fs::create_dir(&drafts).unwrap();
     #[cfg(unix)]

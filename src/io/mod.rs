@@ -11,3 +11,9 @@ pub mod prompt;
 pub mod register;
 mod replace;
 pub mod state;
+
+/// `path` for a message, with control, bidirectional and invisible characters escaped, so a
+/// file or folder name cannot drive the terminal or forge a line.
+pub(crate) fn shown(path: &std::path::Path) -> String {
+    crate::core::printable(&path.display().to_string(), false)
+}

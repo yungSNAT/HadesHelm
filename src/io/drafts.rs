@@ -21,6 +21,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::core::sha256;
 use crate::io::replace::replace;
+use crate::io::shown;
 use crate::io::state::{Lock, create_private_dir, rename_with_retry};
 
 const MANIFEST: &str = ".hadeshelm-drafts";
@@ -69,7 +70,7 @@ pub fn write(dir: &Path, name: &str, text: &str) -> io::Result<PathBuf> {
     if fs::symlink_metadata(&path).is_ok() {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            format!("{} already exists", path.display()),
+            format!("{} already exists", shown(&path)),
         ));
     }
     let mut records = read_manifest(dir)?;
@@ -101,7 +102,7 @@ fn link_failure(error: io::Error, path: &Path) -> io::Error {
             "could not create {}: {error}. Drafts are put in place by a hard link, which FAT, \
              exFAT and some network shares do not support; if the folder is on one, choose a \
              folder on an internal drive with --out",
-            path.display()
+            shown(path)
         ),
     )
 }
@@ -141,7 +142,7 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
                 format!(
                     "{} contains both draft manifests ({MANIFEST} and {LEGACY_MANIFEST}). \
                  Use a separate draft folder with --out for new drafts.",
-                    dir.display()
+                    shown(dir)
                 ),
             ));
         }
@@ -165,7 +166,7 @@ fn plain_file_present(path: &Path) -> io::Result<bool> {
         Ok(meta) if meta.is_file() => Ok(true),
         Ok(_) => Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("{} is not a plain file", path.display()),
+            format!("{} is not a plain file", shown(path)),
         )),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
         Err(e) => Err(e),
@@ -274,7 +275,7 @@ fn check_private(dir: &Path) -> io::Result<()> {
         io::ErrorKind::PermissionDenied,
         format!(
             "{} must be a folder only you can open (chmod 700), not a link",
-            dir.display()
+            shown(dir)
         ),
     ))
 }
@@ -465,7 +466,7 @@ impl StagedRemoval {
                 e.kind(),
                 format!(
                     "could not remove the superseded draft at {}: {e}",
-                    backup.display()
+                    shown(&backup)
                 ),
             )
         })
@@ -478,7 +479,7 @@ impl Drop for StagedRemoval {
         if self.committed {
             eprintln!(
                 "warning: earlier draft kept at {}; check this copy before removing it",
-                backup.display()
+                shown(backup)
             );
             return;
         }
@@ -487,8 +488,8 @@ impl Drop for StagedRemoval {
         if let Err(e) = restored {
             eprintln!(
                 "warning: could not finish restoring {}; the earlier draft is at {}: {e}",
-                self.original.display(),
-                backup.display()
+                shown(&self.original),
+                shown(backup)
             );
         }
     }

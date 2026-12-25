@@ -6,6 +6,7 @@
 
 use super::*;
 
+mod hostile;
 mod migration;
 mod remove;
 
