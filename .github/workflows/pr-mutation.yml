@@ -98,7 +98,7 @@ jobs:
             [[ -z "$lines" ]] || skip+=(-E "^${file%.rs}\.rs:($lines):")
           done <<< "$WIN_SKIP_FILES"
           n=$(cargo mutants --no-config --no-shuffle --list --json \
-            --in-diff "$RUNNER_TEMP/pr.diff" "${skip[@]}" | jq 'length')
+            --in-diff "$RUNNER_TEMP/pr.diff" "${skip[@]}" | jq -s 'add // [] | length')
           if [ "$n" -eq 0 ]; then
             echo "entries=[]" >> "$GITHUB_OUTPUT"
             echo "No mutants left after exclusions." >> "$GITHUB_STEP_SUMMARY"
