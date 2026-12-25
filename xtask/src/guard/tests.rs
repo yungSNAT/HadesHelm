@@ -1,15 +1,11 @@
 use super::*;
-use crate::tests::{loopback_agent, serve_body};
+use crate::tests::{loopback_agent, serve_body, there};
 use crate::{Check, Dns, get_form};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 
 fn ip(text: &str) -> IpAddr {
     text.parse().unwrap()
-}
-
-fn there(_: &str, _: &str) -> Result<Dns, String> {
-    Ok(Dns::Records(vec!["192.0.2.1".to_owned()]))
 }
 
 /// Answers `count` requests with a redirect to `location`; returns its URL.

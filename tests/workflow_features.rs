@@ -28,7 +28,6 @@ fn setup_escalated_vault(home: &Path) -> (String, String) {
     let tag = extract_tag(&done(&drafted));
     for args in [
         &["sent", tag.as_str(), "--passphrase-stdin"][..],
-        &["sent", tag.as_str(), "--passphrase-stdin"][..],
         &[
             "reply",
             tag.as_str(),
