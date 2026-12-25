@@ -63,4 +63,5 @@ jobs:
       required-checks: |
         .github/workflows/ci.yml: rust (ubuntu-latest)
         .github/workflows/ci.yml: rust (windows-latest)
+        .github/workflows/ci.yml: windows-linkage
         .github/workflows/ci.yml: audit
