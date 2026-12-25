@@ -8,6 +8,8 @@
 //! request's status is its latest status event in effect, and a mistake is put right by a
 //! record that withdraws it, never by editing. No I/O.
 
+use std::collections::HashSet;
+
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
@@ -480,9 +482,10 @@ impl Message {
             }
             sent = matches!(record, SendRecord::Sent(_));
         }
-        for (at, request) in self.requests.iter().enumerate() {
+        let mut seen_levers = HashSet::with_capacity(self.requests.len());
+        for request in &self.requests {
             let lever = request.lever.name();
-            if self.requests[..at].iter().any(|r| r.lever == request.lever) {
+            if !seen_levers.insert(request.lever) {
                 problems.push(format!("{tag} holds {lever} twice"));
             }
             for problem in request.problems(self.sent()) {
@@ -600,18 +603,20 @@ impl State {
         if self.format != FORMAT {
             problems.push(format!("format is {}, not {FORMAT}", self.format));
         }
+        let mut seen_tags = HashSet::with_capacity(self.messages.len());
         for (index, message) in self.messages.iter().enumerate() {
             let tag = &message.tag;
             if !letters::is_tag(tag) {
                 problems.push(format!("message {} has no valid tag", index + 1));
             }
-            if self.messages[..index].iter().any(|m| m.tag == *tag) {
+            if !seen_tags.insert(tag.as_str()) {
                 problems.push(format!("tag {tag} is used twice"));
             }
             message.problems(&mut problems);
         }
-        for (index, mark) in self.checklist.iter().enumerate() {
-            if self.checklist[..index].iter().any(|m| m.item == mark.item) {
+        let mut seen_items = HashSet::with_capacity(self.checklist.len());
+        for mark in &self.checklist {
+            if !seen_items.insert(mark.item.as_str()) {
                 problems.push(format!("checklist item {} is marked twice", mark.item));
             }
         }

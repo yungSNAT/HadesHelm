@@ -7,7 +7,8 @@
 //! The rules are word patterns: they read no meaning, so they can miss a claim or flag a
 //! harmless one, and an unflagged text is not thereby sound.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::LazyLock;
 
 use crate::core::law::law;
 use crate::core::letters;
@@ -401,14 +402,33 @@ fn table_clauses() -> Vec<Vec<String>> {
         .collect()
 }
 
+static TABLE_CLAUSES: LazyLock<HashMap<String, Vec<Vec<String>>>> = LazyLock::new(|| {
+    let mut by_first: HashMap<String, Vec<Vec<String>>> = HashMap::new();
+    for clause in table_clauses() {
+        if let Some(first) = clause.first() {
+            by_first.entry(first.clone()).or_default().push(clause);
+        }
+    }
+    by_first
+});
+
 /// For each word of `words`, whether it lies in a clause of the table.
 fn in_table(words: &[Word]) -> Vec<bool> {
     let mut covered = vec![false; words.len()];
-    for clause in table_clauses() {
-        for start in 0..words.len().saturating_sub(clause.len() - 1) {
-            let run = &words[start..start + clause.len()];
-            if run.iter().zip(&clause).all(|(w, c)| w.text == *c) {
-                covered[start..start + clause.len()].fill(true);
+    let clauses = &*TABLE_CLAUSES;
+    for start in 0..words.len() {
+        let Some(candidates) = clauses.get(words[start].text.as_str()) else {
+            continue;
+        };
+        for clause in candidates {
+            let len = clause.len();
+            if start + len <= words.len()
+                && words[start..start + len]
+                    .iter()
+                    .zip(clause)
+                    .all(|(w, c)| w.text == *c)
+            {
+                covered[start..start + len].fill(true);
             }
         }
     }
@@ -542,7 +562,11 @@ fn is_entity(text: &str) -> bool {
 /// Why `text` cannot be checked, if it cannot: its words would not match, so a count of no
 /// claims would mislead.
 pub fn refusal(text: &str) -> Option<&'static str> {
-    if words(text).is_empty() {
+    refusal_with_empty(text, words(text).is_empty())
+}
+
+fn refusal_with_empty(text: &str, empty: bool) -> Option<&'static str> {
+    if empty {
         return Some(NO_WORDS);
     }
     let lower = text.to_lowercase();
@@ -571,11 +595,27 @@ pub fn refusal(text: &str) -> Option<&'static str> {
     html.then_some(HTML)
 }
 
+/// Tokenise `text` once, refusing unreadable input before running draft or reply checks.
+pub(crate) fn inspect(text: &str, reply: bool) -> Result<Vec<Flag>, &'static str> {
+    let words = words(text);
+    if let Some(why) = refusal_with_empty(text, words.is_empty()) {
+        return Err(why);
+    }
+    Ok(if reply {
+        check_reply_words(&words)
+    } else {
+        check_words(&words)
+    })
+}
+
 /// Claims in `text` that the law table does not support, in the order they appear.
 pub fn check(text: &str) -> Vec<Flag> {
-    let words = words(text);
-    let covered = in_table(&words);
-    let mut claims = erasure_claims(&words, &covered);
+    check_words(&words(text))
+}
+
+fn check_words(words: &[Word]) -> Vec<Flag> {
+    let covered = in_table(words);
+    let mut claims = erasure_claims(words, &covered);
     let mut flags = Vec::new();
     let mut start = 0;
     while start < words.len() {
@@ -585,16 +625,16 @@ pub fn check(text: &str) -> Vec<Flag> {
             flags.push(Flag { line, found, why });
         }
         for (phrases, why) in PHRASES {
-            if let Some(phrase) = phrases.iter().find(|p| phrase_at(&words, start, p)) {
+            if let Some(phrase) = phrases.iter().find(|p| phrase_at(words, start, p)) {
                 let found = phrase.join(" ");
                 flags.push(Flag { line, found, why });
             }
         }
-        if let Some((found, why)) = citation_at(&words, start) {
+        if let Some((found, why)) = citation_at(words, start) {
             flags.push(Flag { line, found, why });
         }
-        if let Some(end) = period_end(&words, start) {
-            if !covered[start] && is_deadline(&words, start, end) {
+        if let Some(end) = period_end(words, start) {
+            if !covered[start] && is_deadline(words, start, end) {
                 let found: Vec<&str> = words[start..end].iter().map(|w| shown(&w.text)).collect();
                 let found = found.join(" ");
                 flags.push(Flag {
@@ -616,12 +656,15 @@ pub fn check(text: &str) -> Vec<Flag> {
 /// personal details or other words from the reply.
 #[must_use]
 pub fn check_reply(text: &str) -> Vec<Flag> {
-    let words = words(text);
+    check_reply_words(&words(text))
+}
+
+fn check_reply_words(words: &[Word]) -> Vec<Flag> {
     let mut flags = Vec::new();
     for start in 0..words.len() {
         let line = words[start].line;
         for (phrases, why) in REPLY_PHRASES {
-            if let Some(phrase) = phrases.iter().find(|p| phrase_at(&words, start, p)) {
+            if let Some(phrase) = phrases.iter().find(|p| phrase_at(words, start, p)) {
                 flags.push(Flag {
                     line,
                     found: phrase.join(" "),

@@ -9,10 +9,68 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::sync::LazyLock;
 
 use sha2::{Digest, Sha256};
 
 static FONT: &[u8] = include_bytes!("../../../../fonts/HadesHelmLetter.ttf");
+const HEX: &[u8; 16] = b"0123456789ABCDEF";
+
+struct Tables {
+    head: &'static [u8],
+    hhea: &'static [u8],
+    hmtx: &'static [u8],
+    loca: &'static [u8],
+    glyf: &'static [u8],
+    maxp: &'static [u8],
+    os2: &'static [u8],
+    map: &'static [u8],
+    segments: usize,
+    metrics: u16,
+    glyphs: u16,
+}
+
+static TABLES: LazyLock<Tables> = LazyLock::new(|| {
+    let cmap = table(b"cmap");
+    let map = &cmap[u32_at(cmap, 8)..];
+    let hhea = table(b"hhea");
+    let maxp = table(b"maxp");
+    Tables {
+        head: table(b"head"),
+        hhea,
+        hmtx: table(b"hmtx"),
+        loca: table(b"loca"),
+        glyf: table(b"glyf"),
+        maxp,
+        os2: table(b"OS/2"),
+        map,
+        segments: usize::from(u16_at(map, 6) / 2),
+        metrics: u16_at(hhea, 34),
+        glyphs: u16_at(maxp, 4),
+    }
+});
+
+fn hex_lines(bytes: &[u8]) -> String {
+    let lines = bytes.len().div_ceil(64);
+    let mut out = String::with_capacity(bytes.len() * 2 + lines.saturating_sub(1) + 1);
+    for (i, line) in bytes.chunks(64).enumerate() {
+        if i > 0 {
+            out.push('\n');
+        }
+        for &b in line {
+            out.push(char::from(HEX[usize::from(b >> 4)]));
+            out.push(char::from(HEX[usize::from(b & 0x0F)]));
+        }
+    }
+    out.push('>');
+    out
+}
+
+fn push_hex_u16(out: &mut String, value: u16) {
+    for shift in [12, 8, 4, 0] {
+        out.push(char::from(HEX[usize::from((value >> shift) & 0x0F)]));
+    }
+}
 
 /// A line holds 456 points of 10-point text, as 76 columns of Courier do: 45,600 thousandths
 /// of the type size.
@@ -32,7 +90,7 @@ pub(super) fn layout(body: &str) -> Result<(Vec<String>, BTreeMap<u16, char>), c
                 lines.push(format!("<{shown}>"));
                 (shown, width) = (String::new(), 0);
             }
-            let _ = write!(shown, "{glyph:04X}");
+            push_hex_u16(&mut shown, glyph);
             width += advance;
             used.entry(glyph).or_insert(c);
         }
@@ -55,12 +113,7 @@ pub(super) fn objects(used: &BTreeMap<u16, char>, first: usize) -> Vec<String> {
         .map(|&g| format!("{g} [{}]", advance(g)))
         .collect::<Vec<_>>()
         .join(" ");
-    let hex = file
-        .chunks(64)
-        .map(|line| line.iter().map(|b| format!("{b:02X}")).collect())
-        .collect::<Vec<String>>()
-        .join("\n")
-        + ">";
+    let hex = hex_lines(&file);
     let cmap = to_unicode(used);
     vec![
         format!(
@@ -86,18 +139,18 @@ pub(super) fn objects(used: &BTreeMap<u16, char>, first: usize) -> Vec<String> {
 
 /// The font descriptor, its metrics read from the font, naming the font file object.
 fn descriptor(name: &str, file: usize) -> String {
-    let (head, hhea, os2) = (table(b"head"), table(b"hhea"), table(b"OS/2"));
+    let t = &*TABLES;
     let bbox: Vec<String> = (36..44)
         .step_by(2)
-        .map(|at| i16_at(head, at).to_string())
+        .map(|at| i16_at(t.head, at).to_string())
         .collect();
     format!(
         "<< /Type /FontDescriptor /FontName /{name} /Flags 4 /FontBBox [{}] \
          /ItalicAngle 0 /Ascent {} /Descent {} /CapHeight {} /StemV 80 /FontFile2 {} 0 R >>",
         bbox.join(" "),
-        i16_at(hhea, 4),
-        i16_at(hhea, 6),
-        i16_at(os2, 88),
+        i16_at(t.hhea, 4),
+        i16_at(t.hhea, 6),
+        i16_at(t.os2, 88),
         file
     )
 }
@@ -132,9 +185,10 @@ fn to_unicode(used: &BTreeMap<u16, char>) -> String {
 /// the used ones emptied, so glyph ids stay the same. The font's glyphs hold no references
 /// to other glyphs (`fonts/build.py` decomposes them).
 fn subset(used: &BTreeMap<u16, char>) -> Vec<u8> {
-    let (loca, glyf) = (table(b"loca"), table(b"glyf"));
-    let glyphs = u16_at(table(b"maxp"), 4);
-    let (mut new_glyf, mut new_loca) = (Vec::new(), Vec::new());
+    let t = &*TABLES;
+    let (loca, glyf, glyphs) = (t.loca, t.glyf, t.glyphs);
+    let mut new_glyf = Vec::new();
+    let mut new_loca = Vec::with_capacity(4 * (usize::from(glyphs) + 1));
     for glyph in 0..glyphs {
         new_loca.extend(
             u32::try_from(new_glyf.len())
@@ -152,35 +206,47 @@ fn subset(used: &BTreeMap<u16, char>) -> Vec<u8> {
             .unwrap_or(u32::MAX)
             .to_be_bytes(),
     );
-    let mut head = table(b"head").to_vec();
+    let mut head = t.head.to_vec();
     head[8..12].fill(0);
     let tables: [(&[u8; 4], &[u8]); 6] = [
         (b"glyf", &new_glyf),
         (b"head", &head),
-        (b"hhea", table(b"hhea")),
-        (b"hmtx", table(b"hmtx")),
+        (b"hhea", t.hhea),
+        (b"hmtx", t.hmtx),
         (b"loca", &new_loca),
-        (b"maxp", table(b"maxp")),
+        (b"maxp", t.maxp),
     ];
+    write_sfnt(&tables)
+}
+
+fn write_sfnt(tables: &[(&[u8; 4], &[u8]); 6]) -> Vec<u8> {
     // 6 tables: search range 4 × 16, entry selector 2, range shift 6 × 16 - 64.
     let mut out = vec![0, 1, 0, 0, 0, 6, 0, 64, 0, 2, 0, 32];
-    let mut offset = 12 + 16 * tables.len();
+    let header_len = 12 + 16 * tables.len();
+    let mut offset = header_len;
     let mut head_at = 0;
-    for (tag, data) in tables {
+    let mut table_sum = 0u32;
+    for &(tag, data) in tables {
         if tag == b"head" {
             head_at = offset;
         }
+        let sum = checksum(data);
+        table_sum = table_sum.wrapping_add(sum);
         out.extend(tag);
-        out.extend(checksum(data).to_be_bytes());
+        out.extend(sum.to_be_bytes());
         out.extend(u32::try_from(offset).unwrap_or(u32::MAX).to_be_bytes());
         out.extend(u32::try_from(data.len()).unwrap_or(u32::MAX).to_be_bytes());
         offset += data.len().next_multiple_of(4);
     }
-    for (_, data) in tables {
+    out.reserve(offset - header_len);
+    for &(_, data) in tables {
         out.extend(data);
         out.resize(out.len().next_multiple_of(4), 0);
     }
-    let adjustment = 0xB1B0_AFBA_u32.wrapping_sub(checksum(&out));
+    // Every table begins on a 4-byte boundary and is zero-padded to 4 bytes, so summing the
+    // header with the precomputed table checksums equals checksum(&out).
+    let total = checksum(&out[..header_len]).wrapping_add(table_sum);
+    let adjustment = 0xB1B0_AFBA_u32.wrapping_sub(total);
     out[head_at + 8..head_at + 12].copy_from_slice(&adjustment.to_be_bytes());
     out
 }
@@ -197,19 +263,26 @@ fn checksum(data: &[u8]) -> u32 {
 /// The glyph `c` maps to in the font's format 4 character map, if it has one.
 fn glyph(c: char) -> Option<u16> {
     let c = u16::try_from(u32::from(c)).ok()?;
-    let cmap = table(b"cmap");
-    let map = &cmap[u32_at(cmap, 8)..];
-    let segments = usize::from(u16_at(map, 6) / 2);
-    let segment = (0..segments).find(|&i| u16_at(map, 14 + 2 * i) >= c)?;
-    let start = u16_at(map, 16 + 2 * segments + 2 * segment);
-    let delta = u16_at(map, 16 + 4 * segments + 2 * segment);
-    let range_at = 16 + 6 * segments + 2 * segment;
-    let range = usize::from(u16_at(map, range_at));
+    let t = &*TABLES;
+    let (mut lo, mut hi) = (0, t.segments);
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        if u16_at(t.map, 14 + 2 * mid) < c {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    let segment = (lo < t.segments).then_some(lo)?;
+    let start = u16_at(t.map, 16 + 2 * t.segments + 2 * segment);
+    let delta = u16_at(t.map, 16 + 4 * t.segments + 2 * segment);
+    let range_at = 16 + 6 * t.segments + 2 * segment;
+    let range = usize::from(u16_at(t.map, range_at));
     let offset = usize::from(c.checked_sub(start)?);
     // A segment mapped through the glyph array marks a missing character with glyph 0.
     let glyph = match range {
         0 => c,
-        _ => u16_at(map, range_at + range + 2 * offset),
+        _ => u16_at(t.map, range_at + range + 2 * offset),
     };
     Some(glyph)
         .filter(|&g| range == 0 || g != 0)
@@ -220,8 +293,8 @@ fn glyph(c: char) -> Option<u16> {
 /// The glyph's advance width in thousandths of the type size (the font has 1,000 units to
 /// the em).
 fn advance(glyph: u16) -> u16 {
-    let metrics = u16_at(table(b"hhea"), 34);
-    u16_at(table(b"hmtx"), 4 * usize::from(glyph.min(metrics - 1)))
+    let t = &*TABLES;
+    u16_at(t.hmtx, 4 * usize::from(glyph.min(t.metrics - 1)))
 }
 
 /// The bytes of the font's table `tag`.
@@ -359,5 +432,58 @@ mod tests {
             .collect();
         assert!(many.len() > 100);
         assert!(to_unicode(&many).contains("100 beginbfchar"));
+    }
+
+    #[test]
+    fn binary_search_cmap_matches_linear_scan_for_every_bmp_char() {
+        let t = &*TABLES;
+        let ends: Vec<u16> = (0..t.segments).map(|i| u16_at(t.map, 14 + 2 * i)).collect();
+        assert!(ends.windows(2).all(|w| w[0] < w[1]));
+        assert_eq!(ends.last().copied(), Some(0xFFFF));
+        let linear = |ch: char| -> Option<u16> {
+            let c = u16::try_from(u32::from(ch)).ok()?;
+            let segment = (0..t.segments).find(|&i| u16_at(t.map, 14 + 2 * i) >= c)?;
+            let start = u16_at(t.map, 16 + 2 * t.segments + 2 * segment);
+            let delta = u16_at(t.map, 16 + 4 * t.segments + 2 * segment);
+            let range_at = 16 + 6 * t.segments + 2 * segment;
+            let range = usize::from(u16_at(t.map, range_at));
+            let offset = usize::from(c.checked_sub(start)?);
+            let g = match range {
+                0 => c,
+                _ => u16_at(t.map, range_at + range + 2 * offset),
+            };
+            Some(g)
+                .filter(|&g| range == 0 || g != 0)
+                .map(|g| g.wrapping_add(delta))
+                .filter(|&g| g != 0)
+        };
+        for code in 0..=0xFFFFu32 {
+            if let Some(ch) = char::from_u32(code) {
+                assert_eq!(glyph(ch), linear(ch), "U+{code:04X}");
+            }
+        }
+        assert_eq!(glyph('😀'), None);
+    }
+
+    #[test]
+    fn hex_lines_and_subset_checksum_stay_exact() {
+        assert_eq!(hex_lines(&[]), ">");
+        let sample: Vec<u8> = (0..66u8).collect();
+        let expected_lines: String = sample
+            .chunks(64)
+            .map(|c| c.iter().map(|b| format!("{b:02X}")).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n")
+            + ">";
+        assert_eq!(hex_lines(&sample), expected_lines);
+        let mut shown = String::new();
+        push_hex_u16(&mut shown, 0x0A3F);
+        assert_eq!(shown, "0A3F");
+        let used: BTreeMap<u16, char> = "王小明李伟aЖ"
+            .chars()
+            .filter_map(|c| Some((glyph(c)?, c)))
+            .collect();
+        let file = subset(&used);
+        assert_eq!(checksum(&file), 0xB1B0_AFBA);
     }
 }
