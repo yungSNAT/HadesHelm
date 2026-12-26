@@ -49,6 +49,22 @@ test_stream_allowlist() {
   local empty_file="$TMP_ROOT/empty"
   : > "$empty_file"
   assert_eq "empty stream fails closed" "$(classify_stream "$empty_file")" "true"
+  assert_eq "empty register stream fails closed" "$(classify_register "$empty_file")" "true"
+  local reg_list="$TMP_ROOT/reg_list"
+  printf '%s\0' "site/index.html" "docs/plan.md" "tests/cli.rs" > "$reg_list"
+  assert_eq "site+docs+tests skips register" "$(classify_register "$reg_list")" "false"
+  printf '%s\0' "src/lib.rs" > "$reg_list"
+  assert_eq "src edit runs register" "$(classify_register "$reg_list")" "true"
+  printf '%s\0' "Cargo.lock" > "$reg_list"
+  assert_eq "Cargo.lock edit runs register" "$(classify_register "$reg_list")" "true"
+  printf '%s\0' "registry/au/example.toml" > "$reg_list"
+  assert_eq "registry edit runs register" "$(classify_register "$reg_list")" "true"
+  printf '%s\0' "xtask/src/main.rs" > "$reg_list"
+  assert_eq "xtask edit runs register" "$(classify_register "$reg_list")" "true"
+  printf '%s\0' ".github/workflows/ci.yml" > "$reg_list"
+  assert_eq "ci.yml edit runs register" "$(classify_register "$reg_list")" "true"
+  printf '%s\0' "docs/../registry/au/a.toml" > "$reg_list"
+  assert_eq "unsafe path runs register" "$(classify_register "$reg_list")" "true"
   assert_paths "allowed docs" "false" SECURITY.md docs/provenance.md \
     skills/hadeshelm/SKILL.md .github/assets/banner.svg .github/assets/badges/rust.svg
   assert_paths "mixed docs and code" "true" SECURITY.md src/main.rs
@@ -93,18 +109,19 @@ init_fixture_repo() {
 
 test_git_error_paths() {
   local repo="$1" base_sha="$2"
-  assert_eq "push event" "$(run_classifier_in "$repo" push skipped "" "")" "code=true"
-  assert_eq "workflow_dispatch" "$(run_classifier_in "$repo" workflow_dispatch skipped "" "")" "code=true"
-  assert_eq "schedule event" "$(run_classifier_in "$repo" schedule skipped "" "")" "code=true"
-  assert_eq "checkout failure" "$(run_classifier_in "$repo" pull_request failure "" "")" "code=true"
-  assert_eq "non-git dir" "$(run_classifier_in "$TMP_ROOT" pull_request success "$base_sha" "$base_sha")" "code=true"
-  assert_eq "invalid sha" "$(run_classifier_in "$repo" pull_request success deadbeef cafebabe)" "code=true"
+  local both_true=$'code=true\nregister=true'
+  assert_eq "push event" "$(run_classifier_in "$repo" push skipped "" "")" "$both_true"
+  assert_eq "workflow_dispatch" "$(run_classifier_in "$repo" workflow_dispatch skipped "" "")" "$both_true"
+  assert_eq "schedule event" "$(run_classifier_in "$repo" schedule skipped "" "")" "$both_true"
+  assert_eq "checkout failure" "$(run_classifier_in "$repo" pull_request failure "" "")" "$both_true"
+  assert_eq "non-git dir" "$(run_classifier_in "$TMP_ROOT" pull_request success "$base_sha" "$base_sha")" "$both_true"
+  assert_eq "invalid sha" "$(run_classifier_in "$repo" pull_request success deadbeef cafebabe)" "$both_true"
 
   git_clean -C "$repo" checkout -q -b pr-empty "$base_sha"
   git_clean -C "$repo" commit -q --allow-empty -m "empty"
   local empty_sha
   empty_sha="$(git_clean -C "$repo" rev-parse HEAD)"
-  assert_eq "empty commit" "$(run_classifier_in "$repo" pull_request success "$base_sha" "$empty_sha")" "code=true"
+  assert_eq "empty commit" "$(run_classifier_in "$repo" pull_request success "$base_sha" "$empty_sha")" "$both_true"
 }
 
 test_git_diff_paths() {
@@ -123,23 +140,23 @@ test_git_diff_paths() {
 
   git_clean -C "$repo" checkout -q -b merge-cherry "$moved_base"
   git_clean -C "$repo" merge -q --no-ff pr-cherry -m "merge cherry"
-  assert_eq "cherry-pick merge catches code" "$(run_classifier_in "$repo" pull_request success "$moved_base" "$pr_cherry")" "code=true"
+  assert_eq "cherry-pick merge catches code" "$(run_classifier_in "$repo" pull_request success "$moved_base" "$pr_cherry")" $'code=true\nregister=true'
 
   git_clean -C "$repo" checkout -q -b pr-doc "$base_sha"
   echo "only doc" >> "$repo/SECURITY.md"
   git_clean -C "$repo" commit -q -am "only doc"
   pr_doc="$(git_clean -C "$repo" rev-parse HEAD)"
-  assert_eq "fallback docs-only" "$(run_classifier_in "$repo" pull_request success "$base_sha" "$pr_doc")" "code=false"
+  assert_eq "fallback docs-only" "$(run_classifier_in "$repo" pull_request success "$base_sha" "$pr_doc")" $'code=false\nregister=false'
 
   git_clean -C "$repo" checkout -q -b merge-doc "$moved_base"
   git_clean -C "$repo" merge -q --no-ff pr-doc -m "merge doc"
-  assert_eq "merge docs-only onto moved main" "$(run_classifier_in "$repo" pull_request success "$moved_base" "$pr_doc")" "code=false"
+  assert_eq "merge docs-only onto moved main" "$(run_classifier_in "$repo" pull_request success "$moved_base" "$pr_doc")" $'code=false\nregister=false'
 
   git_clean -C "$repo" checkout -q -b pr-plan "$base_sha"
   echo "plan edit" >> "$repo/docs/plan.md"
   git_clean -C "$repo" commit -q -am "plan edit"
   pr_plan="$(git_clean -C "$repo" rev-parse HEAD)"
-  assert_eq "docs/plan.md runs full CI" "$(run_classifier_in "$repo" pull_request success "$base_sha" "$pr_plan")" "code=true"
+  assert_eq "docs/plan.md runs full CI without register" "$(run_classifier_in "$repo" pull_request success "$base_sha" "$pr_plan")" $'code=true\nregister=false'
 }
 
 test_stream_allowlist
