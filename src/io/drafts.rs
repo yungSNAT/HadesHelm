@@ -13,7 +13,7 @@
 //! draft. A lock file serialises `write` and `clean` between HadesHelm processes; other
 //! programs changing the folder at the same moment are outside this guarantee.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -149,15 +149,19 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
         (false, true) => legacy,
         (false, false) => return Ok(Vec::new()),
     };
-    let mut records = Vec::new();
+    let mut index = HashMap::new();
+    let mut slots: Vec<Option<Record>> = Vec::new();
     for (first, name) in fs::read_to_string(path)?
         .lines()
         .filter_map(|l| l.split_once(' '))
         .filter(|&(_, name)| is_draft(name))
     {
-        set_record(&mut records, first, name);
+        if let Some(old) = index.insert(name.to_owned(), slots.len()) {
+            slots[old] = None;
+        }
+        slots.push(Some((first.to_owned(), name.to_owned())));
     }
-    Ok(records)
+    Ok(slots.into_iter().flatten().collect())
 }
 
 fn plain_file_present(path: &Path) -> io::Result<bool> {
@@ -342,7 +346,7 @@ fn clean_with_lock(
     // Records for files left in place stay in the manifest, so the next clean reports them.
     let mut remaining = Vec::new();
     let records = read_manifest(dir)?;
-    let listed: Vec<String> = records.iter().map(|(_, name)| name.clone()).collect();
+    let listed: HashSet<String> = records.iter().map(|(_, name)| name.clone()).collect();
     for (first, name) in records {
         let path = dir.join(&name);
         if first == PENDING {
@@ -376,7 +380,7 @@ fn clean_with_lock(
 
 /// Add to `cleaned` each file in `dir` that only an interrupted write leaves, and each file
 /// named like a draft that `listed`, the manifest's names, does not hold.
-fn report_unlisted(dir: &Path, listed: &[String], cleaned: &mut Cleaned) -> io::Result<()> {
+fn report_unlisted(dir: &Path, listed: &HashSet<String>, cleaned: &mut Cleaned) -> io::Result<()> {
     for item in fs::read_dir(dir)? {
         let name = item?.file_name().to_string_lossy().into_owned();
         if is_leftover(&name) {

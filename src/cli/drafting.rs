@@ -212,6 +212,8 @@ pub(super) struct Drafted<'a> {
     pub(super) missing: Vec<IdentityField>,
     /// The levers an earlier draft held and this one drops.
     pub(super) dropped: Vec<Lever>,
+    /// Rendered PDF kept from `record_drafts` so `write_draft` does not build it twice.
+    pub(super) pdf: Option<String>,
     pub(super) replaces: Option<String>,
 }
 
@@ -227,9 +229,12 @@ pub(super) fn record_drafts<'a>(
     today: Date,
 ) -> Result<(Vec<Drafted<'a>>, io::drafts::Redraft), String> {
     // Every letter is composed first: one that cannot be written changes nothing.
-    let drafted = compose_drafts(state, planned, detail, today)?;
-    for letter in drafted.iter().filter(|d| uses_pdf(d.letter.kind, format)) {
-        letters::pdf(&letter.letter).map_err(|c| {
+    let mut drafted = compose_drafts(state, planned, detail, today)?;
+    for letter in drafted
+        .iter_mut()
+        .filter(|d| uses_pdf(d.letter.kind, format))
+    {
+        let rendered = letters::pdf(&letter.letter).map_err(|c| {
             format!(
                 "the letter to {} holds '{}' (U+{:04X}), which the PDF fonts cannot show; \
                  draft it with --format text instead",
@@ -238,6 +243,7 @@ pub(super) fn record_drafts<'a>(
                 c as u32
             )
         })?;
+        letter.pdf = Some(rendered);
     }
     // An earlier draft leaves its folder before the state changes, so the letter on disk is
     // never one the state no longer describes.
@@ -325,6 +331,7 @@ pub(super) fn compose_drafts<'a>(
                 held.filter(|lever| !levers.contains(lever)).collect()
             }),
             replaces: previous_tag,
+            pdf: None,
             tag,
         });
     }
@@ -370,7 +377,11 @@ pub(super) fn stage_earlier_drafts(
 /// Write or show one recorded letter.
 pub(super) fn hand_over(dir: &Path, drafted: &Drafted, output: Output) -> Result<(), String> {
     let Drafted {
-        entry, tag, letter, ..
+        entry,
+        tag,
+        letter,
+        pdf,
+        ..
     } = drafted;
     report_draft_notes(drafted, output.is_raw_eml());
     if output.copy {
@@ -381,7 +392,7 @@ pub(super) fn hand_over(dir: &Path, drafted: &Drafted, output: Output) -> Result
         }
         return Ok(());
     }
-    write_draft(dir, entry, tag, letter, output).map_err(|e| {
+    write_draft(dir, entry, tag, letter, pdf.as_deref(), output).map_err(|e| {
         format!(
             "{e}; {tag} and the other letters of this run are recorded as unfinished, so `sent` \
              refuses them until you draft them again. If HadesHelm cannot confirm a file it \
@@ -478,6 +489,7 @@ pub(super) fn write_draft(
     entry: &Entry,
     tag: &str,
     letter: &Letter,
+    pdf: Option<&str>,
     output: Output,
 ) -> Result<(), String> {
     let how = match letter.kind {
@@ -489,7 +501,7 @@ pub(super) fn write_draft(
     let text = if uses_eml(letter.kind, output.format) {
         letters::eml(letter)
     } else if uses_pdf(letter.kind, output.format) {
-        letters::pdf(letter).expect("record_drafts refuses a letter the fonts cannot show")
+        pdf.expect("record_drafts renders PDF drafts").to_owned()
     } else {
         format!("{}\n", letter.body)
     };

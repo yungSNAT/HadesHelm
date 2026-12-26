@@ -93,7 +93,7 @@ fn draft_files_match_the_written_channel_and_never_use_phone() {
         mailto: true,
         ..auto_out
     };
-    let err = write_draft(&drafts, entry, "HH-01234", &phone, auto_out).unwrap_err();
+    let err = write_draft(&drafts, entry, "HH-01234", &phone, None, auto_out).unwrap_err();
     assert_eq!(err, "plans never send letters by phone");
     assert!(!drafts.exists());
 
@@ -111,7 +111,7 @@ fn draft_files_match_the_written_channel_and_never_use_phone() {
             subject: "Test letter".to_owned(),
             body: "Test body".to_owned(),
         };
-        write_draft(&drafts, entry, tag, &letter, auto_mailto).unwrap();
+        write_draft(&drafts, entry, tag, &letter, None, auto_mailto).unwrap();
         let path = drafts.join(format!("australia-post-au-{tag}.txt"));
         assert_eq!(std::fs::read_to_string(path).unwrap(), "Test body\n");
     }
@@ -120,7 +120,7 @@ fn draft_files_match_the_written_channel_and_never_use_phone() {
         to: "privacy@example.invalid".to_owned(),
         ..phone
     };
-    write_draft(&drafts, entry, "HH-56789", &email, auto_mailto).unwrap();
+    write_draft(&drafts, entry, "HH-56789", &email, None, auto_mailto).unwrap();
     assert!(drafts.join("australia-post-au-HH-56789.eml").is_file());
 }
 
@@ -173,6 +173,7 @@ fn publish_failing(
         missing: Vec::new(),
         dropped: Vec::new(),
         replaces: None,
+        pdf: None,
     });
     let mut handed = Vec::new();
     let redraft = io::drafts::Redraft::default();
@@ -481,4 +482,51 @@ fn check_form_shows_an_invented_brokers_warnings() {
     for json in [false, true] {
         assert_eq!(show_form(&register, "fernwhistle-au", None, json), Ok(()));
     }
+}
+
+#[test]
+fn record_drafts_caches_postal_pdf_and_write_draft_reuses_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let drafts = dir.path().join("drafts");
+    let register = built_in_register().unwrap();
+    let entry = &register.entries["anz-au"];
+    let channel = Channel {
+        kind: ChannelKind::Post,
+        address: "PO Box 1, Sydney NSW 2000".to_owned(),
+        levers: vec![Lever::App7NoMarketing],
+        preferred: false,
+    };
+    let planned = [Planned {
+        entry,
+        channel: &channel,
+        levers: &[Lever::App7NoMarketing],
+    }];
+    let mut state = unfinished_run();
+    let (drafted, _) = record_drafts(
+        &mut state,
+        &planned,
+        None,
+        Some("drafts"),
+        DraftFormat::Pdf,
+        Date::constant(2026, 12, 1),
+    )
+    .unwrap();
+    let cached = drafted[0].pdf.as_deref().unwrap();
+    assert!(cached.starts_with("%PDF-1.4\n"));
+    let output = Output {
+        format: DraftFormat::Pdf,
+        copy: false,
+        mailto: false,
+    };
+    write_draft(
+        &drafts,
+        entry,
+        &drafted[0].tag,
+        &drafted[0].letter,
+        Some(cached),
+        output,
+    )
+    .unwrap();
+    let path = drafts.join(format!("anz-au-{}.pdf", drafted[0].tag));
+    assert_eq!(std::fs::read_to_string(path).unwrap(), cached);
 }

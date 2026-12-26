@@ -480,3 +480,40 @@ fn draft_checks_report_errors_other_than_a_missing_draft() {
     let kind = status.err().map(|e| e.kind());
     assert_eq!(kind, Some(io::ErrorKind::PermissionDenied));
 }
+
+#[test]
+fn read_manifest_and_report_unlisted_keep_latest_order_at_scale() {
+    let dir = tempfile::tempdir().unwrap();
+    let drafts = dir.path().join("drafts");
+    fs::create_dir(&drafts).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&drafts, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let first = "broker-au-HH-11111.eml";
+    let second = "broker-au-HH-22222.eml";
+    let third = "broker-au-HH-33333.eml";
+    let d1 = sha256(b"one");
+    let d2 = sha256(b"two");
+    let d3 = sha256(b"three");
+    fs::write(
+        drafts.join(MANIFEST),
+        format!("pending {first}\n{d2} {second}\n{d1} {first}\n"),
+    )
+    .unwrap();
+    let records = read_manifest(&drafts).unwrap();
+    assert_eq!(
+        records,
+        [
+            (d2.clone(), second.to_owned()),
+            (d1.clone(), first.to_owned())
+        ]
+    );
+    fs::write(drafts.join(third), "unlisted").unwrap();
+    let mut cleaned = Cleaned::default();
+    let listed: HashSet<String> = records.into_iter().map(|(_, n)| n).collect();
+    report_unlisted(&drafts, &listed, &mut cleaned).unwrap();
+    assert_eq!(cleaned.unrecorded, [third]);
+    assert_eq!(d3.len(), 64);
+}

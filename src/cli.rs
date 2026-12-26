@@ -385,14 +385,8 @@ fn check_file(file: &Path, reply: bool, json: bool) -> Result<(), String> {
     let shown = printable(&file.display().to_string(), false);
     let text =
         std::fs::read_to_string(file).map_err(|e| failed(format!("cannot read {shown}: {e}")))?;
-    if let Some(why) = check::refusal(&text) {
-        return Err(failed(format!("cannot check {shown}: {why}")));
-    }
-    let flags = if reply {
-        check::check_reply(&text)
-    } else {
-        check::check(&text)
-    };
+    let flags = check::inspect(&text, reply)
+        .map_err(|why| failed(format!("cannot check {shown}: {why}")))?;
     if json {
         let items: Vec<Value> = flags
             .iter()
