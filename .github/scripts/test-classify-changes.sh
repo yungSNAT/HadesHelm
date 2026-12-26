@@ -55,6 +55,8 @@ test_stream_allowlist() {
   assert_eq "site+docs+tests skips register" "$(classify_register "$reg_list")" "false"
   printf '%s\0' "src/lib.rs" > "$reg_list"
   assert_eq "src edit runs register" "$(classify_register "$reg_list")" "true"
+  printf '%s\0' "build.rs" > "$reg_list"
+  assert_eq "build.rs edit runs register" "$(classify_register "$reg_list")" "true"
   printf '%s\0' "Cargo.lock" > "$reg_list"
   assert_eq "Cargo.lock edit runs register" "$(classify_register "$reg_list")" "true"
   printf '%s\0' "registry/au/example.toml" > "$reg_list"

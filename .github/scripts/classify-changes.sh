@@ -112,7 +112,7 @@ classify_register() {
       return 0
     fi
     case "$path" in
-      registry/*|xtask/*|src/*|Cargo.toml|Cargo.lock|rust-toolchain.toml|.cargo/*|.github/workflows/ci.yml|.github/scripts/*)
+      registry/*|xtask/*|src/*|build.rs|Cargo.toml|Cargo.lock|rust-toolchain.toml|.cargo/*|.github/workflows/ci.yml|.github/scripts/*)
         echo "true"
         return 0
         ;;
