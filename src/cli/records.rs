@@ -47,7 +47,10 @@ pub(super) fn message_for<'a>(
 ) -> Result<&'a mut Message, String> {
     let tag = letters::normalise_tag(typed);
     state.message_mut(&tag).ok_or_else(|| {
-        format!("no letter is recorded under {tag}; the tag is in the letter's subject line")
+        format!(
+            "no letter is recorded under {}; the tag is in the letter's subject line",
+            printable(&tag, false)
+        )
     })
 }
 
@@ -251,8 +254,8 @@ pub(super) fn checklist(args: &ChecklistArgs) -> Result<(), String> {
         .find(|id| !items.iter().any(|i| i.id == **id))
     {
         return Err(format!(
-            "no checklist item is called {unknown}; `hadeshelm checklist --no-passphrase` \
-             lists them"
+            "no checklist item is called {}; `hadeshelm checklist --no-passphrase` lists them",
+            printable(unknown, false)
         ));
     }
     let lines = update_state(

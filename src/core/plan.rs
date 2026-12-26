@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 
 use crate::core::letters::takes_detail;
+use crate::core::printable;
 use crate::core::register::{Channel, ChannelKind, Entry, Kind, Lever, Register};
 
 /// Levers sent when the user names none: they return no personal information and need
@@ -53,7 +54,10 @@ pub(crate) fn plan_excluding<'a>(
     let single = selection.packs.is_empty() && entries.len() == 1;
     for id in exclude {
         if !entries.iter().any(|entry| entry.id == *id) {
-            return Err(format!("cannot exclude `{id}`: it is not in the selection"));
+            return Err(format!(
+                "cannot exclude `{}`: it is not in the selection",
+                printable(id, false)
+            ));
         }
     }
     entries.retain(|entry| !exclude.contains(&entry.id));
@@ -146,7 +150,7 @@ fn resolve<'a>(register: &'a Register, selection: &Selection) -> Result<Vec<&'a 
         let pack = register
             .packs
             .get(pack)
-            .ok_or_else(|| format!("unknown pack `{pack}`"))?;
+            .ok_or_else(|| format!("unknown pack `{}`", printable(pack, false)))?;
         ids.extend(pack.entries.iter().map(String::as_str));
     }
     ids.extend(selection.entries.iter().map(String::as_str));
@@ -156,7 +160,7 @@ fn resolve<'a>(register: &'a Register, selection: &Selection) -> Result<Vec<&'a 
         let entry = register
             .entries
             .get(id)
-            .ok_or_else(|| format!("unknown entry `{id}`"))?;
+            .ok_or_else(|| format!("unknown entry `{}`", printable(id, false)))?;
         if seen.insert(id) {
             entries.push(entry);
         }

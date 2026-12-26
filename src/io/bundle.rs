@@ -18,6 +18,7 @@ use crate::core::printable;
 use crate::core::register::Entry;
 use crate::core::sha256;
 use crate::core::tracker::{Message, State};
+use crate::io::shown;
 
 mod verify;
 pub use verify::{ExportCheck, ManifestCheck, verify_export_file, verify_manifest_file};
@@ -144,7 +145,7 @@ fn format_limit(limit: u64) -> String {
     }
 }
 
-fn too_large_error(path: &Path, limit: u64) -> io::Error {
+pub(crate) fn too_large_error(path: &Path, limit: u64) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
         format!(
@@ -301,18 +302,18 @@ fn rollback_bundle(dir: &Path, created: &[PathBuf], error: io::Error) -> io::Err
     let mut leftovers = Vec::new();
     for path in created.iter().rev() {
         if let Err(e) = fs::remove_file(path) {
-            leftovers.push(format!("{} ({e})", path.display()));
+            leftovers.push(format!("{} ({e})", shown(path)));
         }
     }
     if let Err(e) = fs::remove_dir(dir) {
-        leftovers.push(format!("{} ({e})", dir.display()));
+        leftovers.push(format!("{} ({e})", shown(dir)));
     }
     if leftovers.is_empty() {
         io::Error::new(
             error.kind(),
             format!(
                 "{error}; partial escalation bundle at {} was deleted",
-                dir.display()
+                shown(dir)
             ),
         )
     } else {
@@ -351,7 +352,10 @@ fn prepare_bundle_texts(
     let message = state.message(tag).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::NotFound,
-            format!("no letter is recorded under {tag}; the tag is in the letter's subject line"),
+            format!(
+                "no letter is recorded under {}; the tag is in the letter's subject line",
+                printable(tag, false)
+            ),
         )
     })?;
     let audit_summary = audit::verify_chain(&state.audit).map_err(io::Error::other)?;
@@ -402,7 +406,7 @@ fn write_escalation_bundle_with(
     create_private_dir(dir).map_err(|e| match e.kind() {
         io::ErrorKind::AlreadyExists => io::Error::new(
             e.kind(),
-            format!("{} already exists; nothing was exported", dir.display()),
+            format!("{} already exists; nothing was exported", shown(dir)),
         ),
         _ => e,
     })?;
