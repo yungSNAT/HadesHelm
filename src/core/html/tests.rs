@@ -27,7 +27,7 @@ fn describes_each_field_without_its_value() {
         <label>Email <input type=EMAIL name=email aria-required=TRUE></label>\
         <input name=tel autocomplete=TEL placeholder=\"Phone\" aria-label=\"Mobile\" required>\
         <label for=\"none\"></label><select name=state></select><label>Orphan</label>";
-    let found = fields(html);
+    let found = read_fields(html).0;
     let summary: Vec<(&str, &str, &str, bool, &str, &str)> = found
         .iter()
         .map(|f| {
@@ -63,7 +63,7 @@ fn a_label_never_holds_a_value_the_page_gives_a_field() {
         <label>Sum <output name=o>42</output></label>\
         <label>Odd <select name=q><datalist>Kept</datalist><textarea name=r>Lee</select>\
         x</textarea></label>";
-    let found = fields(html);
+    let found = read_fields(html).0;
     let labels: Vec<&str> = found.iter().map(|f| f.label.as_str()).collect();
     assert_eq!(labels, ["Note", "State of residence", "Pick", "Odd", ""]);
     let shown = format!("{found:?}");
@@ -74,7 +74,8 @@ fn a_label_never_holds_a_value_the_page_gives_a_field() {
 
 #[test]
 fn an_empty_for_labels_nothing() {
-    let found = fields("</label><input name=a placeholder=Phone><label for=\"\">Other</label>");
+    let found =
+        read_fields("</label><input name=a placeholder=Phone><label for=\"\">Other</label>").0;
     assert_eq!(found[0].label, "Phone");
 }
 
@@ -92,8 +93,8 @@ fn the_weekly_check_reads_type_as_written_and_only_inputs_have_a_kind() {
     let html = "<input type=\"&#104;idden\" name=a><textarea type=hidden name=t></textarea>\
         <textarea type=password name=p></textarea>";
     assert_eq!(field_names(html), ["a", "p"]);
-    assert_eq!(fields(html)[0].name, "t");
-    assert_eq!(fields(html)[1].kind, "");
+    assert_eq!(read_fields(html).0[0].name, "t");
+    assert_eq!(read_fields(html).0[1].kind, "");
 }
 
 #[test]
@@ -103,7 +104,7 @@ fn a_label_leaves_out_what_is_hidden_inside_it() {
         <label>Email <span hidden>passport required</span><input name=e></label>\
         <label>Given <svg hidden></svg> name <input name=g></label>\
         <label>Family <template hidden>x</template> name <input name=f></label>";
-    let labels: Vec<String> = fields(html).into_iter().map(|f| f.label).collect();
+    let labels: Vec<String> = read_fields(html).0.into_iter().map(|f| f.label).collect();
     assert_eq!(
         labels,
         ["Note", "Country", "Email", "Given name", "Family name"]
@@ -118,7 +119,7 @@ fn an_unclosed_hidden_option_ends_at_the_next_option() {
         <input name=u list=d><datalist id=d><option hidden>D</datalist>\
         <label>Later <input name=l></label>";
     assert_eq!(field_names(html), ["s", "t", "u", "l"]);
-    assert_eq!(fields(html)[3].label, "Later");
+    assert_eq!(read_fields(html).0[3].label, "Later");
 }
 
 #[test]
@@ -166,7 +167,7 @@ fn a_wrapping_label_names_only_its_first_field_so_labels_fit_in_the_page() {
         html.push_str(&format!("<input name=n{i}>"));
     }
     html.push_str("</label>");
-    let found = fields(&html);
+    let found = read_fields(&html).0;
     assert_eq!(found.len(), n);
     let label_bytes: usize = found.iter().map(|f| f.label.len()).sum();
     assert!(label_bytes <= html.len(), "{label_bytes} label bytes");
@@ -177,7 +178,7 @@ fn a_wrapping_label_names_only_its_first_field_so_labels_fit_in_the_page() {
 #[test]
 fn every_field_is_kept_though_the_weekly_check_lists_each_name_once() {
     let html = "<input name=\"f[]\" aria-label=Name><input name=\"f[]\" aria-label=Passport>";
-    let labels: Vec<String> = fields(html).into_iter().map(|f| f.label).collect();
+    let labels: Vec<String> = read_fields(html).0.into_iter().map(|f| f.label).collect();
     assert_eq!(labels, ["Name", "Passport"]);
     assert_eq!(field_names(html), ["f[]"]);
 }
@@ -192,7 +193,7 @@ fn many_fields_labels_and_fieldsets_read_in_linear_time() {
             "<label for=i{i}>L</label><input id=i{i} name=n{i}>"
         ));
     }
-    let found = fields(&html);
+    let found = read_fields(&html).0;
     assert_eq!(found.len(), n);
     assert_eq!(found[n - 1].label, "L");
 }
@@ -393,17 +394,17 @@ fn decodes_cloudflare_protected_emails() {
 fn a_select_ends_at_its_own_end_tag_not_one_in_a_comment() {
     let html = "<label>State<select name=s><!-- </select> --><option>SECRET</option></select>\
         </label>";
-    assert_eq!(fields(html)[0].label, "State");
+    assert_eq!(read_fields(html).0[0].label, "State");
     // Nor does a value end at a label's end, though that label's text stops there.
     let html = "<label>A<select name=s><option>X</label>Y</select><input name=t></label>";
-    let labels: Vec<String> = fields(html).into_iter().map(|f| f.label).collect();
+    let labels: Vec<String> = read_fields(html).0.into_iter().map(|f| f.label).collect();
     assert_eq!(labels, ["A", ""]);
 }
 
 #[test]
 fn a_field_without_a_name_is_kept_but_not_listed_for_the_weekly_check() {
     let html = "<input type=password aria-label=Password><input name=a>";
-    assert_eq!(fields(html)[0].kind, "password");
+    assert_eq!(read_fields(html).0[0].kind, "password");
     assert_eq!(field_names(html), ["a"]);
 }
 

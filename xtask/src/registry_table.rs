@@ -6,6 +6,7 @@
 //! `hadeshelm`. A test fails when the README's table is out of date, so CI catches an entry
 //! added without it; `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask` rewrites the table.
 
+use crate::tests::named;
 use hadeshelm::core::register::Register;
 
 const START: &str = "<!-- entries:start -->";
@@ -21,12 +22,7 @@ fn table(register: &Register) -> String {
         let kinds: Vec<String> = entry
             .kinds
             .iter()
-            .map(|kind| {
-                serde_json::to_value(kind)
-                    .ok()
-                    .and_then(|v| v.as_str().map(str::to_owned))
-                    .expect("a kind serialises as its name")
-            })
+            .map(|kind| named(serde_json::to_value(kind)))
             .collect();
         let packs: Vec<String> = register
             .packs

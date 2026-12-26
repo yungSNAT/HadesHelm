@@ -1,14 +1,19 @@
 name: Pull request mutation
 
-# Mutation tests the lines a pull request changes in src/. A missed or timed-out
-# mutant fails the run, as does a failing baseline, a tool error or a run cut
-# off before every mutant was tested. Unviable mutants (ones that do not build)
-# pass. Plain pull_request with read-only contents and no secrets, so pull
-# requests from forks are safe.
+# Mutation tests the lines a pull request changes in src/. The plan job counts
+# discovered candidate mutants and shards larger diffs round-robin across up to
+# 4 parallel 45-minute jobs (1 job for 8 or fewer mutants). A missed or
+# timed-out mutant fails the run, as does a failing baseline, a tool error or a
+# run cut off before every mutant was tested. Unviable mutants (ones that do
+# not build) pass. Plain pull_request with read-only contents and no secrets,
+# so pull requests from forks are safe.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths:
+      - 'src/**/*.rs'
+      - .github/workflows/pr-mutation.yml
 
 permissions:
   contents: read
@@ -17,30 +22,33 @@ concurrency:
   group: pr-mutation-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+env:
+  # Each Windows function has a non-Windows namesake. Match its current lines,
+  # stopping at the next unindented line.
+  WIN_SKIP_FILES: |
+    src/io/replace.rs
+    src/io/bundle.rs
+    src/cli/scanning.rs
+  WIN_SKIP_AWK: |
+    /^[^[:space:]]/ {
+      win = prev == "#[cfg(windows)]" && /^(pub\(crate\) )?fn (replace|open_regular_file|system_directory)\(/
+    }
+    win { print NR }
+    { prev = $0 }
+
 jobs:
-  mutants:
-    name: mutants (${{ matrix.shard }}/4)
+  plan:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-    timeout-minutes: 45
+    timeout-minutes: 10
     defaults:
       run:
         shell: bash
-    # The toolchain and test profile of mutation-score.yml. Tests run on every
-    # thread, as in CI: on one, as its one-file score runs them, the full suite
-    # takes over 90 seconds, the per-test timeout. No rust-cache: the
-    # test profile here drops debug info, so main's caches hold no matching
-    # build, and saving one per pull request would evict them.
     env:
       RUSTUP_TOOLCHAIN: '1.99.1'
-      CARGO_PROFILE_TEST_DEBUG: '0'
-      CARGO_TERM_COLOR: never
-      SHARD: ${{ matrix.shard }}/4
+    outputs:
+      base: ${{ steps.diff.outputs.base }}
+      entries: ${{ steps.plan.outputs.entries }}
     steps:
-      # The head commit, so the tree matches the new side of the diff.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -57,6 +65,7 @@ jobs:
           set -euo pipefail
           base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
           git -c core.quotePath=false diff "$base" "$HEAD_SHA" -- 'src/*.rs' > "$RUNNER_TEMP/pr.diff"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           if [ -s "$RUNNER_TEMP/pr.diff" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -71,36 +80,117 @@ jobs:
         with:
           tool: cargo-mutants@27.1.0
           fallback: none
+      - name: Plan mutation shards
+        id: plan
+        env:
+          RUN: ${{ steps.diff.outputs.run }}
+        run: |
+          set -euo pipefail
+          if [ "$RUN" != 'true' ]; then
+            echo "entries=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ $(cargo mutants --version) == "cargo-mutants 27.1.0" ]] || exit 1
+          skip=()
+          while IFS= read -r file; do
+            [[ -n "$file" && -f "$file" ]] || continue
+            lines=$(awk "$WIN_SKIP_AWK" "$file" | paste -sd '|')
+            [[ -z "$lines" ]] || skip+=(-E "^${file%.rs}\.rs:($lines):")
+          done <<< "$WIN_SKIP_FILES"
+          n=$(cargo mutants --no-config --no-shuffle --list --json \
+            --in-diff "$RUNNER_TEMP/pr.diff" "${skip[@]}" | jq -s 'add // [] | length')
+          if [ "$n" -eq 0 ]; then
+            echo "entries=[]" >> "$GITHUB_OUTPUT"
+            echo "No mutants left after exclusions." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          shards=$(( (n + 7) / 8 ))
+          if [ "$shards" -gt 4 ]; then
+            shards=4
+          fi
+          entries='[]'
+          for (( s = 0; s < shards; s++ )); do
+            if [ "$shards" -eq 1 ]; then
+              label="mutants"
+            else
+              label="mutants ($s/$shards)"
+            fi
+            entries=$(jq -c --argjson s "$s" --argjson shards "$shards" --arg label "$label" \
+              '. + [{shard: $s, shards: $shards, label: $label}]' <<< "$entries")
+          done
+          echo "Planned $n candidate mutant(s) across $shards shard(s)." >> "$GITHUB_STEP_SUMMARY"
+          echo "entries=$entries" >> "$GITHUB_OUTPUT"
+
+  mutants:
+    needs: plan
+    if: needs.plan.outputs.entries != '[]'
+    name: ${{ matrix.entry.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        entry: ${{ fromJSON(needs.plan.outputs.entries) }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    # The toolchain and test profile of mutation-score.yml. Tests run on every
+    # thread, as in CI: on one, as its one-file score runs them, the full suite
+    # takes over 90 seconds, the per-test timeout. No rust-cache: the
+    # test profile here drops debug info, so main's caches hold no matching
+    # build, and saving one per pull request would evict them.
+    env:
+      RUSTUP_TOOLCHAIN: '1.99.1'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      # The head commit, so the tree matches the new side of the diff.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Collect the Rust diff
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git -c core.quotePath=false diff "$BASE" "$HEAD_SHA" -- 'src/*.rs' > "$RUNNER_TEMP/pr.diff"
+      - name: Install the Rust toolchain
+        run: rustup toolchain install 1.99.1 --profile minimal
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-mutants@27.1.0
+          fallback: none
       # --in-place reuses one target directory for every mutant in this
       # disposable checkout. Exit codes: 0 every viable mutant caught, 2 missed,
       # 3 timeout, 4 failing baseline, 124 stopped at the soft limit. The timeout
       # also limits the unmutated baseline: the full suite takes about 2 minutes,
       # so mutation-score.yml's 90 seconds, set for one test target, is raised.
       - name: Mutate the changed lines
-        if: steps.diff.outputs.run == 'true'
+        env:
+          SHARD: ${{ matrix.entry.shard }}/${{ matrix.entry.shards }}
+          SHARDS: ${{ matrix.entry.shards }}
         run: |
           set -euo pipefail
           [[ $(cargo mutants --version) == "cargo-mutants 27.1.0" ]] || exit 1
-          # Each Windows function has a non-Windows namesake. Match its
-          # current lines, stopping at the next unindented line.
           skip=()
-          for file in src/io/replace.rs src/io/bundle.rs src/cli/scanning.rs; do
-            [[ -f "$file" ]] || continue
-            lines=$(awk '
-              /^[^[:space:]]/ {
-                win = prev == "#[cfg(windows)]" && /^(pub\(crate\) )?fn (replace|open_regular_file|system_directory)\(/
-              }
-              win { print NR }
-              { prev = $0 }
-            ' "$file" | paste -sd '|')
+          while IFS= read -r file; do
+            [[ -n "$file" && -f "$file" ]] || continue
+            lines=$(awk "$WIN_SKIP_AWK" "$file" | paste -sd '|')
             [[ -z "$lines" ]] || skip+=(-E "^${file%.rs}\.rs:($lines):")
-          done
+          done <<< "$WIN_SKIP_FILES"
+          shard_args=()
+          heading="## Mutation testing of changed lines"
+          if [ "$SHARDS" -gt 1 ]; then
+            shard_args=(--shard "$SHARD" --sharding round-robin)
+            heading="$heading, part $SHARD"
+          fi
           code=0
           timeout -k 30s 38m cargo mutants --no-config --no-shuffle --in-place \
-            --shard "$SHARD" --sharding round-robin \
+            "${shard_args[@]}" \
             --in-diff "$RUNNER_TEMP/pr.diff" --cargo-arg=--locked --timeout 240 "${skip[@]}" || code=$?
           {
-            echo "## Mutation testing of changed lines, part $SHARD"
+            echo "$heading"
             echo
             echo "cargo-mutants exit code: $code"
             echo
@@ -118,10 +208,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
       - name: Keep the mutants output
-        if: always() && steps.diff.outputs.run == 'true'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutants-out-${{ github.event.pull_request.number }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          name: mutants-out-${{ github.event.pull_request.number }}-${{ github.run_attempt }}-${{ matrix.entry.shard }}
           path: mutants.out
           if-no-files-found: ignore
           retention-days: 7

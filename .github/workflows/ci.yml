@@ -35,6 +35,7 @@ jobs:
         shell: bash
     outputs:
       code: ${{ steps.detect.outputs.code }}
+      register: ${{ steps.detect.outputs.register }}
     steps:
       - name: Check out repository for pull request diff
         id: checkout
@@ -53,9 +54,15 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" != "pull_request" ] || [ "$CHECKOUT_OUTCOME" != "success" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
+          emit_all() {
+            {
+              echo "code=true"
+              echo "register=true"
+            } >> "$GITHUB_OUTPUT"
             exit 0
+          }
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$CHECKOUT_OUTCOME" != "success" ]; then
+            emit_all
           fi
           # Execute only the trusted base-branch classifier; if the base lacks it
           # or this PR touches it, fail closed to full CI without running PR code.
@@ -64,24 +71,20 @@ jobs:
             base_ref="HEAD^1"
             if ! git diff --quiet HEAD^1 HEAD -- "$script_path" 2>/dev/null ||
                ! git diff --quiet HEAD^1...HEAD^2 -- "$script_path" 2>/dev/null; then
-              echo "code=true" >> "$GITHUB_OUTPUT"
-              exit 0
+              emit_all
             fi
           elif [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
             base_ref="$BASE_SHA"
             if ! git diff --quiet "${BASE_SHA}...${HEAD_SHA}" -- "$script_path" 2>/dev/null; then
-              echo "code=true" >> "$GITHUB_OUTPUT"
-              exit 0
+              emit_all
             fi
           else
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
+            emit_all
           fi
           base_script="$(mktemp)"
           trap 'rm -f "$base_script"' EXIT
           if ! git show "${base_ref}:${script_path}" > "$base_script" 2>/dev/null || [ ! -s "$base_script" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
+            emit_all
           fi
           bash "$base_script"
 
@@ -104,18 +107,53 @@ jobs:
           persist-credentials: false
       # rustup reads the pinned version from rust-toolchain.toml.
       - run: rustup toolchain install
+      # Configure rust-lld before Swatinem/rust-cache so its key hashes the linker.
+      - name: Configure rust-lld linker
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          host="$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')"
+          lld="$(cygpath -w "$(rustc --print sysroot | tr -d '\r')/lib/rustlib/$host/bin")\\rust-lld.exe"
+          if [[ -f "$lld" ]]; then
+            echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$lld" >> "$GITHUB_ENV"
+            echo "Using rust-lld at $lld"
+          else
+            echo "rust-lld not found; falling back to default MSVC linker."
+          fi
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Coverage needs llvm-tools and a prebuilt cargo-llvm-cov, with no fallback to compiling it.
       - name: Install llvm-tools
         if: runner.os == 'Linux'
         run: rustup component add llvm-tools
       - name: Install the pinned cargo-llvm-cov
+        id: install-cargo-llvm-cov
+        continue-on-error: true
         if: runner.os == 'Linux'
         uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-llvm-cov@0.9.1
+          fallback: none
+      - name: Install the pinned cargo-llvm-cov (retry)
+        if: steps.install-cargo-llvm-cov.outcome == 'failure'
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-llvm-cov@0.9.1
+          fallback: none
+      - name: Install cargo-nextest
+        id: install-cargo-nextest
+        continue-on-error: true
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest@0.9.154
+          fallback: none
+      - name: Install cargo-nextest (retry)
+        if: steps.install-cargo-nextest.outcome == 'failure'
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest@0.9.154
           fallback: none
       - name: Lint and test the docs-only CI classifier
         if: runner.os == 'Linux'
@@ -128,7 +166,7 @@ jobs:
       # reaches the hadeshelm package (see SECURITY.md's threat model).
       - run: cargo run --locked -p xtask -- no-network
       - if: runner.os != 'Linux'
-        run: cargo test --locked --workspace --no-fail-fast
+        run: cargo nextest run --locked --workspace --no-fail-fast
       # scan --open's Windows opener, run against a page on 127.0.0.1; it opens the browser.
       - if: runner.os == 'Windows'
         run: cargo test --locked --test opener_windows -- --ignored
@@ -140,7 +178,7 @@ jobs:
         if: runner.os == 'Linux'
         run: >-
           sudo unshare --net -- sh -c 'ip link set lo up && exec sudo -u "$1" env "PATH=$2"
-          CARGO_NET_OFFLINE=true cargo llvm-cov --locked --workspace --lcov
+          CARGO_NET_OFFLINE=true cargo llvm-cov nextest --locked --workspace --no-fail-fast --lcov
           --output-path coverage-rust.lcov' sh "$USER" "$PATH"
       - name: Keep the coverage report for the Codecov upload
         if: runner.os == 'Linux'
@@ -161,14 +199,43 @@ jobs:
             END { exit missed || !lines }' coverage-rust.lcov
       - if: runner.os == 'Linux'
         run: cargo build --locked --release
-      # The release builds the Windows executable with the static C runtime and refuses it if
-      # it imports a DLL outside the release policy's Windows system set. Build it the same way
-      # and run the policy's own check, at the commit release.yml pins, so a dependency that
-      # brings in another DLL fails here instead of in the release.
+
+  rust-windows:
+    name: rust (windows-latest)
+    needs: [changes]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
+    timeout-minutes: 20
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps: *rust-steps
+
+  # The release builds the Windows executable with the static C runtime and refuses it if
+  # it imports a DLL outside the release policy's Windows system set. Run it in parallel
+  # with rust-windows using the default MSVC linker so it matches release-binary.yml.
+  windows-linkage:
+    name: windows-linkage
+    needs: [changes]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
+    timeout-minutes: 20
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: windows-crt-static
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Hold the Windows executable's imports to the release policy's system DLLs
-        if: runner.os == 'Windows'
-        env:
-          RUSTFLAGS: -C target-feature=+crt-static
         run: |
           set -euo pipefail
           cargo build --locked --release
@@ -188,17 +255,6 @@ jobs:
           rp="$(release_policy_bin)"
           "$rp" binary-release linkage --target "$host" \
             --readobj-output "$RUNNER_TEMP/readobj.txt"
-
-  rust-windows:
-    name: rust (windows-latest)
-    needs: [changes]
-    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
-    timeout-minutes: 20
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps: *rust-steps
 
   # macOS checks run on pushes to main and manual runs only so routine PRs do not hold one
   # of the account's 5 shared macOS runners (matching BigSister's pattern).
@@ -318,13 +374,20 @@ jobs:
   # reviewer checks it on the entity's own pages before users send requests to it.
   register-emails:
     needs: [changes]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.result != 'success' || needs.changes.outputs.register != 'false') }}
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: rust
+          add-job-id-key: false
+          cache-bin: false
+          save-if: false
       - name: Check out the base branch's register
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -332,7 +395,6 @@ jobs:
           path: base
           sparse-checkout: registry
           persist-credentials: false
-      - run: rustup toolchain install
       - run: cargo run --locked -p xtask -- email-changes base/registry/au registry/au
 
   audit:

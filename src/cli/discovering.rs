@@ -25,10 +25,19 @@ const SENDER_NOTE: &str = "A sender here is only a domain that sent bulk mail; H
                            nothing else about it. To look for its business in the register by \
                            name: hadeshelm registry list --query <name>";
 
+/// One register entry's match count and the last message number counted for it.
+struct EntryTally<'a> {
+    entry: &'a Entry,
+    count: usize,
+    last_message: usize,
+}
+
 /// Counts from the headers read: domains and numbers only.
 struct Tally<'a> {
-    /// Each register entry, its own domains and the messages that matched them.
-    entries: Vec<(&'a Entry, Vec<String>, usize)>,
+    /// Each register entry, the messages that matched it and the last message counted.
+    entries: Vec<EntryTally<'a>>,
+    /// Maps each owned domain to the indices in `entries` that own it.
+    by_domain: HashMap<String, Vec<usize>>,
     /// Messages from bulk senders matching no entry, by the domain in `From:`.
     senders: HashMap<String, usize>,
     /// Messages from a bulk sender left out once `senders` held [`MAX_SENDERS`] domains.
@@ -39,15 +48,49 @@ struct Tally<'a> {
     skipped: Skipped,
 }
 
-impl Tally<'_> {
+impl<'a> Tally<'a> {
+    fn new(register: &'a Register) -> Self {
+        let mut entries = Vec::with_capacity(register.entries.len());
+        let mut by_domain: HashMap<String, Vec<usize>> = HashMap::new();
+        for entry in register.entries.values() {
+            let idx = entries.len();
+            for domain in entry_domains(entry) {
+                by_domain.entry(domain).or_default().push(idx);
+            }
+            entries.push(EntryTally {
+                entry,
+                count: 0,
+                last_message: 0,
+            });
+        }
+        Self {
+            entries,
+            by_domain,
+            senders: HashMap::new(),
+            not_kept: 0,
+            messages: 0,
+            no_domain: 0,
+            skipped: Skipped::default(),
+        }
+    }
+
     fn add(&mut self, sender: Sender) {
         self.messages += 1;
-        let seen: Vec<&String> = sender.from.iter().chain(&sender.unsubscribe).collect();
         let mut matched = false;
-        for (_, own, count) in &mut self.entries {
-            if seen.iter().any(|d| own.iter().any(|o| within(d, o))) {
-                *count += 1;
-                matched = true;
+        let seen = sender.from.iter().chain(&sender.unsubscribe);
+        for domain in seen {
+            for suffix in domain_suffixes(domain) {
+                let Some(owners) = self.by_domain.get(suffix) else {
+                    continue;
+                };
+                for &idx in owners {
+                    let item = &mut self.entries[idx];
+                    if item.last_message != self.messages {
+                        item.last_message = self.messages;
+                        item.count += 1;
+                        matched = true;
+                    }
+                }
             }
         }
         let Some(from) = sender.from else {
@@ -72,8 +115,8 @@ impl Tally<'_> {
         let mut found: Vec<(&Entry, usize)> = self
             .entries
             .iter()
-            .filter(|(_, _, count)| *count > 0)
-            .map(|(entry, _, count)| (*entry, *count))
+            .filter(|item| item.count > 0)
+            .map(|item| (item.entry, item.count))
             .collect();
         found.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.id.cmp(&b.0.id)));
         found
@@ -106,18 +149,7 @@ fn cannot_read(e: impl std::fmt::Display) -> String {
 
 /// Read the mbox in `reader` and count, by domain, who sent each message.
 fn tally(register: &Register, reader: impl BufRead) -> Result<Tally<'_>, String> {
-    let mut tally = Tally {
-        entries: register
-            .entries
-            .values()
-            .map(|entry| (entry, entry_domains(entry), 0))
-            .collect(),
-        senders: HashMap::new(),
-        not_kept: 0,
-        messages: 0,
-        no_domain: 0,
-        skipped: Skipped::default(),
-    };
+    let mut tally = Tally::new(register);
     let skipped = mbox::read(reader, |sender| tally.add(sender)).map_err(cannot_read)?;
     tally.skipped = skipped;
     Ok(tally)
@@ -182,7 +214,13 @@ fn letters(text: &str) -> String {
         .collect()
 }
 
+/// `domain` itself and each parent suffix after a dot.
+fn domain_suffixes(domain: &str) -> impl Iterator<Item = &str> {
+    std::iter::once(domain).chain(domain.match_indices('.').map(|(i, _)| &domain[i + 1..]))
+}
+
 /// Whether `sender` is the domain `own` or a subdomain of it.
+#[cfg(test)]
 fn within(sender: &str, own: &str) -> bool {
     sender
         .strip_suffix(own)

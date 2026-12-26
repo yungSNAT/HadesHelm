@@ -54,11 +54,6 @@ pub fn field_names(html: &str) -> Vec<String> {
         .collect()
 }
 
-/// The fields [`read_fields`] finds.
-pub fn fields(html: &str) -> Vec<Field> {
-    read_fields(html).0
-}
-
 /// Each `input`, `textarea` and `select` element in an HTML page that a user can fill in,
 /// named or not, in page order, ignoring comments and skipped elements: the fields a page
 /// serves without running a script. Labels are slices of the page, each given to one field,

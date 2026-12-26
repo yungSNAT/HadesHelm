@@ -193,6 +193,19 @@ pub fn send_withdrawn_detail(note: Option<&str>) -> String {
     }
 }
 
+fn join_detail(
+    mut parts: Vec<String>,
+    levers: &[Lever],
+    extras: impl IntoIterator<Item = String>,
+    note: Option<&str>,
+) -> String {
+    let lever_names: Vec<&str> = levers.iter().map(|l| l.name()).collect();
+    parts.push(format!("levers={}", lever_names.join(",")));
+    parts.extend(extras);
+    parts.extend(optional_digest("note", note));
+    parts.join(";")
+}
+
 /// Canonical non-PII detail for a recorded reply or escalation event.
 pub fn reply_detail(
     on: Date,
@@ -202,49 +215,31 @@ pub fn reply_detail(
     source: Option<&str>,
     note: Option<&str>,
 ) -> String {
-    let lever_names: Vec<&str> = levers.iter().map(|l| l.name()).collect();
-    let mut parts = vec![
-        format!("on={on}"),
-        format!("status={}", named(status)),
-        format!("levers={}", lever_names.join(",")),
-    ];
-    if let Some(reason) = reason {
-        parts.push(format!("reason={}", named(reason)));
-    }
-    if let Some(digest) = optional_digest("source", source) {
-        parts.push(digest);
-    }
-    if let Some(digest) = optional_digest("note", note) {
-        parts.push(digest);
-    }
-    parts.join(";")
+    let extras = reason
+        .map(|r| format!("reason={}", named(r)))
+        .into_iter()
+        .chain(optional_digest("source", source));
+    join_detail(
+        vec![format!("on={on}"), format!("status={}", named(status))],
+        levers,
+        extras,
+        note,
+    )
 }
 
 /// Canonical non-PII detail for an agreed deadline extension.
 pub fn extension_detail(on: Date, until: Date, levers: &[Lever], note: Option<&str>) -> String {
-    let lever_names: Vec<&str> = levers.iter().map(|l| l.name()).collect();
-    let mut parts = vec![
-        format!("on={on}"),
-        format!("until={until}"),
-        format!("levers={}", lever_names.join(",")),
-    ];
-    if let Some(digest) = optional_digest("note", note) {
-        parts.push(digest);
-    }
-    parts.join(";")
+    join_detail(
+        vec![format!("on={on}"), format!("until={until}")],
+        levers,
+        [],
+        note,
+    )
 }
 
 /// Canonical non-PII detail for a withdrawn status or extension event.
 pub fn withdrawal_detail(of: Withdrawn, levers: &[Lever], note: Option<&str>) -> String {
-    let lever_names: Vec<&str> = levers.iter().map(|l| l.name()).collect();
-    let mut parts = vec![
-        format!("withdrawn={}", named(of)),
-        format!("levers={}", lever_names.join(",")),
-    ];
-    if let Some(digest) = optional_digest("note", note) {
-        parts.push(digest);
-    }
-    parts.join(";")
+    join_detail(vec![format!("withdrawn={}", named(of))], levers, [], note)
 }
 
 /// Format a HadesHelm SHA-256 manifest file covering `files` (`(filename, sha256)` pairs).

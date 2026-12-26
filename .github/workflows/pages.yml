@@ -52,6 +52,12 @@ jobs:
           cp site/index.html site/demo.html site/register.html site/register.js site/style.css site/icon.svg site/social.png .github/assets/banner.svg .github/assets/banner-phone.svg _site/
       # rustup reads the pinned version from rust-toolchain.toml.
       - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: rust
+          add-job-id-key: false
+          cache-bin: false
+          save-if: false
       # The day the weekly form check and the monthly evidence check each last ran to the
       # end on main, having filed anything it found in its issue. A failed or skipped run
       # leaves its date as it was, so a check that stops running shows its age. xtask shows
