@@ -68,7 +68,7 @@ impl Quality {
 }
 
 /// A request the law lets the user make (plan section 3).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Lever {
     App7NoMarketing,

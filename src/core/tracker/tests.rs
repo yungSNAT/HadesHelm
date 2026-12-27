@@ -439,3 +439,36 @@ fn problems_allows_what_the_records_can_truthfully_hold() {
         assert_eq!(state(vec![message]).problems(), [""; 0]);
     }
 }
+
+#[test]
+fn problems_reports_duplicate_tags_levers_and_checklist_items() {
+    use crate::core::checklist::{Mark, MarkKind};
+    let mut dup_levers = message("HH-7K3QX");
+    dup_levers.requests.push(Request::new(Lever::App7Source));
+    let mut s = state(vec![dup_levers, message("HH-7K3QX")]);
+    s.checklist = vec![
+        Mark {
+            item: "step-a".to_owned(),
+            on: day(10),
+            mark: MarkKind::Done,
+        },
+        Mark {
+            item: "step-a".to_owned(),
+            on: day(11),
+            mark: MarkKind::Done,
+        },
+    ];
+    let problems = s.problems();
+    assert!(
+        problems.contains(&"HH-7K3QX holds app7-source twice".to_owned()),
+        "{problems:?}"
+    );
+    assert!(
+        problems.contains(&"tag HH-7K3QX is used twice".to_owned()),
+        "{problems:?}"
+    );
+    assert!(
+        problems.contains(&"checklist item step-a is marked twice".to_owned()),
+        "{problems:?}"
+    );
+}

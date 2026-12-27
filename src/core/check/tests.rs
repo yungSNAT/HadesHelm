@@ -464,3 +464,30 @@ fn check_reply_flags_exemption_claims_and_passes_clean_replies() {
         check_reply("Thank you, we have removed your email from our marketing list.").is_empty()
     );
 }
+
+#[test]
+fn inspect_and_cached_table_clauses_match_boundaries() {
+    let clause = table_clauses().into_iter().next().unwrap();
+    let sample = clause.join(" ");
+    let prefix = clause[..clause.len().saturating_sub(1)].join(" ");
+    let text = format!("{sample}\n{prefix} 45 days\n{sample}");
+    let ws = words(&text);
+    let cached = in_table(&ws);
+    let mut linear = vec![false; ws.len()];
+    for c in table_clauses() {
+        for start in 0..ws.len().saturating_sub(c.len() - 1) {
+            if ws[start..start + c.len()]
+                .iter()
+                .zip(&c)
+                .all(|(w, t)| w.text == *t)
+            {
+                linear[start..start + c.len()].fill(true);
+            }
+        }
+    }
+    assert_eq!(cached, linear);
+    assert_eq!(inspect("", false), Err(NO_WORDS));
+    assert_eq!(inspect(&text, false), Ok(check(&text)));
+    let reply = "Please send your passport photo id.";
+    assert_eq!(inspect(reply, true), Ok(check_reply(reply)));
+}
