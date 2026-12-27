@@ -500,14 +500,14 @@ pub(super) fn write_draft(
         ChannelKind::Phone => return Err("plans never send letters by phone".to_owned()),
     };
     let text = if uses_eml(letter.kind, output.format) {
-        letters::eml(letter)
+        &letters::eml(letter)
     } else if uses_pdf(letter.kind, output.format) {
-        pdf.expect("record_drafts renders PDF drafts").to_owned()
+        pdf.expect("record_drafts renders PDF drafts")
     } else {
-        format!("{}\n", letter.body)
+        &format!("{}\n", letter.body)
     };
     let name = draft_name(entry, tag, letter.kind, output.format);
-    let path = io::drafts::write(dir, &name, &text).map_err(|e| e.to_string())?;
+    let path = io::drafts::write(dir, &name, text).map_err(|e| e.to_string())?;
     println!(
         "draft   {}  {how}: {}",
         entry.id,

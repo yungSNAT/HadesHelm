@@ -502,7 +502,7 @@ fn record_drafts_caches_postal_pdf_and_write_draft_reuses_it() {
         levers: &[Lever::App7NoMarketing],
     }];
     let mut state = unfinished_run();
-    let (drafted, _) = record_drafts(
+    let (mut drafted, _) = record_drafts(
         &mut state,
         &planned,
         None,
@@ -511,6 +511,8 @@ fn record_drafts_caches_postal_pdf_and_write_draft_reuses_it() {
         Date::constant(2026, 12, 1),
     )
     .unwrap();
+    // Regenerating from the letter would now produce different bytes.
+    drafted[0].letter.body = "Changed after rendering.".into();
     let cached = drafted[0].pdf.as_deref().unwrap();
     assert!(cached.starts_with("%PDF-1.4\n"));
     let output = Output {
