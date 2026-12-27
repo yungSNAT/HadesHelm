@@ -221,8 +221,14 @@ fn subset(used: &BTreeMap<u16, char>) -> Vec<u8> {
 
 fn write_sfnt(tables: &[(&[u8; 4], &[u8]); 6]) -> Vec<u8> {
     // 6 tables: search range 4 × 16, entry selector 2, range shift 6 × 16 - 64.
-    let mut out = vec![0, 1, 0, 0, 0, 6, 0, 64, 0, 2, 0, 32];
     let header_len = 12 + 16 * tables.len();
+    let size = header_len
+        + tables
+            .iter()
+            .map(|(_, data)| data.len().next_multiple_of(4))
+            .sum::<usize>();
+    let mut out = Vec::with_capacity(size);
+    out.extend([0, 1, 0, 0, 0, 6, 0, 64, 0, 2, 0, 32]);
     let mut offset = header_len;
     let mut head_at = 0;
     let mut table_sum = 0u32;
@@ -238,11 +244,11 @@ fn write_sfnt(tables: &[(&[u8; 4], &[u8]); 6]) -> Vec<u8> {
         out.extend(u32::try_from(data.len()).unwrap_or(u32::MAX).to_be_bytes());
         offset += data.len().next_multiple_of(4);
     }
-    out.reserve(offset - header_len);
     for &(_, data) in tables {
         out.extend(data);
         out.resize(out.len().next_multiple_of(4), 0);
     }
+    debug_assert_eq!(out.len(), size);
     // Every table begins on a 4-byte boundary and is zero-padded to 4 bytes, so summing the
     // header with the precomputed table checksums equals checksum(&out).
     let total = checksum(&out[..header_len]).wrapping_add(table_sum);
@@ -264,16 +270,11 @@ fn checksum(data: &[u8]) -> u32 {
 fn glyph(c: char) -> Option<u16> {
     let c = u16::try_from(u32::from(c)).ok()?;
     let t = &*TABLES;
-    let (mut lo, mut hi) = (0, t.segments);
-    while lo < hi {
-        let mid = lo + (hi - lo) / 2;
-        if u16_at(t.map, 14 + 2 * mid) < c {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    let segment = (lo < t.segments).then_some(lo)?;
+    // Format 4 starts its sorted end codes at byte 14. Keep the first end equal to c.
+    let (words, _) = t.map[14..].as_chunks::<2>();
+    let ends = &words[..t.segments];
+    let segment = ends.partition_point(|&end| u16::from_be_bytes(end) < c);
+    ends.get(segment)?;
     let start = u16_at(t.map, 16 + 2 * t.segments + 2 * segment);
     let delta = u16_at(t.map, 16 + 4 * t.segments + 2 * segment);
     let range_at = 16 + 6 * t.segments + 2 * segment;
@@ -440,9 +441,13 @@ mod tests {
         let ends: Vec<u16> = (0..t.segments).map(|i| u16_at(t.map, 14 + 2 * i)).collect();
         assert!(ends.windows(2).all(|w| w[0] < w[1]));
         assert_eq!(ends.last().copied(), Some(0xFFFF));
-        let linear = |ch: char| -> Option<u16> {
+        // Code points arrive in order. Scan each end once instead of restarting at zero.
+        let mut segment = 0;
+        let mut linear = |ch: char| -> Option<u16> {
             let c = u16::try_from(u32::from(ch)).ok()?;
-            let segment = (0..t.segments).find(|&i| u16_at(t.map, 14 + 2 * i) >= c)?;
+            while ends[segment] < c {
+                segment += 1;
+            }
             let start = u16_at(t.map, 16 + 2 * t.segments + 2 * segment);
             let delta = u16_at(t.map, 16 + 4 * t.segments + 2 * segment);
             let range_at = 16 + 6 * t.segments + 2 * segment;
