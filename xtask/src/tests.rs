@@ -229,6 +229,18 @@ pub(crate) fn serve_once(status: &str) -> String {
     serve_body(status, "text/plain", "")
 }
 
+pub(crate) fn there(_: &str, _: &str) -> Result<Dns, String> {
+    Ok(Dns::Records(vec!["192.0.2.1".to_owned()]))
+}
+
+/// The serialised name of a register value, such as `people-search` or `medium`.
+pub(crate) fn named(value: serde_json::Result<serde_json::Value>) -> String {
+    value
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .expect("a register value serialises as its name")
+}
+
 pub(crate) fn loopback_agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .proxy(None)

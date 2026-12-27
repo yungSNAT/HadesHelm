@@ -29,6 +29,8 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::io::shown;
+
 /// Something that may copy files in the drafts folder off the machine.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Exposure {
@@ -154,14 +156,14 @@ fn real(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
 }
 
-/// `path` for people to read: without the `\\?\` prefix Windows gives canonical paths on a
-/// drive.
+/// `path` for people to read: escaped as `io::shown` gives it, and without the `\\?\` prefix
+/// Windows gives canonical paths on a drive.
 pub fn display(path: &Path) -> String {
     display_for(path, cfg!(windows))
 }
 
 fn display_for(path: &Path, windows: bool) -> String {
-    let text = path.display().to_string();
+    let text = shown(path);
     match text.strip_prefix(r"\\?\") {
         Some(rest) if windows && !rest.starts_with(r"UNC\") => rest.to_owned(),
         _ => text,
@@ -348,5 +350,7 @@ mod tests {
         assert_eq!(display_for(drive, true), r"C:\x");
         assert_eq!(display_for(unc, true), r"\\?\UNC\server\share");
         assert_eq!(display_for(drive, false), r"\\?\C:\x");
+        let bidi = Path::new("\\\\?\\C:\\x\u{202e}");
+        assert_eq!(display_for(bidi, true), r"C:\x\u{202e}");
     }
 }

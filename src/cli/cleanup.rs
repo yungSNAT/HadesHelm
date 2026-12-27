@@ -21,10 +21,10 @@ pub(super) fn export(
         .passphrase("Passphrase: ")
         .map_err(|e| e.to_string())?;
     let receipt = state::export(&dir, passphrase, &path, &date).map_err(|e| e.to_string())?;
-    println!("Exported your profile and records to {}.", path.display());
+    println!("Exported your profile and records to {}.", io::shown(&path));
     println!(
         "Manifest: {} (sha256: {}, audit chain: {}).",
-        receipt.manifest.display(),
+        io::shown(&receipt.manifest),
         receipt.sha256,
         receipt.audit
     );
@@ -33,7 +33,7 @@ pub(super) fn export(
     eprintln!(
         "warning: {} is plaintext: anyone who can open it can read your profile and every \
          letter's record. Keep it private, and delete it when you no longer need it.",
-        path.display()
+        io::shown(&path)
     );
     Ok(())
 }
@@ -59,11 +59,11 @@ fn export_escalation(
         .map_err(|e| e.to_string())?;
     println!(
         "Exported OAIC escalation bundle to {}.",
-        receipt.dir.display()
+        io::shown(&receipt.dir)
     );
     println!(
         "Manifest: {} ({} files, audit chain: {}).",
-        receipt.manifest.display(),
+        io::shown(&receipt.manifest),
         receipt.files.len(),
         receipt.audit
     );
@@ -77,7 +77,7 @@ fn export_escalation(
     eprintln!(
         "warning: {} is plaintext: anyone who can open it can read this letter's record and \
          audit summary. Keep it private, and delete it when you no longer need it.",
-        receipt.dir.display()
+        io::shown(&receipt.dir)
     );
     Ok(())
 }
@@ -100,7 +100,7 @@ pub(super) fn forget(no_passphrase: bool, yes: bool, passphrase_stdin: bool) -> 
     let mut folders = draft_folders(&dir, no_passphrase, &mut input)?;
     folders.retain(|folder| folder.exists());
     if files.is_empty() && bundles.is_empty() && folders.is_empty() {
-        println!("HadesHelm has nothing to delete in {}.", dir.display());
+        println!("HadesHelm has nothing to delete in {}.", io::shown(&dir));
         return Ok(());
     }
     let lock = state::lock(&dir).map_err(|e| e.to_string())?;
@@ -116,7 +116,7 @@ pub(super) fn forget(no_passphrase: bool, yes: bool, passphrase_stdin: bool) -> 
     let own = io::drafts::default_dir(&dir);
     let mut failed = 0;
     for file in &files {
-        let deleted = std::fs::remove_file(file).map(|()| println!("Deleted {}.", file.display()));
+        let deleted = std::fs::remove_file(file).map(|()| println!("Deleted {}.", io::shown(file)));
         tally(file, deleted, &mut failed);
     }
     for bundle in &bundles {
@@ -153,12 +153,12 @@ pub(super) fn list_forgotten(
 ) {
     println!("HadesHelm will delete:");
     for file in files {
-        println!("    {}", file.display());
+        println!("    {}", io::shown(file));
     }
     for bundle in bundles {
         println!(
             "    the escalation bundle in {} (known bundle files only; other files stay)",
-            bundle.display()
+            io::shown(bundle)
         );
     }
     for folder in folders {

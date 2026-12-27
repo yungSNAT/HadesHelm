@@ -94,6 +94,24 @@ fn detail_formatters_commit_notes_by_digest_without_raw_text() {
     assert!(withdrawn.starts_with("withdrawn=sent;note_sha256="));
     assert!(!withdrawn.contains("secret personal reason"));
 
+    let reply = reply_detail(
+        date(2026, 11, 24),
+        Status::Escalated,
+        &[Lever::App7NoMarketing, Lever::App7Source],
+        Some(Reason::Other),
+        Some("Upstream Co"),
+        Some("Filed OAIC complaint"),
+    );
+    assert_eq!(
+        reply,
+        format!(
+            "on=2026-11-24;status=escalated;levers=app7-no-marketing,app7-source;\
+             reason=other;source_sha256={};note_sha256={}",
+            sha256(b"Upstream Co"),
+            sha256(b"Filed OAIC complaint"),
+        )
+    );
+
     let ext = extension_detail(
         date(2026, 11, 20),
         date(2026, 12, 31),

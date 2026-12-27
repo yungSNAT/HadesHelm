@@ -213,7 +213,7 @@ fn init(passphrase_stdin: bool) -> Result<(), String> {
     if path.exists() {
         return Err(format!(
             "a profile already exists at {}; delete that file to start again, which also deletes the record of your letters",
-            path.display()
+            io::shown(&path)
         ));
     }
     warn_exposed(&dir, DATA_FOLDER);
@@ -225,7 +225,7 @@ fn init(passphrase_stdin: bool) -> Result<(), String> {
     }
     let passphrase = input.new_passphrase().map_err(|e| e.to_string())?;
     state::create(&dir, &State::new(profile), passphrase).map_err(|e| e.to_string())?;
-    println!("Saved your encrypted profile to {}.", path.display());
+    println!("Saved your encrypted profile to {}.", io::shown(&path));
     println!("A lost passphrase cannot be recovered; keep it somewhere safe.");
     Ok(())
 }
@@ -251,17 +251,11 @@ fn warn_exposed(dir: &Path, (folder, holds): Folder) {
     for exposure in io::exposure::exposures(dir, &roots) {
         let (place, consequence) = match exposure {
             io::exposure::Exposure::Git { root } => (
-                format!(
-                    "the Git working tree at {}",
-                    printable(&io::exposure::display(&root), false)
-                ),
+                format!("the Git working tree at {}", io::exposure::display(&root)),
                 "committed",
             ),
             io::exposure::Exposure::Sync { service, root } => (
-                format!(
-                    "the {service} folder at {}",
-                    printable(&io::exposure::display(&root), false)
-                ),
+                format!("the {service} folder at {}", io::exposure::display(&root)),
                 "uploaded",
             ),
         };

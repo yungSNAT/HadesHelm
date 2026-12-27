@@ -7,16 +7,9 @@
 //! A test fails when the page is out of date; `UPDATE_SITE_REGISTER=1 cargo test -p xtask`
 //! rewrites it.
 
+use crate::tests::named;
 use hadeshelm::core::html::escape_html;
 use hadeshelm::core::register::{Entry, Register};
-
-/// The serialised name of a register value, such as `people-search` or `medium`.
-fn named(value: serde_json::Result<serde_json::Value>) -> String {
-    value
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_owned))
-        .expect("a register value serialises as its name")
-}
 
 /// How a user reaches the entry: the channels its letters can go by, its own form, or why
 /// HadesHelm no longer writes to it.

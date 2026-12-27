@@ -507,7 +507,9 @@ pub(super) fn show_plan(selection: &Selection, exclude: &[String]) -> Result<(),
             Step::Skip { entry, reason } => println!("skip    {}: {reason}", entry.id),
         }
     }
-    access_warning(selection);
+    if let Some(text) = access_warning_text(selection) {
+        println!("warning: {text}");
+    }
     Ok(())
 }
 
@@ -633,12 +635,6 @@ pub(super) fn access_warning_text(selection: &Selection) -> Option<&'static str>
             "access requests return personal information. Make them only about yourself; \
              requesting someone else's information may be an offence.",
         )
-}
-
-pub(super) fn access_warning(selection: &Selection) {
-    if let Some(text) = access_warning_text(selection) {
-        println!("warning: {text}");
-    }
 }
 
 pub(super) fn field_names(fields: &[IdentityField]) -> String {

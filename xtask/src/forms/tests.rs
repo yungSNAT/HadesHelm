@@ -1,15 +1,11 @@
 use super::*;
-use crate::tests::{loopback_agent, serve_body, serve_once};
+use crate::tests::{loopback_agent, serve_body, serve_once, there};
 
 fn fields(url: &str, names: &[&str]) -> Form {
     Form {
         url: url.to_owned(),
         expect: Expect::Fields(names.iter().map(|&n| n.to_owned()).collect()),
     }
-}
-
-fn there(_: &str, _: &str) -> Result<Dns, String> {
-    Ok(Dns::Records(vec!["192.0.2.1".to_owned()]))
 }
 
 const FORM: &str = "<html><body><main><h1>Remove my details</h1>\

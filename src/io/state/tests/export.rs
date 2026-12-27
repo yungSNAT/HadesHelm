@@ -61,6 +61,9 @@ fn a_failed_export_deletes_its_plaintext_or_says_where_it_is() {
         error.contains("it is plaintext, so delete it yourself"),
         "{error}"
     );
+    let hostile = tmp.path().join("x\u{202e}.toml");
+    let error = discard(&hostile, &io::Error::other("disk full")).to_string();
+    assert!(error.contains(r"x\u{202e}.toml could not"), "{error:?}");
 }
 
 #[test]

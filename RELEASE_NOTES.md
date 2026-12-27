@@ -1,3 +1,14 @@
+# v0.6.2
+
+HadesHelm v0.6.2, dated 25 December 2026, hardens terminal escaping, manifest read limits, streaming bundle hashing and `xtask` fetch guards, pins Criminal Code compilation C2026C00550 and improves mobile and keyboard accessibility on the static site. It still makes no network connections.
+
+## Changes since v0.6.1
+
+- Security and CLI hardening (`#267`, `#268`, `#269`): shares terminal control-character escaping across core, audit, bundle and CLI outputs; uses a private Unix test directory; caps manifest reads, stream-hashes bundles and guards `xtask` fetches.
+- Statutory pin and documentation (`#263`): pins Criminal Code compilation C2026C00550 (in force from 6 December 2026) and documents v0.6.1 downloads.
+- Site accessibility (`#264`): improves mobile layout and keyboard navigation on the static site.
+- CI and dependencies (`#258`, `#262`, `#265`, `#270`, `#271`, `#273`, `#274`): refreshes Rust dependencies and pinned workflow actions, restores native provider and mutation badges, shards PR mutation testing dynamically, caches Rust dependencies across workflows and speeds up Windows linkage checks.
+
 # v0.6.1
 
 HadesHelm v0.6.1, dated 22 December 2026, completes primary-source check-form verification across all 58 web-form and `manual_check` entries in the 123-organisation Australian register, adding verified `identity_document` policies and `unconfirmed_form_fields` warnings for `hadeshelm registry check-form`. It still makes no network connections.

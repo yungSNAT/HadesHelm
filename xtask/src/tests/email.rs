@@ -108,30 +108,26 @@ fn an_email_missing_from_evidence_is_searched_on_the_other_sources() {
     assert_eq!(checks, [("privacy@Example.com.au".to_owned(), Check::Fine)]);
 }
 
-fn changes(base: &[SourceFile], head: &[SourceFile]) -> Result<Vec<(String, String)>, String> {
-    email_changes(base, head)
-}
-
 #[test]
 fn warns_of_an_email_address_an_entry_gains() {
     let base = [source(ENTRY)];
     let moved = ENTRY.replace("privacy@Example.com.au", "privacy@attacker.example");
-    let found = changes(&base, &[source(&moved)]).unwrap();
+    let found = email_changes(&base, &[source(&moved)]).unwrap();
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].0, "example-au.toml");
     assert!(found[0].1.contains("privacy@attacker.example"));
     assert!(found[0].1.contains("before: privacy@example.com.au"));
-    let local_part = ENTRY.replace("privacy@Example.com.au", "optout@example.com.au");
-    assert_eq!(changes(&base, &[source(&local_part)]).unwrap().len(), 1);
+    let local = ENTRY.replace("privacy@Example.com.au", "optout@example.com.au");
+    assert_eq!(email_changes(&base, &[source(&local)]).unwrap().len(), 1);
 }
 
 #[test]
 fn a_recased_local_part_is_a_different_address_but_a_recased_domain_is_not() {
     let base = [source(ENTRY)];
     let domain = ENTRY.replace("privacy@Example.com.au", "privacy@EXAMPLE.com.au");
-    assert_eq!(changes(&base, &[source(&domain)]).unwrap(), []);
-    let local_part = ENTRY.replace("privacy@Example.com.au", "Privacy@example.com.au");
-    assert_eq!(changes(&base, &[source(&local_part)]).unwrap().len(), 1);
+    assert_eq!(email_changes(&base, &[source(&domain)]).unwrap(), []);
+    let local = ENTRY.replace("privacy@Example.com.au", "Privacy@example.com.au");
+    assert_eq!(email_changes(&base, &[source(&local)]).unwrap().len(), 1);
 }
 
 #[test]
@@ -140,7 +136,7 @@ fn a_renamed_entry_cannot_change_its_email_unflagged() {
     let renamed = ENTRY
         .replace("\"example-au\"", "\"other-au\"")
         .replace("privacy@Example.com.au", "privacy@attacker.example");
-    let found = changes(&base, &[source(&renamed)]).unwrap();
+    let found = email_changes(&base, &[source(&renamed)]).unwrap();
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].1.contains("new entry `other-au`"));
     assert!(found[0].1.contains("privacy@attacker.example"));
@@ -149,14 +145,14 @@ fn a_renamed_entry_cannot_change_its_email_unflagged() {
 #[test]
 fn ignores_unchanged_addresses() {
     let base = [source(ENTRY)];
-    assert_eq!(changes(&base, &base).unwrap(), []);
+    assert_eq!(email_changes(&base, &base).unwrap(), []);
 }
 
 #[test]
 fn an_entry_that_does_not_parse_is_an_error() {
     let base = [source(ENTRY)];
     let broken = [source("id = ")];
-    let error = changes(&base, &broken).unwrap_err();
+    let error = email_changes(&base, &broken).unwrap_err();
     assert!(error.contains("example-au.toml"), "{error}");
-    assert!(changes(&broken, &base).is_err());
+    assert!(email_changes(&broken, &base).is_err());
 }

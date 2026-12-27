@@ -8,9 +8,7 @@
 
 mod fields;
 
-pub use fields::{
-    Field, crude_runs, decode_any, field_names, fields, frames, has_file_input, read_fields,
-};
+pub use fields::{Field, crude_runs, decode_any, field_names, frames, has_file_input, read_fields};
 pub(crate) use fields::{check_linked_prompts, scan_fields};
 
 /// Elements whose content is never page text.

@@ -468,3 +468,17 @@ fn escalation_bundles_from_before_the_rename_are_still_recognised() {
     .unwrap();
     assert_eq!(own_escalation_bundles(tmp.path()).unwrap(), [old]);
 }
+
+#[test]
+fn a_rollback_escapes_the_paths_it_names() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("x\u{202e}");
+    fs::create_dir(&dir).unwrap();
+    let failed = || io::Error::other("disk full");
+    let deleted = rollback_bundle(&dir, &[], failed()).to_string();
+    assert!(deleted.contains(r"x\u{202e} was deleted"), "{deleted:?}");
+    // Neither the file nor the folder is there now, so both are named as left behind.
+    let left = rollback_bundle(&dir, &[dir.join("record.toml")], failed()).to_string();
+    assert_eq!(left.matches(r"x\u{202e}").count(), 2, "{left:?}");
+    assert!(!left.contains('\u{202e}'), "{left:?}");
+}

@@ -18,6 +18,8 @@ use common::{
 // This lives in tests/workflow/: under tests/ itself it would be a test target of its own.
 #[path = "workflow/export_forget.rs"]
 mod export_forget;
+#[path = "workflow/hostile_paths.rs"]
+mod hostile_paths;
 
 #[test]
 fn init_draft_and_clean() {

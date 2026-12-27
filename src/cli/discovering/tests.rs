@@ -4,7 +4,10 @@
 
 //! `discover`'s matching and report, on invented mailboxes and the built-in register.
 
+use std::collections::BTreeMap;
+
 use super::*;
+use crate::core::register::{Effort, ExemptionRisk, Priority, Quality};
 
 const SEP: &str = "From MAILER-DAEMON Mon Dec 14 09:30:00 2026\n";
 const FIXTURE: &str = include_str!("../../../tests/fixtures/mbox/invented.mbox");
@@ -398,4 +401,305 @@ fn discover_makes_no_legal_claim_about_a_sender() {
         assert!(all.contains("does not show that the business sent the message"));
         assert!(all.contains("not legal advice"));
     }
+}
+
+fn synthetic_register(specs: &[(&str, &[&str])]) -> Register {
+    let verified_at = entry("seek-au").verified_at;
+    let mut entries = BTreeMap::new();
+    for &(id, domains) in specs {
+        let item = Entry {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            legal_entity: id.to_owned(),
+            abn: None,
+            kinds: Vec::new(),
+            priority: Priority::Standard,
+            quality: Quality::Verified,
+            verified_at,
+            sources: Vec::new(),
+            sender_domains: domains.iter().map(|d| (*d).to_owned()).collect(),
+            levers: Vec::new(),
+            opt_in_levers: Vec::new(),
+            identity_fields: Vec::new(),
+            unconfirmed_form_fields: Vec::new(),
+            identity_document: None,
+            exemption_risk: ExemptionRisk::None,
+            escalation: Vec::new(),
+            effort: Effort::Easy,
+            channels: Vec::new(),
+            manual_check: None,
+            obsolete: None,
+            evidence: Vec::new(),
+        };
+        entries.insert(id.to_owned(), item);
+    }
+    Register {
+        entries,
+        packs: BTreeMap::new(),
+    }
+}
+
+/// Reference linear scan matching the original `Tally::add` contract.
+struct LinearTally<'a> {
+    entries: Vec<(&'a Entry, Vec<String>, usize)>,
+    senders: HashMap<String, usize>,
+    not_kept: usize,
+    messages: usize,
+    no_domain: usize,
+}
+
+impl<'a> LinearTally<'a> {
+    fn new(register: &'a Register) -> Self {
+        Self {
+            entries: register
+                .entries
+                .values()
+                .map(|entry| (entry, entry_domains(entry), 0))
+                .collect(),
+            senders: HashMap::new(),
+            not_kept: 0,
+            messages: 0,
+            no_domain: 0,
+        }
+    }
+
+    fn add(&mut self, sender: &Sender) {
+        self.messages += 1;
+        let seen: Vec<&String> = sender.from.iter().chain(&sender.unsubscribe).collect();
+        let mut matched = false;
+        for (_, own, count) in &mut self.entries {
+            if seen.iter().any(|d| own.iter().any(|o| within(d, o))) {
+                *count += 1;
+                matched = true;
+            }
+        }
+        let Some(from) = &sender.from else {
+            self.no_domain += 1;
+            return;
+        };
+        if !sender.bulk || matched {
+            return;
+        }
+        let kept = self.senders.len();
+        match self.senders.get_mut(from) {
+            Some(count) => *count += 1,
+            None if kept < MAX_SENDERS => {
+                self.senders.insert(from.clone(), 1);
+            }
+            None => self.not_kept += 1,
+        }
+    }
+
+    fn found(&self) -> Vec<(&str, usize)> {
+        let mut found: Vec<(&str, usize)> = self
+            .entries
+            .iter()
+            .filter(|(_, _, count)| *count > 0)
+            .map(|(entry, _, count)| (entry.id.as_str(), *count))
+            .collect();
+        found.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        found
+    }
+
+    fn senders(&self) -> Vec<(&str, usize)> {
+        let mut senders: Vec<(&str, usize)> =
+            self.senders.iter().map(|(d, n)| (d.as_str(), *n)).collect();
+        senders.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        senders
+    }
+}
+
+fn msg(from: Option<&str>, unsubscribe: &[&str], bulk: bool) -> Sender {
+    Sender {
+        from: from.map(str::to_owned),
+        unsubscribe: unsubscribe.iter().map(|s| (*s).to_owned()).collect(),
+        bulk,
+    }
+}
+
+struct ParityCounts {
+    found: Vec<(String, usize)>,
+    unmatched_bulk: Vec<(String, usize)>,
+}
+
+fn assert_parity(register: &Register, senders: Vec<Sender>) -> ParityCounts {
+    let mut fast = Tally::new(register);
+    let mut slow = LinearTally::new(register);
+    for sender in senders {
+        slow.add(&sender);
+        fast.add(sender);
+    }
+    let fast_found: Vec<(&str, usize)> = fast
+        .found()
+        .into_iter()
+        .map(|(e, n)| (e.id.as_str(), n))
+        .collect();
+    let slow_found = slow.found();
+    assert_eq!(fast_found, slow_found, "matched entries mismatch");
+    assert_eq!(
+        fast.senders(),
+        slow.senders(),
+        "unmatched bulk senders mismatch"
+    );
+    assert_eq!(fast.messages, slow.messages, "message count mismatch");
+    assert_eq!(fast.no_domain, slow.no_domain, "no_domain mismatch");
+    assert_eq!(fast.not_kept, slow.not_kept, "not_kept mismatch");
+    ParityCounts {
+        found: fast_found
+            .into_iter()
+            .map(|(id, n)| (id.to_owned(), n))
+            .collect(),
+        unmatched_bulk: fast
+            .senders()
+            .into_iter()
+            .map(|(d, n)| (d.to_owned(), n))
+            .collect(),
+    }
+}
+
+#[test]
+fn domain_suffixes_yields_exact_dot_boundaries() {
+    fn collect(s: &str) -> Vec<&str> {
+        domain_suffixes(s).collect()
+    }
+    assert_eq!(
+        collect("a.b.example.com"),
+        vec!["a.b.example.com", "b.example.com", "example.com", "com"]
+    );
+    assert_eq!(
+        collect(".example.com"),
+        vec![".example.com", "example.com", "com"]
+    );
+    assert_eq!(collect("a..b"), vec!["a..b", ".b", "b"]);
+    assert_eq!(collect("a.b."), vec!["a.b.", "b.", ""]);
+    assert_eq!(collect(""), vec![""]);
+    assert_eq!(collect("localhost"), vec!["localhost"]);
+    assert_eq!(
+        collect("sub.bücher.example"),
+        vec!["sub.bücher.example", "bücher.example", "example"]
+    );
+}
+
+fn edge_case_senders() -> Vec<Sender> {
+    vec![
+        // Overlapping suffixes owned by same entry must count uk-parent once.
+        msg(Some("bar.foo.co.uk"), &["co.uk"], true),
+        msg(Some("notfoo.co.uk"), &[], true),
+        msg(Some("co.uk.evil"), &[], true),
+        // Case sensitivity matches `within` byte-for-byte.
+        msg(Some("sub.EXAMPLE.COM"), &[], true),
+        msg(Some("sub.Example.com"), &[], true),
+        msg(Some("sub.example.com"), &[], true),
+        // Leading dots, empty labels, trailing dots, empty string, single label.
+        msg(Some(".leading.example"), &[], false),
+        msg(Some("a..empty.example"), &[], false),
+        msg(Some("a.trailing.example."), &[], true),
+        msg(Some(""), &[], false),
+        msg(Some("sub.localhost"), &[], false),
+        // Unicode labels.
+        msg(Some("sub.bücher.example"), &[], false),
+        msg(Some("notbücher.example"), &[], true),
+        // Shared domain increments both entries.
+        msg(Some("mail.shared.example"), &[], false),
+        // Both `from` and `unsubscribe` matching the same entry counts it once.
+        msg(Some("a.example.com"), &["b.example.com"], true),
+        // Missing `From:` still matches via `List-Unsubscribe:` and increments no_domain.
+        msg(None, &["sub.shared.example"], true),
+        // Non-bulk unmatched stays out of `senders`.
+        msg(Some("friend.example"), &[], false),
+    ]
+}
+
+#[test]
+fn suffix_lookup_matches_linear_scan_across_edge_cases() {
+    let register = synthetic_register(&[
+        ("uk-parent", &["co.uk", "foo.co.uk"]),
+        ("uk-child", &["foo.co.uk"]),
+        ("mixed-case", &["Example.com"]),
+        ("lower", &["example.com"]),
+        ("shared-a", &["shared.example"]),
+        ("shared-b", &["shared.example"]),
+        ("leading", &["leading.example"]),
+        ("empty-label", &["empty.example"]),
+        ("trailing", &["trailing.example"]),
+        ("empty-own", &[""]),
+        ("single", &["localhost"]),
+        ("unicode", &["bücher.example"]),
+    ]);
+    let parity = assert_parity(&register, edge_case_senders());
+    let expected_found: Vec<(String, usize)> = [
+        ("empty-own", 2),
+        ("lower", 2),
+        ("shared-a", 2),
+        ("shared-b", 2),
+        ("uk-parent", 2),
+        ("empty-label", 1),
+        ("leading", 1),
+        ("mixed-case", 1),
+        ("single", 1),
+        ("uk-child", 1),
+        ("unicode", 1),
+    ]
+    .into_iter()
+    .map(|(id, n)| (id.to_owned(), n))
+    .collect();
+    let expected_bulk: Vec<(String, usize)> = [
+        ("co.uk.evil", 1),
+        ("notbücher.example", 1),
+        ("sub.EXAMPLE.COM", 1),
+    ]
+    .into_iter()
+    .map(|(d, n)| (d.to_owned(), n))
+    .collect();
+    assert_eq!(parity.found, expected_found);
+    assert_eq!(parity.unmatched_bulk, expected_bulk);
+}
+
+#[test]
+fn suffix_lookup_matches_linear_scan_on_large_register() {
+    let owned: Vec<(String, Vec<String>)> = (0..1_000)
+        .map(|i| {
+            let group = i % 10;
+            (
+                format!("broker-{i:04}"),
+                vec![
+                    format!("b{i}.example"),
+                    format!("sub.b{i}.example"),
+                    format!("g{group}.co.uk"),
+                ],
+            )
+        })
+        .collect();
+    let specs: Vec<(&str, Vec<&str>)> = owned
+        .iter()
+        .map(|(id, domains)| (id.as_str(), domains.iter().map(String::as_str).collect()))
+        .collect();
+    let spec_refs: Vec<(&str, &[&str])> = specs
+        .iter()
+        .map(|(id, domains)| (*id, domains.as_slice()))
+        .collect();
+    let register = synthetic_register(&spec_refs);
+
+    let mut senders = Vec::new();
+    for i in 0..500 {
+        let from = match i % 5 {
+            0 => Some(format!("mail.b{}.example", i * 2)),
+            1 => Some(format!("a.sub.b{}.example", i * 2 - 1)),
+            2 => Some(format!("news.g{}.co.uk", i % 10)),
+            3 => None,
+            _ => Some(format!("unmatched-{i}.example")),
+        };
+        let unsub = if i % 3 == 0 {
+            vec![format!("u.b{}.example", (i * 7) % 1_000)]
+        } else {
+            Vec::new()
+        };
+        senders.push(Sender {
+            from,
+            unsubscribe: unsub,
+            bulk: i % 2 == 0,
+        });
+    }
+    let parity = assert_parity(&register, senders);
+    assert!(!parity.found.is_empty());
 }

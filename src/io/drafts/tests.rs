@@ -6,6 +6,7 @@
 
 use super::*;
 
+mod hostile;
 mod migration;
 mod remove;
 
@@ -482,7 +483,7 @@ fn draft_checks_report_errors_other_than_a_missing_draft() {
 }
 
 #[test]
-fn read_manifest_and_report_unlisted_keep_latest_order_at_scale() {
+fn read_manifest_keeps_last_entries_in_order_and_reports_unlisted_drafts() {
     let dir = tempfile::tempdir().unwrap();
     let drafts = dir.path().join("drafts");
     fs::create_dir(&drafts).unwrap();
@@ -496,10 +497,9 @@ fn read_manifest_and_report_unlisted_keep_latest_order_at_scale() {
     let third = "broker-au-HH-33333.eml";
     let d1 = sha256(b"one");
     let d2 = sha256(b"two");
-    let d3 = sha256(b"three");
     fs::write(
         drafts.join(MANIFEST),
-        format!("pending {first}\n{d2} {second}\n{d1} {first}\n"),
+        format!("pending {first}\r\n{d2} {second}\r\ninvalid\r\n{d1} {first}\r\n{d2} not-a-draft"),
     )
     .unwrap();
     let records = read_manifest(&drafts).unwrap();
@@ -515,5 +515,4 @@ fn read_manifest_and_report_unlisted_keep_latest_order_at_scale() {
     let listed: HashSet<String> = records.into_iter().map(|(_, n)| n).collect();
     report_unlisted(&drafts, &listed, &mut cleaned).unwrap();
     assert_eq!(cleaned.unrecorded, [third]);
-    assert_eq!(d3.len(), 64);
 }

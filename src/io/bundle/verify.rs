@@ -14,17 +14,13 @@ use crate::core::tracker::{FORMAT, State};
 use crate::io::bundle::{
     MAX_BUNDLE_FILE, MAX_MANIFEST, hash_regular_file, manifest_path, read_regular_file,
 };
-use crate::io::state;
+use crate::io::{shown, state};
 
 /// Verified files in a HadesHelm SHA-256 manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestCheck {
     pub manifest: PathBuf,
     pub files: Vec<String>,
-}
-
-fn shown(path: &Path) -> String {
-    printable(&path.display().to_string(), false)
 }
 
 pub(super) fn verify_manifest_entries(

@@ -100,6 +100,31 @@ classify_stream() {
   echo "false"
 }
 
+classify_register() {
+  local list_file="$1"
+  local files=0
+  local path
+  local LC_ALL=C
+  while IFS= read -r -d '' path; do
+    files=$((files + 1))
+    if ! is_safe_path "$path"; then
+      echo "true"
+      return 0
+    fi
+    case "$path" in
+      registry/*|xtask/*|src/*|build.rs|Cargo.toml|Cargo.lock|rust-toolchain.toml|.cargo/*|.github/workflows/ci.yml|.github/scripts/*)
+        echo "true"
+        return 0
+        ;;
+    esac
+  done < "$list_file"
+  if [[ "$files" -eq 0 ]]; then
+    echo "true"
+    return 0
+  fi
+  echo "false"
+}
+
 TMP_DIFF=""
 cleanup_tmp() {
   if [[ -n "$TMP_DIFF" ]]; then
@@ -111,16 +136,25 @@ cleanup_tmp() {
 main() {
   local out="${GITHUB_OUTPUT:?GITHUB_OUTPUT must be set}"
   if [[ "${EVENT_NAME:-}" != "pull_request" || "${CHECKOUT_OUTCOME:-}" != "success" ]]; then
-    echo "code=true" >> "$out"
+    {
+      echo "code=true"
+      echo "register=true"
+    } >> "$out"
     return 0
   fi
   TMP_DIFF="$(mktemp)"
   trap cleanup_tmp RETURN
   if ! collect_diff "$TMP_DIFF"; then
-    echo "code=true" >> "$out"
+    {
+      echo "code=true"
+      echo "register=true"
+    } >> "$out"
     return 0
   fi
-  echo "code=$(classify_stream "$TMP_DIFF")" >> "$out"
+  {
+    echo "code=$(classify_stream "$TMP_DIFF")"
+    echo "register=$(classify_register "$TMP_DIFF")"
+  } >> "$out"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
