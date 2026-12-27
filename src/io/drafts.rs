@@ -32,7 +32,7 @@ const LEGACY_MANIFEST: &str = ".ghostsoap-drafts";
 // GhostSoap and HadesHelm must lock the same draft folder with the same name.
 const LOCK: &str = ".ghostsoap-drafts.lock";
 const PENDING: &str = "pending";
-/// The most of a manifest HadesHelm reads: room for about 40,000 drafts.
+/// The most of a manifest HadesHelm reads or saves: room for about 40,000 drafts.
 const MAX_MANIFEST: u64 = 5 * 1024 * 1024;
 
 /// What `clean` did.
@@ -220,7 +220,12 @@ fn save_manifest_with(
     let written = records
         .iter()
         .try_for_each(|(first, name)| writeln!(file, "{first} {name}"))
-        .and_then(|()| file.sync_all());
+        .and_then(|()| {
+            if file.metadata()?.len() > MAX_MANIFEST {
+                return Err(too_large_error(&dir.join(MANIFEST), MAX_MANIFEST));
+            }
+            file.sync_all()
+        });
     drop(file);
     let replaced = written.and_then(|()| rename_with_retry(|| replace(dir, &name, MANIFEST)));
     if replaced.is_err() {

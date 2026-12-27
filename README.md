@@ -29,6 +29,8 @@ HadesHelm was called GhostSoap until December 2026. Old links to `github.com/yun
 
 If a draft folder contains manifests from both versions, HadesHelm leaves the drafts and both manifests in place. Use a separate `--out` folder for new drafts.
 
+Each draft manifest has a 5 MiB limit. If another letter would exceed it, HadesHelm keeps the existing manifest and drafts. Choose a new private folder with `draft --out`. If an older version has already written an oversized manifest, keep that folder intact and review its letters manually before removing any files.
+
 ## Install
 
 ### Homebrew on macOS or Linux
