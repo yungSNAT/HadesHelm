@@ -759,11 +759,14 @@ fn registry_list_text_prints_pack_counts_and_entry_names() {
         )));
     }
     for entry in list["entries"].as_array().unwrap() {
-        assert!(stdout.contains(&format!(
-            "entry   {}: {}",
-            entry["id"].as_str().unwrap(),
-            entry["name"].as_str().unwrap(),
-        )));
+        let id = entry["id"].as_str().unwrap();
+        let name = entry["name"].as_str().unwrap();
+        let line = if entry["obsolete"].as_bool().unwrap() {
+            format!("retired {id}: {name}, obsolete (")
+        } else {
+            format!("entry   {id}: {name}\n")
+        };
+        assert!(stdout.contains(&line), "{line}");
     }
 }
 

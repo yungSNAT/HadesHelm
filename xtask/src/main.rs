@@ -268,6 +268,10 @@ fn drift_report(
                 continue;
             }
         };
+        // A retired entry sends nobody to its pages, so a change to them needs no recheck.
+        if entry.obsolete.is_some() {
+            continue;
+        }
         let ids = std::slice::from_ref(&entry.id);
         let mut pages = Vec::new();
         for evidence in &entry.evidence {
@@ -294,11 +298,9 @@ fn drift_report(
                 }
             }
         }
-        if entry.obsolete.is_none() {
-            collect_channels(&entry, &mut mail_domains, &mut forms);
-            for (address, check) in email_checks(agent, &entry, pages) {
-                record(&mut emails, &format!("email {address}"), ids, check);
-            }
+        collect_channels(&entry, &mut mail_domains, &mut forms);
+        for (address, check) in email_checks(agent, &entry, pages) {
+            record(&mut emails, &format!("email {address}"), ids, check);
         }
     }
     let mut channels = channel_problems(agent, lookup, &mail_domains, &forms);

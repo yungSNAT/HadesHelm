@@ -66,7 +66,17 @@ pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Resu
         eprintln!("No matching entries.");
     }
     for entry in entries {
-        println!("entry   {}: {}", entry.id, entry.name);
+        match &entry.obsolete {
+            Some(obsolete) => {
+                println!(
+                    "retired {}: {}, {}",
+                    entry.id,
+                    entry.name,
+                    obsolete.skip_reason()
+                );
+            }
+            None => println!("entry   {}: {}", entry.id, entry.name),
+        }
     }
     Ok(())
 }

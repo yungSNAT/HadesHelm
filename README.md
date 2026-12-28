@@ -125,7 +125,8 @@ letter  equifax-marketing-au  by email to customercomplaintsAU@equifax.com
 Search by part of a trading name, legal name or entry ID. For example,
 `hadeshelm registry list --query equifax` finds 2 entries. You can also
 narrow the search with a full Australian Business Number (ABN), with or
-without spaces.
+without spaces. A business HadesHelm no longer writes to is listed as
+`retired`, with the reason.
 
 ```bash
 hadeshelm registry list --query "26 000 602 862"
