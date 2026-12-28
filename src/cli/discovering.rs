@@ -11,7 +11,7 @@ use std::io::{BufRead, BufReader};
 use super::*;
 use crate::core::mbox::{self, MAX_LINE, Sender, Skipped};
 
-/// The most bulk sender domains outside the register that `discover` keeps.
+/// The most bulk sender domains matching no current entry that `discover` keeps.
 const MAX_SENDERS: usize = 10_000;
 /// The bulk senders the text report lists; `--json` lists every one kept.
 const SHORTLIST: usize = 25;
@@ -21,9 +21,9 @@ const DISCOVER_NOTE: &str = "HadesHelm read every line only to find where each m
                              sender's domain alone: From headers are not authenticated, so it \
                              does not show that the business sent the message, and it does \
                              not show that the business holds your details.";
-const SENDER_NOTE: &str = "A sender here is only a domain that sent bulk mail; HadesHelm knows \
-                           nothing else about it. To look for its business in the register by \
-                           name: hadeshelm registry list --query <name>";
+const SENDER_NOTE: &str = "A sender here is only a domain that sent bulk mail and \
+                           matches no current register entry. To look for its business in the \
+                           register by name: hadeshelm registry list --query <name>";
 
 /// One register entry's match count and the last message number counted for it.
 struct EntryTally<'a> {
@@ -38,7 +38,7 @@ struct Tally<'a> {
     entries: Vec<EntryTally<'a>>,
     /// Maps each owned domain to the indices in `entries` that own it.
     by_domain: HashMap<String, Vec<usize>>,
-    /// Messages from bulk senders matching no entry, by the domain in `From:`.
+    /// Messages from bulk senders matching no current entry, by the domain in `From:`.
     senders: HashMap<String, usize>,
     /// Messages from a bulk sender left out once `senders` held [`MAX_SENDERS`] domains.
     not_kept: usize,
@@ -124,7 +124,7 @@ impl<'a> Tally<'a> {
         found
     }
 
-    /// The bulk senders outside the register, most messages first.
+    /// The bulk senders matching no current entry, most messages first.
     fn senders(&self) -> Vec<(&str, usize)> {
         let mut senders: Vec<(&str, usize)> =
             self.senders.iter().map(|(d, n)| (d.as_str(), *n)).collect();
@@ -272,7 +272,7 @@ fn tally_text(tally: &Tally) -> Vec<String> {
     lines
 }
 
-/// The shortlist of bulk senders outside the register, and any domains not kept.
+/// The shortlist of bulk senders matching no current entry, and any domains not kept.
 fn sender_lines(tally: &Tally, lines: &mut Vec<String>) {
     let senders = tally.senders();
     if senders.is_empty() {
