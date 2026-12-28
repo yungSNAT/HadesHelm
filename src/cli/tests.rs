@@ -427,14 +427,16 @@ fn check_form_warns_of_an_identity_document_always_asked_for() {
 fn check_form_warns_that_an_entry_is_retired() {
     let mut entry = invented_broker("");
     entry.obsolete = Some(register::Obsolete {
-        reason: register::ObsoleteReason::Closed,
-        replaced_by: None,
+        reason: register::ObsoleteReason::Merged,
+        replaced_by: Some("other-au".to_owned()),
     });
-    let warning = format!(
-        "{} is retired: obsolete (closed). HadesHelm sends it no request.",
-        entry.id
+    let warning = "fernwhistle-au is retired: obsolete (merged); use other-au instead. \
+                   HadesHelm drafts no request to fernwhistle-au.";
+    assert_eq!(entry_warnings(&entry), [warning]);
+    assert_eq!(
+        form_json_of(&entry)["entries"][0]["warnings"],
+        json!([warning])
     );
-    assert_eq!(entry_warnings(&entry), [warning.as_str()]);
     assert!(entry_text(&entry, &invented_forms()).ends_with(&format!("warning: {warning}\n")));
 }
 

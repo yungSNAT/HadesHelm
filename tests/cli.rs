@@ -601,6 +601,13 @@ fn a_retired_entry_is_skipped_with_its_reason() {
                 "{subcommand}: {stdout}"
             );
             assert!(!stdout.contains("https://"), "{subcommand}: {stdout}");
+            assert_eq!(
+                stdout.contains(
+                    "Nothing scanned: none of the selected entries has a page to check.\n"
+                ),
+                subcommand == "scan",
+                "{subcommand}: {stdout}"
+            );
         }
     }
     assert!(std::fs::read_dir(tmp.path()).unwrap().next().is_none());

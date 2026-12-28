@@ -392,7 +392,7 @@ pub(super) fn entry_warnings(entry: &Entry) -> Vec<String> {
     let mut warnings = Vec::new();
     if let Some(obsolete) = &entry.obsolete {
         warnings.push(format!(
-            "{} is retired: {}. HadesHelm sends it no request.",
+            "{0} is retired: {1}. HadesHelm drafts no request to {0}.",
             entry.id,
             obsolete.skip_reason()
         ));
