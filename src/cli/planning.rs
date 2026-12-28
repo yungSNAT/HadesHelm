@@ -66,19 +66,18 @@ pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Resu
         eprintln!("No matching entries.");
     }
     for entry in entries {
-        match &entry.obsolete {
-            Some(obsolete) => {
-                println!(
-                    "retired {}: {}, {}",
-                    entry.id,
-                    entry.name,
-                    obsolete.skip_reason()
-                );
-            }
-            None => println!("entry   {}: {}", entry.id, entry.name),
-        }
+        println!("{}", list_line(entry));
     }
     Ok(())
+}
+
+/// One entry's line in `registry list`: a retired entry says so, with the reason.
+fn list_line(entry: &Entry) -> String {
+    let Entry { id, name, .. } = entry;
+    match &entry.obsolete {
+        Some(obsolete) => format!("retired {id}: {name}, {}", obsolete.skip_reason()),
+        None => format!("entry   {id}: {name}"),
+    }
 }
 
 /// The most of a saved form page `registry check-form` reads.
