@@ -123,7 +123,7 @@ fn page(register: &Register) -> String {
 mod tests {
     use super::*;
     use hadeshelm::core::embedded;
-    use hadeshelm::core::register::parse_register;
+    use hadeshelm::core::register::{RegisterFiles, SourceFile, parse_register};
     use std::path::Path;
 
     fn check_page(path: &Path, update: bool) {
