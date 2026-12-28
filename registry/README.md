@@ -34,7 +34,7 @@ A listed business that asks to be taken out of the register stays in it unless e
 | `priority` | `crucial`, `high`, `standard` |
 | `quality` | `tested` (a HadesHelm request got a reply), `verified` (contact checked against the entity's own privacy policy or contact pages, by a person or an AI agent, with the evidence recorded in provenance), `imported` (licence-compatible dataset), `lead` (not yet checked). Only `tested` and `verified` entries may enter packs |
 | `verified_at` | TOML date of the last check; `registry check` warns after 12 months and rejects a date more than a day ahead |
-| `sources` | At least one https URL from the entity itself |
+| `sources` | At least one https URL from the entity itself. Another company's policy, such as a parent's, counts only if it names this entity or says it covers it; read its exclusions and quote the words in provenance |
 | `sender_domains` | Optional: lowercase domains without `www.` verified from the entity's own pages as domains it sends mail from or owns, used by `discover` alongside name-carrying hosts |
 | `levers` | The requests this entity is eligible for; listing a lever does not mean it is always sent (see below). `app7-no-marketing`, `app7-no-facilitation`, `app7-source`, `app11-destroy`, `app13`, `app13-notify-recipients`, `app13-statement`, `s20t-correction`, `s20k-ban`, `s21v-correction`, `spam-unsubscribe` |
 | `opt_in_levers` | Levers the user must choose per entity. The access levers `app12`, `s20r-access` and `s21t-access` return personal information, so they are allowed only here |
@@ -91,7 +91,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `cotality-au` | Cotality (formerly CoreLogic Australia; brands include RP Data, Cordell, onthehouse.com.au) | property-data, marketing-list | `property`, `start-here` | letter | 2026-10-24 |
 | `crown-melbourne-au` | Crown Melbourne | loyalty, retail | `loyalty` | letter | 2026-12-08 |
 | `david-jones-au` | David Jones | retail | `retail` | letter | 2026-12-08 |
-| `domain-au` | Domain (Allhomes) | property-data | `property` | letter | 2026-10-24 |
+| `domain-au` | Domain (Allhomes) | property-data | `property` | letter | 2026-12-28 |
 | `dymocks-au` | Dymocks | retail | `data-breaches`, `retail` | letter | 2026-11-02 |
 | `ebay-au` | eBay Australia | retail | `retail` | letter | 2026-10-26 |
 | `endeavour-group-au` | Endeavour Group (Dan Murphy's, BWS) | retail, loyalty | `loyalty`, `retail` | letter | 2026-12-08 |
@@ -100,11 +100,11 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `equifax-marketing-au` | Equifax Data-driven Marketing | marketing-list | `marketing`, `start-here` | letter | 2026-11-02 |
 | `everyday-rewards-au` | Woolworths Group (Woolworths, Everyday Rewards, BIG W) | retail, loyalty | `data-breaches`, `loyalty`, `retail` | letter | 2026-12-08 |
 | `experian-au` | Experian | credit-reporting-body | `credit` | letter | 2026-10-24 |
-| `experian-marketing-au` | Experian Data and Marketing | marketing-list, ad-tech | `marketing`, `start-here` | letter | 2026-10-24 |
+| `experian-marketing-au` | Experian Data and Marketing | marketing-list, ad-tech | `marketing`, `start-here` | letter | 2026-12-28 |
 | `flight-centre-au` | Flight Centre | retail | `data-breaches`, `retail` | letter | 2026-12-08 |
 | `flybuys-au` | Flybuys | loyalty | `loyalty` | letter | 2026-12-08 |
 | `globalx-au` | GlobalX | property-data | `property` | letter | 2026-10-24 |
-| `harvey-norman-au` | Harvey Norman Online | retail | `retail` | letter | 2026-11-02 |
+| `harvey-norman-au` | Harvey Norman Online | retail | `retail` | letter | 2026-12-28 |
 | `hays-au` | Hays | recruitment | `recruitment` | letter | 2026-10-26 |
 | `hcf-au` | HCF | insurance | `insurers` | letter | 2026-10-26 |
 | `hertz-australia-au` | Hertz Australia | retail | `data-breaches`, `retail` | letter | 2026-12-08 |
@@ -171,7 +171,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `the-good-guys-au` | The Good Guys | retail | `data-breaches`, `retail` | letter | 2026-12-08 |
 | `the-iconic-au` | THE ICONIC | retail, loyalty | `retail` | letter | 2026-10-26 |
 | `thryv-au` | Thryv Australia (White Pages, Yellow Pages) | directory, marketing-list | `marketing`, `start-here` | letter | 2026-10-24 |
-| `ticketek-au` | Ticketek | retail | `data-breaches`, `retail` | letter | 2026-10-26 |
+| `ticketek-au` | Ticketek | retail | `data-breaches`, `retail` | letter | 2026-12-28 |
 | `ticketmaster-au` | Ticketmaster Australia | retail, online-service | `data-breaches`, `retail` | letter | 2026-12-08 |
 | `tixel-au` | Tixel | online-service | `data-breaches`, `retail` | letter | 2026-12-08 |
 | `tpg-telecom-au` | TPG Telecom | telecommunications | `data-breaches`, `telecommunications` | letter | 2026-12-04 |

@@ -62,7 +62,7 @@ At M1, 42 of the 71 source pages had an `[[evidence]]` hash; the 3 overseas entr
 - `acceleon-au`, `conexum-au`, `list-factory-au`: the ABN the entity publishes, or the one ABN Lookup gives for its business name, belongs to a trust, so ABN Lookup shows the trustee. The entity's own pages do not say whether the company named in its privacy policy is that trustee; an ASIC check would settle it. Letters use the company name in the privacy policy.
 - `experian-au`: Experian Data Registries Pty Ltd, formerly illion Data Registries, is the credit reporting body; illion no longer runs a separate one.
 - `equifax-marketing-au`, `experian-marketing-au`: separate legal entities from the credit reporting bodies, with their own policies.
-- `domain-au`: domain.com.au's privacy link redirects to the privacy notice of its owner, CoStar, which has an Australian section; its contact table gives privacy@domain.com.au for Domain services, naming domain.com.au and Allhomes. Pricefinder's site links to the same policy, but its operating entity was not confirmed, so the entry does not claim to cover it.
+- `domain-au`: domain.com.au's privacy link redirects to the privacy notice of its owner, CoStar, which has an Australian section; its contact table gives support@domain.com.au for Domain services, naming domain.com.au and Allhomes. Pricefinder's site links to the same policy, but its operating entity was not confirmed, so the entry does not claim to cover it.
 - `rea-group-au`: PropTrack shares REA Group's privacy policy, but PropTrack Pty Ltd is a separate company, so the entry does not claim to cover it.
 - `thryv-au`: White Pages says residential listing removal and silent numbers go through the person's phone provider, so the entry is in the marketing pack (for Thryv Data) rather than the people-search pack; the hygiene checklist will cover the phone provider route.
 - `talefin-au`: Part IIIA requests go through its consumer portal, which needs an account. The entry also lists its general email address, which its pages do not name as a channel for Part IIIA requests.
@@ -105,14 +105,14 @@ Levers: every entry with an ABN lists `app11-destroy` (sent only when the user n
 | `bunnings-au` | Large Australian firm | Privacy policy and contact pages on www.bunnings.com.au | 26 008 672 179: BUNNINGS GROUP LIMITED, active from 01 Nov 1999 |
 | `bupa-au` | Large Australian firm | Privacy policy and contact pages on www.bupa.com.au | 81 000 057 590: BUPA HI PTY LTD, active from 01 Nov 1999 |
 | `canva-au` | Large Australian data breach | Privacy policy and contact pages on www.canva.com | 80 158 929 938: CANVA PTY LTD, active from 12 Jun 2012 |
-| `careerone-au` | Large job board | Privacy policy and contact pages on careeronehelp.zendesk.com, support.careerone.com.au, www.careerone.com.au | 14 090 615 722: CAREERONE PTY LIMITED, active from 19 Nov 1999 |
+| `careerone-au` | Large job board | Privacy policy and contact pages on support.careerone.com.au, www.careerone.com.au | 14 090 615 722: CAREERONE PTY LIMITED, active from 19 Nov 1999 |
 | `cba-au` | Large Australian firm | Privacy policy and contact pages on www.commbank.com.au | 48 123 123 124: COMMONWEALTH BANK OF AUSTRALIA, active from 01 Nov 1999 |
 | `chandler-macleod-au` | Maintainer's request | Privacy policy and contact pages on www.chandlermacleod.com, www.rgfstaffing.com.au | 84 603 568 403: RGF STAFFING ANZ PTY LTD, active from 06 Jan 2015 |
 | `charterhouse-au` | Maintainer's request | Privacy policy and contact pages on www.charterhouse.com.au | 40 078 713 774: CHARTERHOUSE RECRUITMENT PTY LTD, active from 01 Mar 2000 |
 | `coles-au` | Large Australian firm | Privacy policy and contact pages on www.coles.com.au | 11 004 089 936: COLES GROUP LIMITED, active from 09 Feb 2000 |
 | `dymocks-au` | Large Australian data breach | Privacy policy on www.dymocks.com.au (rechecked 2 November 2026; see below) | 64 074 571 083: DYMOCKS PTY LTD, active from 05 Dec 1999 (ABN Lookup, 2 November 2026) |
 | `ebay-au` | Large Australian firm | Privacy policy and contact pages on www.ebay.com.au, www.ebayinc.com | 64 652 016 681: eBay Marketplaces GmbH, active from 01 Jun 2018 |
-| `harvey-norman-au` | Large Australian firm | Privacy policy and contact pages on www.harveynorman.com.au, www.harveynormanholdings.com.au | 14 818 873 384: THE TRUSTEE FOR THE ECOMM STORE NO 2 TRUST, active from 08 Sep 2010 |
+| `harvey-norman-au` | Large Australian firm | Privacy policy and contact pages on www.harveynorman.com.au | 14 818 873 384: THE TRUSTEE FOR THE ECOMM STORE NO 2 TRUST, active from 08 Sep 2010 |
 | `hays-au` | Maintainer's request | Privacy policy and contact pages on www.hays.com.au | 47 001 407 281: HAYS SPECIALIST RECRUITMENT (AUSTRALIA) PTY LIMITED, active from 16 Feb 2000 |
 | `hcf-au` | Large Australian firm | Privacy policy and contact pages on www.hcf.com.au | 68 000 026 746: THE HOSPITALS CONTRIBUTION FUND OF AUSTRALIA LTD, active from 01 Nov 1999 |
 | `hudson-au` | Large Australian firm | Privacy policy and contact pages on au.hudson.com | 12 701 364 623: HUDSON AUST PTY LIMITED, active from 13 Aug 2026 |
@@ -135,12 +135,12 @@ Levers: every entry with an ABN lists `app11-destroy` (sent only when the user n
 | `randstad-au` | Maintainer's request | Privacy policy and contact pages on www.randstad.com.au | 28 080 275 378: RANDSTAD PTY LIMITED, active from 01 Nov 1999 |
 | `robert-half-au` | Large Australian firm | Privacy policy and contact pages on www.roberthalf.com | 32 081 257 052: ROBERT HALF AUSTRALIA PTY LIMITED, active from 29 Feb 2000 |
 | `robert-walters-au` | Large Australian firm | Privacy policy and contact pages on www.robertwalters.com.au | 18 079 521 618: ROBERT WALTERS PTY LTD, active from 14 Mar 2000 |
-| `seek-au` | Maintainer's request | Privacy policy and contact pages on www.seek.com.au | 46 080 075 314: SEEK LIMITED, active from 01 Apr 2000 |
+| `seek-au` | Maintainer's request | Privacy policy and contact pages on au.seek.com | 46 080 075 314: SEEK LIMITED, active from 01 Apr 2000 |
 | `suncorp-au` | Large Australian firm | Privacy policy and contact pages on www.aami.com.au, www.apia.com.au, www.gio.com.au, www.suncorp.com.au, www.suncorpgroup.com.au | 48 005 297 807: AAI LIMITED, active from 07 May 2000 |
 | `talent-international-au` | Large Australian firm | Privacy policy and contact pages on www.talentinternational.com | 28 131 419 577: TALENT INTERNATIONAL HOLDINGS PTY LTD, active from 03 Jun 2008 |
 | `telstra-au` | Large Australian firm | Privacy policy and contact pages on www.belong.com.au, www.telstra.com.au | 56 650 620 303: TELSTRA GROUP LIMITED, active from 31 May 2021 |
 | `the-iconic-au` | Large Australian firm | Privacy policy and contact pages on www.theiconic.com.au | 50 152 631 082: Internet Services Australia 1 Pty Limited, active from 12 Aug 2011 |
-| `ticketek-au` | Large Australian data breach | Privacy policy and contact pages on help.ticketek.com.au, premier.ticketek.com.au, www.teg.com.au | 92 010 129 110: TICKETEK PTY. LTD., active from 01 Nov 1999 |
+| `ticketek-au` | Large Australian data breach | Privacy policy and contact pages on help.ticketek.com.au, premier.ticketek.com.au | 92 010 129 110: TICKETEK PTY. LTD., active from 01 Nov 1999 |
 | `tpg-telecom-au` | Large Australian data breach | Privacy policy and contact pages on www.tpgtelecom.com.au | 76 096 304 620: TPG TELECOM LIMITED, active from 01 May 2001 |
 | `westpac-au` | Large Australian firm | Privacy policy and contact pages on banking.westpac.com.au, eforms.bankofmelbourne.com.au, eforms.banksa.com.au, eforms.stgeorge.com.au, www.westpac.com.au | 33 007 457 141: WESTPAC BANKING CORPORATION, active from 01 Nov 1999 |
 | `zip-au` | Large Australian firm | Privacy policy and contact pages on zip.co | 58 164 440 993: ZIPMONEY PAYMENTS PTY LTD, active from 24 Jun 2013 |
@@ -501,9 +501,12 @@ Checked on 28 December 2026 by an AI research agent working for the maintainer, 
 - `tangerine-telecom-au`: its privacy policy, last updated 10 December 2026, replaces the April 2025 PDF, whose address now returns 404. The policy gives privacyofficer@tangerinetelecom.info (was privacyofficer@tangerinetelecom.com.au), which the email channel now uses; the postal address, 1800 733 368 and the company number are unchanged. Current offer terms on its site still use tangerinetelecom.com.au, so `sender_domains` keeps that domain for `discover`.
 - `infotrack-au`: the policy current from 10 December 2026 replaces the 12 March 2026 PDF. Its email address, postal address, phone number and ABN are unchanged.
 - `telstra-au`: the privacy statement moved to www.telstra.com.au/privacy. Its text and hash are unchanged.
-- `ticketek-au`: TEG's privacy policy moved to www.teg.com.au/privacy and still gives privacy@teg.com.au and GPO Box 1610, Sydney NSW 2001. The page now serves its text outside `<main>`, which holds none, so the page is untracked and its evidence is removed.
+- `ticketek-au`: TEG's privacy policy, last updated January 2026 and now at www.teg.com.au/privacy, says it does not apply to Ticketek. Its page, its evidence and privacy@teg.com.au are removed. Ticketek's own policy, effective July 2025, gives the enquiry form and GPO Box 1610, Sydney NSW 2001, which stay.
+- `domain-au`: CoStar's privacy notice, last updated 23 November 2026, now gives support@domain.com.au for Domain services (was privacy@domain.com.au). The form and postal address are unchanged.
+- `experian-marketing-au`: the privacy policy gives 13 23 33 for access and correction. 1300 783 684, which Experian's contact page gives for credit report enquiries, stays only in `experian-au`.
+- `harvey-norman-au`: 02 9201 6111 is removed. It came from the Harvey Norman Holdings policy, which covers Holdings and its subsidiaries; the online store's own policy gives only an email and a postal address.
 - `everyday-rewards-au`: www.woolworthsgroup.com.au/au/en/privacy.html returns 404, so it is removed from `sources` and evidence. The policy page and PDF stay.
-- `careerone-au`: the support form moved from careeronehelp.zendesk.com to support.careerone.com.au, already a source.
+- `careerone-au`: the support form moved from careeronehelp.zendesk.com to support.careerone.com.au, already a source. The privacy page's address drops its trailing slash, which redirected through plain HTTP. Its text has changed since October, so its hash is updated; it still gives the same email and postal address.
 - `liveramp-au`: the privacy page moved from liveramp.com.au to liveramp.com/au/privacy, whose metadata still names the old address, so `sender_domains` keeps liveramp.com.au for `discover`.
 - `iag-au`, `seek-au`, `zoominfo-au`: one source each now uses the page's new address. SEEK's is on au.seek.com, which `discover` now lists beside seek.com.au.
 
