@@ -32,5 +32,5 @@ levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-n
 
 [[evidence]]
 url = "https://www.careerone.com.au/privacy"
-checked_at = 2026-10-26
-sha256 = "75a87cab9d8c94cb1479467753aeff4aec04d82c033ec284dfe83498678df4ec"
+checked_at = 2026-12-28
+sha256 = "cc3b7907987b3b2940e41f405ea920321de5280f4fd09d3d68e6968db0749d9e"

@@ -506,7 +506,7 @@ Checked on 28 December 2026 by an AI research agent working for the maintainer, 
 - `experian-marketing-au`: the privacy policy gives 13 23 33 for access and correction. 1300 783 684, which Experian's contact page gives for credit report enquiries, stays only in `experian-au`.
 - `harvey-norman-au`: 02 9201 6111 is removed. It came from the Harvey Norman Holdings policy, which covers Holdings and its subsidiaries; the online store's own policy gives only an email and a postal address.
 - `everyday-rewards-au`: www.woolworthsgroup.com.au/au/en/privacy.html returns 404, so it is removed from `sources` and evidence. The policy page and PDF stay.
-- `careerone-au`: the support form moved from careeronehelp.zendesk.com to support.careerone.com.au, already a source. The privacy page's address drops its trailing slash, which redirected through plain HTTP.
+- `careerone-au`: the support form moved from careeronehelp.zendesk.com to support.careerone.com.au, already a source. The privacy page's address drops its trailing slash, which redirected through plain HTTP. Its text has changed since October, so its hash is updated; it still gives the same email and postal address.
 - `liveramp-au`: the privacy page moved from liveramp.com.au to liveramp.com/au/privacy, whose metadata still names the old address, so `sender_domains` keeps liveramp.com.au for `discover`.
 - `iag-au`, `seek-au`, `zoominfo-au`: one source each now uses the page's new address. SEEK's is on au.seek.com, which `discover` now lists beside seek.com.au.
 
