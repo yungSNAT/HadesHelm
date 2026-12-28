@@ -5,7 +5,7 @@ abn = "95 082 851 474"
 kinds = ["marketing-list", "ad-tech"]
 priority = "high"
 quality = "verified"
-verified_at = 2026-10-24
+verified_at = 2026-12-28
 sources = ["https://www.experian.com.au/privacy-policy-terms-conditions/privacy-policy", "https://www.experian.com.au/data-and-marketing/consumer-opt-out", "https://www.experian.com.au/consumer/complaints-handling"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
@@ -28,5 +28,5 @@ levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "
 
 [[channels]]
 kind = "phone"
-address = "1300 783 684"
+address = "13 23 33"
 levers = []
