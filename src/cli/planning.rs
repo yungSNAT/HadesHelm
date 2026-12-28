@@ -390,6 +390,13 @@ pub(super) fn entry_text(entry: &Entry, forms: &[FormLevers]) -> String {
 /// alone, never from a profile or a saved page.
 pub(super) fn entry_warnings(entry: &Entry) -> Vec<String> {
     let mut warnings = Vec::new();
+    if let Some(obsolete) = &entry.obsolete {
+        warnings.push(format!(
+            "{} is retired: {}. HadesHelm sends it no request.",
+            entry.id,
+            obsolete.skip_reason()
+        ));
+    }
     match entry.identity_document {
         Some(register::IdentityDocument::Conditional) => warnings.push(format!(
             "the register says {} may ask for an identity document, such as when it cannot \

@@ -424,6 +424,21 @@ fn check_form_warns_of_an_identity_document_always_asked_for() {
 }
 
 #[test]
+fn check_form_warns_that_an_entry_is_retired() {
+    let mut entry = invented_broker("");
+    entry.obsolete = Some(register::Obsolete {
+        reason: register::ObsoleteReason::Closed,
+        replaced_by: None,
+    });
+    let warning = format!(
+        "{} is retired: obsolete (closed). HadesHelm sends it no request.",
+        entry.id
+    );
+    assert_eq!(entry_warnings(&entry), [warning.as_str()]);
+    assert!(entry_text(&entry, &invented_forms()).ends_with(&format!("warning: {warning}\n")));
+}
+
+#[test]
 fn check_form_lists_unconfirmed_form_fields() {
     let entry = invented_broker("unconfirmed_form_fields = [\"email\", \"date_of_birth\"]");
     assert_eq!(entry_warnings(&entry), [UNCONFIRMED]);

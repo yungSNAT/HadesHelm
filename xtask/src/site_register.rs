@@ -11,12 +11,8 @@ use crate::tests::named;
 use hadeshelm::core::html::escape_html;
 use hadeshelm::core::register::{Entry, Register};
 
-/// How a user reaches the entry: the channels its letters can go by, its own form, or why
-/// HadesHelm no longer writes to it.
+/// How a user reaches the entry: the channels its letters can go by, or its own form.
 fn route(entry: &Entry) -> String {
-    if let Some(obsolete) = &entry.obsolete {
-        return obsolete.skip_reason();
-    }
     if entry.is_overseas() {
         return entry.own_route().to_owned();
     }
@@ -53,10 +49,15 @@ fn row(entry: &Entry) -> String {
     )
 }
 
+/// The entries the page lists: a retired entry gets no request, so it is left out.
+fn listed(register: &Register) -> impl Iterator<Item = &Entry> {
+    register.entries.values().filter(|e| e.obsolete.is_none())
+}
+
 /// The whole page.
 fn page(register: &Register) -> String {
-    let count = register.entries.len();
-    let rows: String = register.entries.values().map(row).collect();
+    let count = listed(register).count();
+    let rows: String = listed(register).map(row).collect();
     format!(
         r##"<!doctype html>
 <html lang="en-AU">
@@ -122,7 +123,7 @@ fn page(register: &Register) -> String {
 mod tests {
     use super::*;
     use hadeshelm::core::embedded;
-    use hadeshelm::core::register::{RegisterFiles, SourceFile, parse_register};
+    use hadeshelm::core::register::parse_register;
     use std::path::Path;
 
     fn check_page(path: &Path, update: bool) {
@@ -138,11 +139,11 @@ mod tests {
             html == current,
             "site/register.html is out of date; run UPDATE_SITE_REGISTER=1 cargo test -p xtask"
         );
-        assert_eq!(html.matches("<tr><td>").count(), register.entries.len());
+        assert_eq!(html.matches("<tr><td>").count(), listed(&register).count());
     }
 
     #[test]
-    fn the_site_register_lists_every_entry() {
+    fn the_site_register_lists_every_current_entry() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../site/register.html");
         check_page(&path, std::env::var_os("UPDATE_SITE_REGISTER").is_some());
     }
@@ -164,33 +165,10 @@ mod tests {
     }
 
     #[test]
-    fn an_obsolete_entry_shows_why_it_gets_no_letter() {
-        let register = parse_register(&RegisterFiles {
-            entries: vec![SourceFile {
-                name: "closed-au.toml".to_owned(),
-                text: r#"
-id = "closed-au"
-name = "PUBLIC Closed"
-legal_entity = "PUBLIC Closed Pty Ltd"
-abn = "88 000 014 675"
-kinds = ["marketing-list"]
-priority = "high"
-quality = "verified"
-verified_at = 2026-10-24
-sources = ["https://example.invalid/privacy"]
-identity_fields = ["full_name", "email"]
-exemption_risk = "none"
-escalation = ["oaic"]
-effort = "easy"
-[obsolete]
-reason = "closed"
-"#
-                .to_owned(),
-            }],
-            packs: vec![],
-        })
-        .unwrap();
-        assert!(row(&register.entries["closed-au"]).contains("<td>obsolete (closed)</td>"));
+    fn a_retired_entry_is_left_off_the_page() {
+        let register = parse_register(&embedded::register()).unwrap();
+        assert!(register.entries["infotracer-au"].obsolete.is_some());
+        assert!(!page(&register).contains("InfoTracer"));
     }
 
     #[test]
@@ -212,7 +190,7 @@ reason = "closed"
         assert!(html.contains("<meta name=\"referrer\" content=\"no-referrer\">"));
         assert!(html.contains("content=\"default-src 'self'\""));
         let links = html.matches("<td><a href=").count();
-        assert_eq!(links, register.entries.len());
+        assert_eq!(links, listed(&register).count());
         assert_eq!(
             html.matches("\" rel=\"noreferrer noopener\">").count(),
             links
