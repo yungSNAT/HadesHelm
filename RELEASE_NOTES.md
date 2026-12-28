@@ -1,3 +1,13 @@
+# v0.6.3
+
+HadesHelm now keeps the last readable manifest if saving a draft would take the file over 5 MiB. It reports the limit and leaves your saved work intact (#287).
+
+## Changes since v0.6.2
+
+- Corrected 4 privacy contacts, updated source links and retired 2 register entries (#288, #289).
+- Reused postal PDFs and indexed font, validation and domain lookups (#272, #275).
+- Escaped control characters in folder names and names you enter before displaying them in terminal messages (#284).
+
 # v0.6.2
 
 HadesHelm v0.6.2, dated 25 December 2026, hardens terminal escaping, manifest read limits, streaming bundle hashing and `xtask` fetch guards, pins Criminal Code compilation C2026C00550 and improves mobile and keyboard accessibility on the static site. It still makes no network connections.
