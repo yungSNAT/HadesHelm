@@ -29,8 +29,9 @@ pub enum Command {
     /// register that has such a page. HadesHelm sends nothing to these sites, fills in no form
     /// and records nothing.
     Scan(ScanArgs),
-    /// List the register entries, and other bulk senders, whose domains match the sender
-    /// domains in the headers of an mbox file you saved, with how many messages matched each.
+    /// List the current register entries, and other bulk senders, whose domains match the
+    /// sender domains in the headers of an mbox file you saved, with how many messages matched
+    /// each.
     ///
     /// It reads every line of the file, one at a time, to find where each message starts,
     /// and uses only the From and List-Unsubscribe headers of each message's first header

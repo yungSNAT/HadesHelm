@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `discover`: the register entries, and other bulk senders, whose domains appear in the
-//! headers of a mailbox file.
+//! `discover`: the current register entries, and other bulk senders, whose domains appear
+//! in the headers of a mailbox file.
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
@@ -34,7 +34,7 @@ struct EntryTally<'a> {
 
 /// Counts from the headers read: domains and numbers only.
 struct Tally<'a> {
-    /// Each register entry, the messages that matched it and the last message counted.
+    /// Each current entry, the messages that matched it and the last message counted.
     entries: Vec<EntryTally<'a>>,
     /// Maps each owned domain to the indices in `entries` that own it.
     by_domain: HashMap<String, Vec<usize>>,
@@ -52,7 +52,9 @@ impl<'a> Tally<'a> {
     fn new(register: &'a Register) -> Self {
         let mut entries = Vec::with_capacity(register.entries.len());
         let mut by_domain: HashMap<String, Vec<usize>> = HashMap::new();
-        for entry in register.entries.values() {
+        // A retired entry gets no request, so its mail counts as any other sender's.
+        let current = register.entries.values().filter(|e| e.obsolete.is_none());
+        for entry in current {
             let idx = entries.len();
             for domain in entry_domains(entry) {
                 by_domain.entry(domain).or_default().push(idx);
@@ -235,7 +237,9 @@ fn tally_text(tally: &Tally) -> Vec<String> {
     let mut lines = Vec::new();
     let found = tally.found();
     if found.is_empty() {
-        lines.push("No sender domain in these headers matches a register entry's.".to_owned());
+        lines.push(
+            "No sender domain in these headers matches a current register entry's.".to_owned(),
+        );
     } else {
         lines.push("Register entries whose own domain matches a sender domain here:".to_owned());
         for (entry, n) in &found {
@@ -275,7 +279,7 @@ fn sender_lines(tally: &Tally, lines: &mut Vec<String>) {
         lines.push("No other bulk sender.".into());
     } else {
         lines.push(
-            "Other bulk senders, matching no entry (messages with a List-Unsubscribe header):"
+            "Other bulk senders, matching no current entry (messages with a List-Unsubscribe header):"
                 .into(),
         );
         for (domain, n) in senders.iter().take(SHORTLIST) {
