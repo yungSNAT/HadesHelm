@@ -192,7 +192,7 @@ url = "https://www.allianz.com.au/help-and-contact/contact-us/dispute-resolution
 unchecked = "refuses scripted requests (403)"
 
 [[form]]
-url = "https://careeronehelp.zendesk.com/hc/en-gb/requests/new"
+url = "https://support.careerone.com.au/hc/en-au/requests/new"
 unchecked = "refuses scripted requests (403)"
 
 [[form]]

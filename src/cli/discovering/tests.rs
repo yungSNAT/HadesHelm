@@ -44,7 +44,7 @@ fn a_sender_matches_an_entry_domain_or_a_subdomain_of_it_only() {
 #[test]
 fn an_entrys_domains_are_its_hosts_that_carry_its_name() {
     for (id, domains) in [
-        ("seek-au", vec!["seek.com.au"]),
+        ("seek-au", vec!["au.seek.com", "seek.com.au"]),
         ("acxiom-au", vec!["acxiom.com"]),
         ("coles-au", vec!["coles.com.au"]),
         (

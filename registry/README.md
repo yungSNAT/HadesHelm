@@ -115,7 +115,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `id4me-au` | iD4me | people-search, marketing-list | `people-search`, `start-here` | letter | 2026-10-24 |
 | `indeed-au` | Indeed | recruitment | `recruitment` | its own web form | 2026-12-04 |
 | `infotracer-au` | InfoTracer Australia | people-search | `people-search` | its own email address | 2026-12-04 |
-| `infotrack-au` | InfoTrack | property-data | `property` | letter | 2026-10-24 |
+| `infotrack-au` | InfoTrack | property-data | `property` | letter | 2026-12-28 |
 | `jb-hi-fi-au` | JB Hi-Fi | retail, loyalty | `retail` | letter | 2026-10-26 |
 | `jetstar-au` | Jetstar | retail | `retail` | letter | 2026-12-08 |
 | `kmart-au` | Kmart | retail | `retail` | letter | 2026-12-08 |
@@ -165,7 +165,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `suncorp-au` | Suncorp Insurance (AAMI, GIO, Apia) | insurance | `insurers` | letter | 2026-10-26 |
 | `talefin-au` | TaleFin | credit-reporting-body | `credit` | letter | 2026-10-24 |
 | `talent-international-au` | Talent International | recruitment | `recruitment` | letter | 2026-10-26 |
-| `tangerine-telecom-au` | Tangerine Telecom | telecommunications | `data-breaches`, `telecommunications` | letter | 2026-12-08 |
+| `tangerine-telecom-au` | Tangerine Telecom | telecommunications | `data-breaches`, `telecommunications` | letter | 2026-12-28 |
 | `target-au` | Target | retail | `retail` | letter | 2026-12-08 |
 | `telstra-au` | Telstra | telecommunications | `telecommunications` | letter | 2026-12-04 |
 | `the-good-guys-au` | The Good Guys | retail | `data-breaches`, `retail` | letter | 2026-12-08 |
