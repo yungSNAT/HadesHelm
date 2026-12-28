@@ -66,9 +66,18 @@ pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Resu
         eprintln!("No matching entries.");
     }
     for entry in entries {
-        println!("entry   {}: {}", entry.id, entry.name);
+        println!("{}", list_line(entry));
     }
     Ok(())
+}
+
+/// One entry's line in `registry list`: a retired entry says so, with the reason.
+fn list_line(entry: &Entry) -> String {
+    let Entry { id, name, .. } = entry;
+    match &entry.obsolete {
+        Some(obsolete) => format!("retired {id}: {name}, {}", obsolete.skip_reason()),
+        None => format!("entry   {id}: {name}"),
+    }
 }
 
 /// The most of a saved form page `registry check-form` reads.
@@ -390,6 +399,13 @@ pub(super) fn entry_text(entry: &Entry, forms: &[FormLevers]) -> String {
 /// alone, never from a profile or a saved page.
 pub(super) fn entry_warnings(entry: &Entry) -> Vec<String> {
     let mut warnings = Vec::new();
+    if let Some(obsolete) = &entry.obsolete {
+        warnings.push(format!(
+            "{0} is retired: {1}. HadesHelm drafts no request to {0}.",
+            entry.id,
+            obsolete.skip_reason()
+        ));
+    }
     match entry.identity_document {
         Some(register::IdentityDocument::Conditional) => warnings.push(format!(
             "the register says {} may ask for an identity document, such as when it cannot \
@@ -503,7 +519,7 @@ pub(super) fn show_plan(selection: &Selection, exclude: &[String]) -> Result<(),
                 }
                 println!("    details used: {}", field_names(&entry.identity_fields));
             }
-            Step::Overseas { entry } => print_overseas(entry),
+            Step::Overseas { entry } => println!("{}", overseas_text(entry)),
             Step::Skip { entry, reason } => println!("skip    {}: {reason}", entry.id),
         }
     }
@@ -603,7 +619,7 @@ pub(super) fn overseas_look(entry: &Entry) -> &'static str {
     }
 }
 
-pub(super) fn print_overseas(entry: &Entry) {
+pub(super) fn overseas_text(entry: &Entry) -> String {
     let forms = overseas_forms(entry);
     let how = if forms.is_empty() {
         format!(
@@ -616,13 +632,13 @@ pub(super) fn print_overseas(entry: &Entry) {
             forms.join(" or ")
         )
     };
-    println!(
+    format!(
         "manual  {}: {OVERSEAS_NOTE} {} {}, then {how} (effort: {}).",
         entry.id,
         overseas_look(entry),
         overseas_check(entry),
         effort_name(entry)
-    );
+    )
 }
 
 pub(super) fn access_warning_text(selection: &Selection) -> Option<&'static str> {

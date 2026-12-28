@@ -466,13 +466,13 @@ fn plan_and_draft_both_explain_when_no_lever_applies() {
 fn draft_shows_an_overseas_manual_step_without_a_profile() {
     let tmp = tempfile::tempdir().unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
-        .args(["draft", "--entry", "infotracer-au", "--copy"])
+        .args(["draft", "--entry", "locate-family-au", "--copy"])
         .env("HADESHELM_HOME", tmp.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
-    assert!(stdout.contains("infotracer-au"));
+    assert!(stdout.contains("locate-family-au"));
     assert!(stdout.contains("has not established"));
     assert!(stdout.contains("it drafts no letter"));
     assert!(std::fs::read_dir(tmp.path()).unwrap().next().is_none());
@@ -575,28 +575,42 @@ fn law_replies_json_lists_current_statutory_sources() {
 
 #[test]
 fn plan_json_keeps_the_overseas_caveat_of_the_text_output() {
-    let plan = json_of(&["plan", "--entry", "infotracer-au", "--json"]);
+    let plan = json_of(&["plan", "--entry", "locate-family-au", "--json"]);
     let note = plan["steps"][0]["note"].as_str().expect("note");
     assert!(note.contains("has not established"));
     assert!(note.contains("(Privacy Act section 5B(1A) and (3))"));
-    let out = hadeshelm(&["plan", "--entry", "infotracer-au"]);
+    let out = hadeshelm(&["plan", "--entry", "locate-family-au"]);
     assert!(text(&out.stdout).contains(note));
 }
 
+/// A retired entry stays in the register, so naming one gives the reason, not an error.
 #[test]
-fn an_overseas_entry_with_only_an_email_is_told_to_email_it() {
-    let out = hadeshelm(&["plan", "--entry", "infotracer-au"]);
-    assert!(
-        text(&out.stdout).contains("then email its own opt-out address privacy@infotracer.com"),
-        "{}",
-        text(&out.stdout)
-    );
-    let plan = json_of(&["plan", "--entry", "infotracer-au", "--json"]);
-    assert_eq!(plan["steps"][0]["forms"], serde_json::json!([]));
-    assert_eq!(
-        plan["steps"][0]["emails"],
-        serde_json::json!(["privacy@infotracer.com"])
-    );
+fn a_retired_entry_is_skipped_with_its_reason() {
+    let tmp = tempfile::tempdir().unwrap();
+    for id in ["infotracer-au", "records-finder-au"] {
+        for subcommand in ["plan", "draft", "scan"] {
+            let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
+                .args([subcommand, "--entry", id])
+                .env("HADESHELM_HOME", tmp.path())
+                .output()
+                .unwrap();
+            assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+            let stdout = text(&out.stdout);
+            assert!(
+                stdout.contains(&format!("skip    {id}: obsolete (out-of-scope)\n")),
+                "{subcommand}: {stdout}"
+            );
+            assert!(!stdout.contains("https://"), "{subcommand}: {stdout}");
+            assert_eq!(
+                stdout.contains(
+                    "Nothing scanned: none of the selected entries has a page to check.\n"
+                ),
+                subcommand == "scan",
+                "{subcommand}: {stdout}"
+            );
+        }
+    }
+    assert!(std::fs::read_dir(tmp.path()).unwrap().next().is_none());
 }
 
 #[test]
@@ -745,11 +759,14 @@ fn registry_list_text_prints_pack_counts_and_entry_names() {
         )));
     }
     for entry in list["entries"].as_array().unwrap() {
-        assert!(stdout.contains(&format!(
-            "entry   {}: {}",
-            entry["id"].as_str().unwrap(),
-            entry["name"].as_str().unwrap(),
-        )));
+        let id = entry["id"].as_str().unwrap();
+        let name = entry["name"].as_str().unwrap();
+        let line = if entry["obsolete"].as_bool().unwrap() {
+            format!("retired {id}: {name}, obsolete (")
+        } else {
+            format!("entry   {id}: {name}\n")
+        };
+        assert!(stdout.contains(&line), "{line}");
     }
 }
 
@@ -769,7 +786,7 @@ fn plan_json_tells_people_search_and_other_overseas_entries_apart() {
     let id = other["id"].as_str().expect("id");
     let plan = json_of(&["plan", "--entry", id, "--json"]);
     assert_eq!(plan["steps"][0]["page_step"], "See");
-    let plan = json_of(&["plan", "--entry", "infotracer-au", "--json"]);
+    let plan = json_of(&["plan", "--entry", "locate-family-au", "--json"]);
     assert_eq!(plan["steps"][0]["page_step"], "Search for yourself at");
 }
 

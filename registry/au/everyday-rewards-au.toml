@@ -6,7 +6,7 @@ kinds = ["retail", "loyalty"]
 priority = "high"
 quality = "verified"
 verified_at = 2026-12-08
-sources = ["https://www.woolworthsgroup.com.au/au/en/privacy/policy-documents/privacy-policy.html", "https://www.woolworthsgroup.com.au/content/dam/wwg/privacy/2026/Woolworths-Group-Privacy-Policy-30-November-2026.pdf", "https://www.woolworthsgroup.com.au/au/en/privacy.html", "https://www.woolworthsgroup.com.au/au/en/our-newsroom/media-releases/latest-news/2026/woolworths-group-cyber-incident-update.html"]
+sources = ["https://www.woolworthsgroup.com.au/au/en/privacy/policy-documents/privacy-policy.html", "https://www.woolworthsgroup.com.au/content/dam/wwg/privacy/2026/Woolworths-Group-Privacy-Policy-30-November-2026.pdf", "https://www.woolworthsgroup.com.au/au/en/our-newsroom/media-releases/latest-news/2026/woolworths-group-cyber-incident-update.html"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
 identity_fields = ["full_name", "email", "phone", "address"]
@@ -34,11 +34,6 @@ levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-des
 url = "https://www.woolworthsgroup.com.au/content/dam/wwg/privacy/2026/Woolworths-Group-Privacy-Policy-30-November-2026.pdf"
 checked_at = 2026-12-04
 sha256 = "844da85fc4097b3edd60c4407baa1347c65f46e25db0eaece6b3504c2e103f9d"
-
-[[evidence]]
-url = "https://www.woolworthsgroup.com.au/au/en/privacy.html"
-checked_at = 2026-11-02
-sha256 = "b801887a60188d5a87dfff8319b91c8d3d2e7a462a892fc17741aada30d273b9"
 
 [[evidence]]
 url = "https://www.woolworthsgroup.com.au/au/en/our-newsroom/media-releases/latest-news/2026/woolworths-group-cyber-incident-update.html"

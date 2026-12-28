@@ -1,6 +1,6 @@
 name: Evidence drift
 
-# Once a month, re-fetch every register evidence page, check each email domain, web form
+# Once a month, re-fetch every current entry's evidence page, check each email domain, web form
 # and manual-check page, compare each law with the version the law table read, hash the
 # OAIC's recognised dispute resolution register, and open or update one issue listing what
 # changed or failed. It never commits, sends an email or submits a form.
@@ -59,7 +59,7 @@ jobs:
             # closing comment must not claim they matched.
             inconclusive=$(grep -c '^inconclusive: ' drift.log || true)
             today=$(date -u +%Y-%m-%d)
-            summary="Every evidence page matches as of $today."
+            summary="Every current entry's evidence pages match as of $today."
             if [ "$inconclusive" -gt 0 ]; then
               summary="No check found a change or failure as of $today. Inconclusive checks, listed in the run log: $inconclusive. $run_url"
             fi

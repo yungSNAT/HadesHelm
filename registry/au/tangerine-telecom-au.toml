@@ -5,8 +5,9 @@ abn = "11 602 814 791"
 kinds = ["telecommunications"]
 priority = "high"
 quality = "verified"
-verified_at = 2026-12-08
-sources = ["https://www.tangerine.com.au/policies", "https://www.tangerine.com.au/storage/policies/April2025/u5gsrmyEWx0jn5hemJBa.pdf"]
+verified_at = 2026-12-28
+sources = ["https://www.tangerine.com.au/policies", "https://www.tangerine.com.au/storage/policies/December2026/uGVbtTs3LgX79uYLkoRv.pdf"]
+sender_domains = ["tangerinetelecom.com.au"]
 levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
 identity_fields = ["full_name", "email", "phone", "address"]
@@ -16,7 +17,7 @@ effort = "easy"
 
 [[channels]]
 kind = "email"
-address = "privacyofficer@tangerinetelecom.com.au"
+address = "privacyofficer@tangerinetelecom.info"
 levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
 preferred = true
 
@@ -32,10 +33,10 @@ levers = []
 
 [[evidence]]
 url = "https://www.tangerine.com.au/policies"
-checked_at = 2026-12-08
-sha256 = "64f9ac5339e8fed49dd18ff62ab3862bbfb5a901d5eefab719c7247b490c8529"
+checked_at = 2026-12-28
+sha256 = "d49683cf0a1dae51b74e3921e36862b060aea95bb6d2773e4d6069bc0a92a042"
 
 [[evidence]]
-url = "https://www.tangerine.com.au/storage/policies/April2025/u5gsrmyEWx0jn5hemJBa.pdf"
-checked_at = 2026-12-08
-sha256 = "22a793adea34e8ed496441f66b6aee20108c8ea171d872b32fe26307a94584fb"
+url = "https://www.tangerine.com.au/storage/policies/December2026/uGVbtTs3LgX79uYLkoRv.pdf"
+checked_at = 2026-12-28
+sha256 = "b11c08ba1e8e61b00b4b7807b56653575986677df04de09fde805b98eb0cb8bf"

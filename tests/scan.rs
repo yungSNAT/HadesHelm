@@ -22,20 +22,14 @@ fn scan_lists_the_search_pages_of_people_search_sites_and_directories() {
         .collect();
     assert_eq!(
         ids,
-        [
-            "id4me-au",
-            "infotracer-au",
-            "locate-family-au",
-            "records-finder-au",
-            "thryv-au"
-        ],
+        ["id4me-au", "locate-family-au", "thryv-au"],
         "{stdout}"
     );
     assert!(
-        stdout.contains("check   infotracer-au  InfoTracer"),
+        stdout.contains("check   locate-family-au  Locate Family"),
         "{stdout}"
     );
-    assert!(stdout.contains("https://au.infotracer.com/"), "{stdout}");
+    assert!(stdout.contains("https://www.locatefamily.com/"), "{stdout}");
     assert!(
         stdout.contains("https://www.whitepages.com.au/"),
         "{stdout}"
@@ -118,7 +112,7 @@ mod open {
             &[
                 "scan",
                 "--entry",
-                "infotracer-au",
+                "locate-family-au",
                 "--entry",
                 "peopledatalabs-au",
                 "--open",
@@ -129,7 +123,7 @@ mod open {
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         assert_eq!(
             std::fs::read_to_string(&log).unwrap(),
-            "https://au.infotracer.com/\n\
+            "https://www.locatefamily.com/\n\
              https://privacy.peopledatalabs.com/policies?name=privacy-policy\n"
         );
         assert!(text(&out.stdout).contains("Handed 2 pages to your browser"));

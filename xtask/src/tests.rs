@@ -382,7 +382,8 @@ fn drift_report_separates_changed_evidence_failed_checks_and_laws() {
         text: "not = ".to_owned(),
     };
     let retired = source(&format!(
-        "{}\n[obsolete]\nreason = \"closed\"\n",
+        "{}\n[obsolete]\nreason = \"closed\"\n\n[[evidence]]\n\
+         url = \"https://retired.invalid/\"\nchecked_at = 2026-10-30\nsha256 = \"0\"\n",
         ENTRY
             .replace("example-au", "retired-au")
             .replace("example.com.au", "retired.invalid")

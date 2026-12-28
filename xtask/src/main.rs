@@ -261,7 +261,9 @@ fn drift_report(
     let mut forms = BTreeMap::new();
     let mut emails = Vec::new();
     for file in entries {
-        let entry: Entry = match toml::from_str(&file.text) {
+        let entry = match toml::from_str::<Entry>(&file.text) {
+            // A retired entry sends nobody to its pages, so a change to them needs no recheck.
+            Ok(entry) if entry.obsolete.is_some() => continue,
             Ok(entry) => entry,
             Err(e) => {
                 failing.push(format!("- `{}`: does not parse: {e}", file.name));
@@ -294,11 +296,9 @@ fn drift_report(
                 }
             }
         }
-        if entry.obsolete.is_none() {
-            collect_channels(&entry, &mut mail_domains, &mut forms);
-            for (address, check) in email_checks(agent, &entry, pages) {
-                record(&mut emails, &format!("email {address}"), ids, check);
-            }
+        collect_channels(&entry, &mut mail_domains, &mut forms);
+        for (address, check) in email_checks(agent, &entry, pages) {
+            record(&mut emails, &format!("email {address}"), ids, check);
         }
     }
     let mut channels = channel_problems(agent, lookup, &mail_domains, &forms);

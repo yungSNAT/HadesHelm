@@ -53,13 +53,6 @@ url = "https://contactout.com/optout"
 fields = ["email"]
 
 [[form]]
-url = "https://recordsfinder.com/do-not-sell-share-my-personal-information/"
-fields = [
-    "InfoPay_Core_Components_OptOuts_DataRemovalServiceModel[fname]",
-    "InfoPay_Core_Components_OptOuts_DataRemovalServiceModel[lname]",
-]
-
-[[form]]
 url = "https://www.apollo.io/privacy-policy/remove"
 fields = ["email"]
 
@@ -192,7 +185,7 @@ url = "https://www.allianz.com.au/help-and-contact/contact-us/dispute-resolution
 unchecked = "refuses scripted requests (403)"
 
 [[form]]
-url = "https://careeronehelp.zendesk.com/hc/en-gb/requests/new"
+url = "https://support.careerone.com.au/hc/en-au/requests/new"
 unchecked = "refuses scripted requests (403)"
 
 [[form]]

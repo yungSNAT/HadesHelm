@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::core::register::{Effort, ExemptionRisk, Priority, Quality};
+use crate::core::register::{Effort, ExemptionRisk, Obsolete, ObsoleteReason, Priority, Quality};
 
 const SEP: &str = "From MAILER-DAEMON Mon Dec 14 09:30:00 2026\n";
 const FIXTURE: &str = include_str!("../../../tests/fixtures/mbox/invented.mbox");
@@ -44,7 +44,7 @@ fn a_sender_matches_an_entry_domain_or_a_subdomain_of_it_only() {
 #[test]
 fn an_entrys_domains_are_its_hosts_that_carry_its_name() {
     for (id, domains) in [
-        ("seek-au", vec!["seek.com.au"]),
+        ("seek-au", vec!["au.seek.com", "seek.com.au"]),
         ("acxiom-au", vec!["acxiom.com"]),
         ("coles-au", vec!["coles.com.au"]),
         (
@@ -234,7 +234,7 @@ fn mail_from_a_parent_or_vendor_host_matches_no_entry() {
     let (text, json) = reports(&mbox);
     assert_eq!(
         text[0],
-        "No sender domain in these headers matches a register entry's."
+        "No sender domain in these headers matches a current register entry's."
     );
     assert_eq!(json["entries"], json!([]));
     let (_, json) = reports(&format!("{SEP}From: news@qantas.com.au\n"));
@@ -257,6 +257,47 @@ fn a_domain_two_entries_share_matches_both() {
     assert_eq!(ids, ["equifax-au", "equifax-marketing-au"]);
 }
 
+/// A retired entry gets no request, so its mail is listed only as a bulk sender's.
+#[test]
+fn a_retired_entry_is_never_matched_or_suggested() {
+    for (id, domain) in [
+        ("infotracer-au", "infotracer.com"),
+        ("records-finder-au", "recordsfinder.com"),
+    ] {
+        assert!(entry_domains(&entry(id)).contains(&domain.to_owned()));
+        let mbox =
+            format!("{SEP}From: news@{domain}\nList-Unsubscribe: <https://{domain}/u>\n\nhello\n");
+        let (text, json) = reports(&mbox);
+        assert_eq!(json["entries"], json!([]));
+        assert_eq!(
+            json["senders"],
+            json!([{ "domain": domain, "messages": 1 }])
+        );
+        let text = text.join("\n");
+        assert!(
+            !text.contains(id) && !text.contains("hadeshelm plan"),
+            "{text}"
+        );
+    }
+}
+
+/// Where a retired entry shares a domain with the entry that replaced it, only the
+/// current one counts.
+#[test]
+fn a_domain_shared_with_a_retired_entry_matches_the_current_one() {
+    let mut register = synthetic_register(&[
+        ("current-au", &["shared.example"]),
+        ("retired-au", &["shared.example"]),
+    ]);
+    register.entries.get_mut("retired-au").unwrap().obsolete = Some(Obsolete {
+        reason: ObsoleteReason::Merged,
+        replaced_by: Some("current-au".to_owned()),
+    });
+    let counts = assert_parity(&register, vec![msg(Some("shared.example"), &[], true)]);
+    assert_eq!(counts.found, [("current-au".to_owned(), 1)]);
+    assert!(counts.unmatched_bulk.is_empty());
+}
+
 #[test]
 fn the_report_lists_matched_entries_then_unrecognised_bulk_senders() {
     let (text, _) = reports(FIXTURE);
@@ -271,7 +312,7 @@ fn the_report_lists_matched_entries_then_unrecognised_bulk_senders() {
             "entry   qantas-frequent-flyer-au: Qantas Frequent Flyer (sender domain matched in 1 message)",
             "To see what HadesHelm would draft to them: hadeshelm plan --entry seek-au \
              --entry coles-au --entry everyday-rewards-au --entry qantas-frequent-flyer-au",
-            "Other bulk senders, matching no entry (messages with a List-Unsubscribe header):",
+            "Other bulk senders, matching no current entry (messages with a List-Unsubscribe header):",
             "sender  news.shop.example (4 messages)",
             "sender  deals.travel.invalid (3 messages)",
             "sender  updates.club.example (2 messages)",
@@ -329,7 +370,7 @@ fn a_mailbox_with_no_match_and_no_bulk_mail_says_so() {
     assert_eq!(
         text[..2],
         [
-            "No sender domain in these headers matches a register entry's.",
+            "No sender domain in these headers matches a current register entry's.",
             "No other bulk sender.",
         ]
     );
@@ -454,6 +495,7 @@ impl<'a> LinearTally<'a> {
             entries: register
                 .entries
                 .values()
+                .filter(|entry| entry.obsolete.is_none())
                 .map(|entry| (entry, entry_domains(entry), 0))
                 .collect(),
             senders: HashMap::new(),

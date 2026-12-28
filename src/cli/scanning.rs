@@ -20,10 +20,10 @@ pub(super) fn scan(args: &ScanArgs) -> Result<(), String> {
     };
     let mut pages = Vec::new();
     for entry in plan::scan(&register, &selection)? {
-        // A retired entry's page is not offered, as `plan` offers it no step.
-        let current = entry.obsolete.is_none();
-        match entry.manual_check.as_ref().filter(|_| current) {
-            Some(check) => {
+        match (&entry.obsolete, &entry.manual_check) {
+            // A retired entry's page is not offered, as `plan` offers it no step.
+            (Some(obsolete), _) => println!("skip    {}: {}", entry.id, obsolete.skip_reason()),
+            (None, Some(check)) => {
                 let route = if entry.is_overseas() {
                     "its own opt-out only"
                 } else {
@@ -35,14 +35,14 @@ pub(super) fn scan(args: &ScanArgs) -> Result<(), String> {
                 );
                 pages.push(check.url.as_str());
             }
-            None => println!(
+            (None, None) => println!(
                 "skip    {}: the register has no page of its own to check",
                 entry.id
             ),
         }
     }
     if pages.is_empty() {
-        println!("Nothing scanned: none of the selected entries has a page of its own to check.");
+        println!("Nothing scanned: none of the selected entries has a page to check.");
         return Ok(());
     }
     println!("{SCAN_NOTE}");

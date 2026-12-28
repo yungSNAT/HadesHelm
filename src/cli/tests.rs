@@ -305,6 +305,44 @@ levers = ["app7-no-marketing"]
     .expect("entry")
 }
 
+/// No current entry in the register gives only an email address for its own opt-out, so
+/// this one is invented.
+#[test]
+fn an_overseas_entry_with_only_an_email_is_told_to_email_it() {
+    let entry: Entry = toml::from_str(
+        r#"
+id = "thistledown-au"
+name = "Thistledown People Search"
+legal_entity = "Thistledown, Inc."
+kinds = ["people-search"]
+priority = "standard"
+quality = "verified"
+verified_at = 2026-12-01
+sources = ["https://thistledown.example.com/privacy"]
+identity_fields = ["full_name"]
+exemption_risk = "overseas"
+escalation = []
+effort = "medium"
+[[channels]]
+kind = "email"
+address = "optout@thistledown.example.com"
+levers = []
+[manual_check]
+url = "https://thistledown.example.com/au"
+"#,
+    )
+    .expect("entry");
+    assert_eq!(entry.own_route(), "its own email address");
+    let text = overseas_text(&entry);
+    assert!(
+        text.contains("then email its own opt-out address optout@thistledown.example.com (effort:"),
+        "{text}"
+    );
+    let step = step_json(&Step::Overseas { entry: &entry });
+    assert_eq!(step["forms"], json!([]));
+    assert_eq!(step["emails"], json!(["optout@thistledown.example.com"]));
+}
+
 const CONDITIONAL_ID: &str = "the register says fernwhistle-au may ask for an identity \
     document, such as when it cannot match you to its records. The form may not show this \
     step.";
@@ -383,6 +421,23 @@ fn check_form_warns_of_an_identity_document_always_asked_for() {
         form_json_of(&entry)["entries"][0]["warnings"],
         json!([ALWAYS_ID])
     );
+}
+
+#[test]
+fn check_form_warns_that_an_entry_is_retired() {
+    let mut entry = invented_broker("");
+    entry.obsolete = Some(register::Obsolete {
+        reason: register::ObsoleteReason::Merged,
+        replaced_by: Some("other-au".to_owned()),
+    });
+    let warning = "fernwhistle-au is retired: obsolete (merged); use other-au instead. \
+                   HadesHelm drafts no request to fernwhistle-au.";
+    assert_eq!(entry_warnings(&entry), [warning]);
+    assert_eq!(
+        form_json_of(&entry)["entries"][0]["warnings"],
+        json!([warning])
+    );
+    assert!(entry_text(&entry, &invented_forms()).ends_with(&format!("warning: {warning}\n")));
 }
 
 #[test]

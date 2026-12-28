@@ -170,7 +170,7 @@ fn draft_raw_eml_copy_refuses_multi_message_and_routes_overseas_to_stderr() {
         &[
             "draft",
             "--entry",
-            "infotracer-au",
+            "locate-family-au",
             "--format",
             "eml",
             "--copy",
@@ -180,7 +180,7 @@ fn draft_raw_eml_copy_refuses_multi_message_and_routes_overseas_to_stderr() {
     );
     assert_eq!(overseas.status.code(), Some(0));
     assert!(overseas.stdout.is_empty());
-    assert!(text(&overseas.stderr).contains("manual  infotracer-au"));
+    assert!(text(&overseas.stderr).contains("manual  locate-family-au"));
 }
 
 #[test]

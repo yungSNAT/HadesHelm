@@ -5,8 +5,8 @@ abn = "36 092 724 251"
 kinds = ["property-data"]
 priority = "high"
 quality = "verified"
-verified_at = 2026-10-24
-sources = ["https://www.infotrack.com.au/wp-content/uploads/InfoTrack-AU-Privacy-Policy-12-March-2026.pdf", "https://www.infotrack.com.au/legal/PrivacyPolicy"]
+verified_at = 2026-12-28
+sources = ["https://www.infotrack.com.au/wp-content/uploads/InfoTrack-AU-Privacy-Policy-ADM-update-10-Dec-26-1.pdf", "https://www.infotrack.com.au/legal/PrivacyPolicy"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
 identity_fields = ["full_name", "address", "email"]
@@ -31,6 +31,6 @@ address = "1800 738 524"
 levers = []
 
 [[evidence]]
-url = "https://www.infotrack.com.au/wp-content/uploads/InfoTrack-AU-Privacy-Policy-12-March-2026.pdf"
-checked_at = 2026-10-24
-sha256 = "89e488d631029b1f1912d8c9ea0e9aabeb04ca3a0c5e7f20653f60dc8b7087fb"
+url = "https://www.infotrack.com.au/wp-content/uploads/InfoTrack-AU-Privacy-Policy-ADM-update-10-Dec-26-1.pdf"
+checked_at = 2026-12-28
+sha256 = "604e0643627ee63e0904477e7d3e72666e8cfe4d5f2d9efcbed4930ab48337c6"

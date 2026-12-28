@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use hadeshelm::core::register::parse_register;
 use hadeshelm::io;
 
 /// A text file of the repository, by its path from the root, with LF line endings.
@@ -14,15 +15,18 @@ fn read(path: &str) -> String {
         .replace("\r\n", "\n")
 }
 
-// The site states the register's size, so adding or removing an entry must update it.
+// The site states how many current entries the register holds, so adding or retiring one
+// must update it.
 #[test]
 fn the_site_states_the_register_size() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let files = io::register::load(&root.join("registry/au")).expect("read register");
     let html = read("site/index.html");
+    let register = parse_register(&files).expect("parse register");
+    let current = register.entries.values().filter(|e| e.obsolete.is_none());
     let stated = format!(
         "<strong id=\"register-entries\">{}</strong>",
-        files.entries.len()
+        current.count()
     );
     assert!(
         html.contains(&stated),
