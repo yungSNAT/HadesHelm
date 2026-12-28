@@ -114,7 +114,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `iag-au` | NRMA Insurance (IAG) | insurance | `insurers` | letter | 2026-10-26 |
 | `id4me-au` | iD4me | people-search, marketing-list | `people-search`, `start-here` | letter | 2026-10-24 |
 | `indeed-au` | Indeed | recruitment | `recruitment` | its own web form | 2026-12-04 |
-| `infotracer-au` | InfoTracer Australia | people-search | `people-search` | its own email address | 2026-12-04 |
+| `infotracer-au` | InfoTracer Australia | people-search |  | obsolete (out-of-scope) | 2026-12-04 |
 | `infotrack-au` | InfoTrack | property-data | `property` | letter | 2026-12-28 |
 | `jb-hi-fi-au` | JB Hi-Fi | retail, loyalty | `retail` | letter | 2026-10-26 |
 | `jetstar-au` | Jetstar | retail | `retail` | letter | 2026-12-08 |
@@ -154,7 +154,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `quantium-au` | Quantium | ad-tech |  | letter | 2026-10-24 |
 | `randstad-au` | Randstad | recruitment | `recruitment` | letter | 2026-10-26 |
 | `rea-group-au` | realestate.com.au (REA Group) | property-data | `property` | letter | 2026-10-24 |
-| `records-finder-au` | Records Finder Australia | people-search | `people-search` | its own web form | 2026-11-02 |
+| `records-finder-au` | Records Finder Australia | people-search |  | obsolete (out-of-scope) | 2026-11-02 |
 | `rest-super-au` | Rest Super | financial-services | `data-breaches` | letter | 2026-12-08 |
 | `robert-half-au` | Robert Half | recruitment | `recruitment` | letter | 2026-12-04 |
 | `robert-walters-au` | Robert Walters | recruitment | `recruitment` | letter | 2026-10-26 |

@@ -353,7 +353,7 @@ pub struct ScanArgs {
     /// A pack of entities, such as `marketing`; repeat for more.
     #[arg(long)]
     pub(super) pack: Vec<String>,
-    /// One entity by id, such as `infotracer-au`; repeat for more.
+    /// One entity by id, such as `locate-family-au`; repeat for more.
     #[arg(long)]
     pub(super) entry: Vec<String>,
     /// Open each page in your default browser.

@@ -4,7 +4,5 @@ description = "Directories and lookup services that link names to phone numbers 
 entries = [
   "acceleon-au",
   "id4me-au",
-  "infotracer-au",
   "locate-family-au",
-  "records-finder-au",
 ]

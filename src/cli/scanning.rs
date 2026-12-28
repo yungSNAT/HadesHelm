@@ -21,8 +21,11 @@ pub(super) fn scan(args: &ScanArgs) -> Result<(), String> {
     let mut pages = Vec::new();
     for entry in plan::scan(&register, &selection)? {
         // A retired entry's page is not offered, as `plan` offers it no step.
-        let current = entry.obsolete.is_none();
-        match entry.manual_check.as_ref().filter(|_| current) {
+        if let Some(obsolete) = &entry.obsolete {
+            println!("skip    {}: {}", entry.id, obsolete.skip_reason());
+            continue;
+        }
+        match &entry.manual_check {
             Some(check) => {
                 let route = if entry.is_overseas() {
                     "its own opt-out only"

@@ -45,7 +45,7 @@ fn collect_planned<'a>(steps: &'a [Step<'a>], raw_eml: bool) -> Result<Vec<Plann
                 channel,
                 levers,
             }),
-            Step::Overseas { entry } if !raw_eml => print_overseas(entry),
+            Step::Overseas { entry } if !raw_eml => println!("{}", overseas_text(entry)),
             Step::Overseas { entry } => eprintln!("manual  {}: overseas entry", entry.id),
             Step::Skip { entry, reason } => {
                 emit_note(raw_eml, format_args!("skip    {}: {reason}", entry.id))

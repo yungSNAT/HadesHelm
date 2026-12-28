@@ -503,7 +503,7 @@ pub(super) fn show_plan(selection: &Selection, exclude: &[String]) -> Result<(),
                 }
                 println!("    details used: {}", field_names(&entry.identity_fields));
             }
-            Step::Overseas { entry } => print_overseas(entry),
+            Step::Overseas { entry } => println!("{}", overseas_text(entry)),
             Step::Skip { entry, reason } => println!("skip    {}: {reason}", entry.id),
         }
     }
@@ -603,7 +603,7 @@ pub(super) fn overseas_look(entry: &Entry) -> &'static str {
     }
 }
 
-pub(super) fn print_overseas(entry: &Entry) {
+pub(super) fn overseas_text(entry: &Entry) -> String {
     let forms = overseas_forms(entry);
     let how = if forms.is_empty() {
         format!(
@@ -616,13 +616,13 @@ pub(super) fn print_overseas(entry: &Entry) {
             forms.join(" or ")
         )
     };
-    println!(
+    format!(
         "manual  {}: {OVERSEAS_NOTE} {} {}, then {how} (effort: {}).",
         entry.id,
         overseas_look(entry),
         overseas_check(entry),
         effort_name(entry)
-    );
+    )
 }
 
 pub(super) fn access_warning_text(selection: &Selection) -> Option<&'static str> {

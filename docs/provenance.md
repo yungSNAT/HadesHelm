@@ -82,7 +82,7 @@ Checked on 25 October 2026 by an AI research agent working for the maintainer, f
 
 Untracked pages: `https://infotracer.com/optout/` (88 characters of main text without a browser) and `https://www.locatefamily.com/Street-Lists/Australia/index.html` (stable, but its listings change with the site's data and it holds personal listings).
 
-- `infotracer-au`, `records-finder-au`: both InfoPay sites shared one removal form (first name, last name, a US-state list with 'All States', optional city) that removes the records the user selects, one at a time. On 4 December 2026 the `infotracer.com` opt-out page no longer served that form (200, no `<form>`): it asks for a request by email to privacy@infotracer.com with first name, last name, state and city, so `infotracer-au` now lists that address as its channel. The same page still says that records are removed one selection at a time and that a confirmation not received within 15 days should be chased at that address. The rights their policies describe are US state rights; they promise nothing to Australians. Records Finder's privacy policy names 'InfoPay, Inc. and Globicom'; its terms and footer name InfoPay, Inc. alone, which the entry uses. Priority `standard`: the Australian pages claim national coverage, but no listing was opened to confirm it.
+- `infotracer-au`, `records-finder-au`: both InfoPay sites shared one removal form (first name, last name, a US-state list with 'All States', optional city) that removes the records the user selects, one at a time. On 4 December 2026 the `infotracer.com` opt-out page no longer served that form (200, no `<form>`): it asks for a request by email to privacy@infotracer.com with first name, last name, state and city, so `infotracer-au` now lists that address as its channel. The same page still says that records are removed one selection at a time and that a confirmation not received within 15 days should be chased at that address. The rights their policies describe are US state rights; they promise nothing to Australians. Records Finder's privacy policy names 'InfoPay, Inc. and Globicom'; its terms and footer name InfoPay, Inc. alone, which the entry uses. Priority `standard`: the Australian pages claim national coverage, but no listing was opened to confirm it. Both entries were retired on 28 December 2026 (see 'InfoTracer and Records Finder retired', below).
 - `locate-family-au`: no page names the operator, so `legal_entity` says so. The maintainer decided on 25 October 2026 to keep it, because an overseas entry sends no letter and its Australian street list says it lists 636,359 people in Australia (hence `high` priority). Its form needs the listing page's URL and entry numbers, an email address and a reCAPTCHA, one submission per page.
 - Rejected at M2: NumLookup (no Australian search page), Radaris (domain transferred by court order), Locate-Friend (refuses connections), Pipl (business data, no public search or Australian coverage page), Social Catfish (Australian page returns 404; US-state opt-outs), Truecaller (caller-ID app; search needs sign-in), Infobel (Australian listings are businesses only).
 
@@ -507,6 +507,15 @@ Checked on 28 December 2026 by an AI research agent working for the maintainer, 
 - `liveramp-au`: the privacy page moved from liveramp.com.au to liveramp.com/au/privacy, whose metadata still names the old address, so `sender_domains` keeps liveramp.com.au for `discover`.
 - `iag-au`, `seek-au`, `zoominfo-au`: one source each now uses the page's new address. SEEK's is on au.seek.com, which `discover` now lists beside seek.com.au.
 
+### InfoTracer and Records Finder retired (28 December 2026)
+
+Checked on 28 December 2026 by an AI research agent working for the maintainer, from public pages only: no name was searched and no form submitted.
+
+- `infotracer-au`: https://au.infotracer.com/, its Australian search page, now redirects (301) to the general home page, https://infotracer.com/. The home, opt-out and privacy pages do not mention Australia.
+- `records-finder-au`: https://recordsfinder.com/australia/, its Australian search page, now redirects (301) to the general home page, https://recordsfinder.com/. The home, opt-out and privacy pages do not mention Australia.
+- Both sites name InfoPay, Inc., a US company, as their operator. Without an Australian page, nothing read shows that either site holds personal information about many people in Australia, the first test in `registry/README.md`, so both entries are retired with `reason = "out-of-scope"`, leave the `people-search` pack and get no opt-out step. This does not show that neither site holds a record of anyone in Australia.
+- The retired files keep their other fields as last verified on 4 December 2026 (`infotracer-au`) and 2 November 2026 (`records-finder-au`); their contacts were not rechecked. `infotracer-au` loses only its evidence for au.infotracer.com, because that page no longer exists.
+
 ### Rejected candidates (M1)
 
 | Candidate | Reason |
@@ -520,7 +529,7 @@ Checked on 28 December 2026 by an AI research agent working for the maintainer, 
 | Reverse Australia | Privacy page returns a server error; no legal entity or ABN found |
 | personlookup.com.au, PeopleSearch.com.au | No named entity or Australian privacy contact |
 | NumberCheck, PhoneLookup | Community phone-number report sites, not people search |
-| InfoTracer Australia, Records Finder Australia | Run by a US company under US law; added at M2 as overseas entries (above) |
+| InfoTracer Australia, Records Finder Australia | Run by a US company under US law; added at M2 as overseas entries and retired on 28 December 2026 (above) |
 | Valocity | No sign it sells records linked to owners; postal privacy contact only |
 | Impact Lists | Privacy policy served over http only; entity and business name held by different parties |
 | Australian Marketing Lists | Business contacts only; sole trader |
