@@ -9,27 +9,37 @@
 
 <div align="center">
 
-[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) [![Codecov coverage](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm) [![Mutation score (CLI arguments)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FyungSNAT%2FHadesHelm%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md) [![SonarCloud quality gate](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_GhostSoap&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard) [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/yungSNAT/HadesHelm.svg)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/HadesHelm) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16130/badge)](https://www.bestpractices.dev/projects/16130) [![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml) [![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml) [![dependencies](https://deps.rs/repo/github/yungSNAT/HadesHelm/status.svg)](https://deps.rs/repo/github/yungSNAT/HadesHelm)<br>
-[![rust: 1.99+](.github/assets/badges/rust.svg)](https://www.rust-lang.org/) [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](#licences) [![forms last checked](https://yungsnat.github.io/HadesHelm/forms-checked.svg)](#checks-you-can-repeat) [![evidence last checked](https://yungsnat.github.io/HadesHelm/evidence-checked.svg)](#checks-you-can-repeat)
+[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml)
+[![Codecov coverage](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm)
+[![Mutation score (CLI arguments)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FyungSNAT%2FHadesHelm%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md)
+[![SonarCloud quality gate](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_GhostSoap&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap)
+[![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard)<br>
+[![SLSA build provenance](.github/assets/badges/slsa.svg)](https://github.com/yungSNAT/HadesHelm/attestations)
+[![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/yungSNAT/HadesHelm.svg)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/HadesHelm)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16130/badge)](https://www.bestpractices.dev/projects/16130)
+[![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml)
+[![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml)
+[![dependencies](https://deps.rs/repo/github/yungSNAT/HadesHelm/status.svg)](https://deps.rs/repo/github/yungSNAT/HadesHelm)<br>
+[![rust: 1.99+](.github/assets/badges/rust.svg)](https://www.rust-lang.org/)
+[![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](#licences)
+[![forms last checked](https://yungsnat.github.io/HadesHelm/forms-checked.svg)](#checks-you-can-repeat)
+[![evidence last checked](https://yungsnat.github.io/HadesHelm/evidence-checked.svg)](#checks-you-can-repeat)
 [![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/hadeshelm/)
 
-[Web page](https://yungsnat.github.io/HadesHelm/) · [Install](#install) · [Use](#use) · [What replies mean](#what-replies-mean) · [With an AI agent](#with-an-ai-agent) · [Safety](#safety) · [What leaves your machine](#what-leaves-your-machine) · [When to choose something else](#when-to-choose-something-else) · [Development](#development) · [Credits](#credits) · [Licences](#licences)
+[Web page](https://yungsnat.github.io/HadesHelm/) · [Install](#install) · [Use](#use) · [What replies mean](#what-replies-mean) · [With an AI agent](#with-an-ai-agent) · [Safety](#safety) · [What leaves your machine](#what-leaves-your-machine) · [When to choose something else](#when-to-choose-something-else) · [FAQ](#frequently-asked-questions) · [Development](#development) · [Credits](#credits) · [Licences](#licences)
 
 </div>
 
+HadesHelm is a free command-line tool that helps people in Australia ask data brokers, recruiters and other businesses to stop using, show, correct or destroy their personal information. It writes the Privacy Act requests for you to send from your own mailbox, tracks each deadline and reply, and exports a tamper-evident escalation bundle for the Office of the Australian Information Commissioner (OAIC) when a business does not respond.
+
+- It runs on your own computer, makes no network connections and has no account or telemetry. Your profile and letter records are encrypted under your passphrase.
+- Its built-in register of 123 Australian entries gives each business's contact channel and the details it asks for, with sources and a checked date.
+- Each request names its legal basis and deadline, and a checklist covers the data hygiene steps email cannot fix.
+- It installs on Windows, macOS and Linux with signed build provenance, under AGPL-3.0-or-later.
+
+HadesHelm cannot promise deletion, because Australian law has no general right to erasure, and it is not legal advice: see [What it will not do](#what-it-will-not-do). If you used it as GhostSoap, see [Formerly GhostSoap](#formerly-ghostsoap).
+
 _A helm of invisibility for your details._
-
-HadesHelm is a free, local-first tool that helps people in Australia reclaim their privacy. It prepares Privacy Act requests to data brokers, recruiters and other businesses for you to send from your own mailbox, tracks each deadline and reply, guides you through the data hygiene steps email cannot fix, and exports a tamper-evident OAIC escalation bundle when a business does not respond.
-
-**Status: milestones M0 to M2, M3a and M4 complete.** The [plan](docs/plan.md) sets out what comes next.
-
-## Formerly GhostSoap
-
-HadesHelm was called GhostSoap until December 2026. Old links to `github.com/yungSNAT/GhostSoap` redirect here, but the old site address does not, so use [yungsnat.github.io/HadesHelm](https://yungsnat.github.io/HadesHelm/). The command is now `hadeshelm`. What GhostSoap saved keeps working: if there is no HadesHelm data folder, HadesHelm uses the GhostSoap one; `GHOSTSOAP_HOME` still works when `HADESHELM_HOME` is not set; `GS-` tags in letters you already sent are still recognised, though new letters get `HH-` tags; and `forget`, `clean` and `audit` still recognise GhostSoap's drafts, exports, escalation bundles and hash chain.
-
-If a draft folder contains manifests from both versions, HadesHelm leaves the drafts and both manifests in place. Use a separate `--out` folder for new drafts.
-
-Each draft manifest has a 5 MiB limit. If another letter would exceed it, HadesHelm keeps the existing manifest and drafts. Choose a new private folder with `draft --out`. If an older version has already written an oversized manifest, keep that folder intact and review its letters manually before removing any files.
 
 ## Install
 
@@ -354,7 +364,7 @@ HadesHelm provides information and templates, not legal advice. For advice, cont
 
 ## When to choose something else
 
-HadesHelm suits you if you want to keep your details on your own computer and send each request yourself. Other options fit other needs:
+HadesHelm suits you if you live in Australia, want to keep your details on your own computer and are happy to run commands and send each request yourself. Other options fit other needs:
 
 - **Someone else does the work:** paid data-removal services handle removals for you, which means giving them your details.
 - **A guide rather than a tool:** free Australian opt-out guides walk through removals site by site without installing software.
@@ -362,6 +372,28 @@ HadesHelm suits you if you want to keep your details on your own computer and se
 - **A result gone from Google:** [Results about you](https://support.google.com/websearch/answer/12719076) asks Google to drop a result from Search. The information stays on the source page, so it complements a request to the site.
 - **Whether a breach exposed you:** [Have I Been Pwned](https://haveibeenpwned.com/) checks whether your email address is in a known data breach. If identity documents leaked, [IDCARE](https://www.idcare.org/), Australia's national identity and cyber incident support service, offers free support.
 - **Fewer telemarketing calls:** the ACMA's [Do Not Call Register](https://www.donotcall.gov.au/) lets you register an Australian phone, mobile or fax number to opt out of most unsolicited telemarketing calls and faxes.
+
+## Frequently asked questions
+
+### How do I get my details off Australian data brokers?
+
+Ask each business in writing, which HadesHelm prepares for you. Run `hadeshelm plan --pack start-here` to see the requests, then `init` and `draft` to write the letters you send. The default requests stop direct marketing and ask where the business got your details.
+
+### Does HadesHelm send the requests for me?
+
+No, you review and send each one from your own mailbox, by post or through the business's web form. HadesHelm never opens your mailbox or fills in a form.
+
+### Can a business refuse to delete my information?
+
+Yes, because Australian law has no general right to erasure and some businesses are exempt from the Privacy Act. `hadeshelm law --replies` explains what each reason for refusing means and what to do next.
+
+### What can I do if a business does not reply?
+
+Complain to the business first and generally give it 30 days, then go to its dispute resolution scheme or the OAIC. `hadeshelm status` shows which requests are overdue, and `hadeshelm export --escalation <TAG>` builds the bundle for the OAIC.
+
+### Do my details leave my computer?
+
+Not through HadesHelm, which makes no network connections. They leave in the letters you send, and an AI agent you use may pass on what it reads.
 
 ## Checks you can repeat
 
@@ -377,7 +409,17 @@ Each claim below has a public record or a command you can run from a clone.
 
 ## Development
 
+**Status: milestones M0 to M2, M3a and M4 complete.** The [plan](docs/plan.md) sets out what comes next.
+
 HadesHelm is written in Rust (`rust-toolchain.toml` pins the compiler); see [CONTRIBUTING.md](CONTRIBUTING.md) for the build, check and register rules.
+
+## Formerly GhostSoap
+
+HadesHelm was called GhostSoap until December 2026. Old links to `github.com/yungSNAT/GhostSoap` redirect here, but the old site address does not, so use [yungsnat.github.io/HadesHelm](https://yungsnat.github.io/HadesHelm/). The command is now `hadeshelm`. What GhostSoap saved keeps working: if there is no HadesHelm data folder, HadesHelm uses the GhostSoap one; `GHOSTSOAP_HOME` still works when `HADESHELM_HOME` is not set; `GS-` tags in letters you already sent are still recognised, though new letters get `HH-` tags; and `forget`, `clean` and `audit` still recognise GhostSoap's drafts, exports, escalation bundles and hash chain.
+
+If a draft folder contains manifests from both versions, HadesHelm leaves the drafts and both manifests in place. Use a separate `--out` folder for new drafts.
+
+Each draft manifest has a 5 MiB limit. If another letter would exceed it, HadesHelm keeps the existing manifest and drafts. Choose a new private folder with `draft --out`. If an older version has already written an oversized manifest, keep that folder intact and review its letters manually before removing any files.
 
 ## Credits
 
