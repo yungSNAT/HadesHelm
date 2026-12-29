@@ -5,7 +5,7 @@ abn = "36 004 763 526"
 kinds = ["retail"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-12-08
+verified_at = 2026-12-29
 sources = ["https://www.officeworks.com.au/information/policies/privacy-policy", "https://www.officeworks.com.au/contact-us"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
@@ -21,16 +21,11 @@ address = "https://www.officeworks.com.au/contact-us"
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
 
 [[channels]]
-kind = "post"
-address = "Officeworks - Support Team, 15-17 Loyalty Road, North Rocks NSW 2151"
-levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
-
-[[channels]]
 kind = "phone"
 address = "1300 633 423"
 levers = []
 
 [[evidence]]
 url = "https://www.officeworks.com.au/information/policies/privacy-policy"
-checked_at = 2026-12-08
-sha256 = "17d86d346168718a1ef600b675fcf10419166036ea22b70f1bd54a86c0e84f1f"
+checked_at = 2026-12-29
+sha256 = "773987d588882a057f369f29accdb4ae566ee2a7d3d74237b5e86dbad723cea8"

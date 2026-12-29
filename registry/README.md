@@ -139,7 +139,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `nib-au` | nib | insurance | `insurers` | letter | 2026-12-04 |
 | `nick-scali-au` | Nick Scali | retail | `data-breaches`, `retail` | letter | 2026-12-08 |
 | `nielsen-au` | Nielsen (Australia) | ad-tech |  | letter | 2026-10-24 |
-| `officeworks-au` | Officeworks | retail | `retail` | letter | 2026-12-08 |
+| `officeworks-au` | Officeworks | retail | `retail` | letter | 2026-12-29 |
 | `ofx-au` | OFX | financial-services | `data-breaches` | letter | 2026-12-08 |
 | `onepass-au` | OnePass | loyalty, retail | `loyalty`, `retail` | letter | 2026-12-08 |
 | `optus-au` | Optus | telecommunications | `data-breaches`, `telecommunications` | letter | 2026-10-26 |
