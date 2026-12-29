@@ -359,7 +359,7 @@ Checked on 8 December 2026 from public pages only: no form was submitted, no acc
 | `costco-au` | Large Australian retailer | Privacy policy (May 2025) on www.costco.com.au | 57 104 012 893: COSTCO WHOLESALE AUSTRALIA, PTY. LTD., active from 07 Jul 2003 |
 | `endeavour-group-au` | Large Australian retailer | Privacy policy (November 2026) on www.endeavourgroup.com.au | 77 159 767 843: ENDEAVOUR GROUP LIMITED, active from 13 Aug 2012 |
 | `onepass-au` | Large Australian loyalty group | Privacy policy (4 November 2026) and privacy hub on onepass.com.au | 39 650 854 845: WESFARMERS ONE PASS PTY LTD, active from 01 Jul 2021 |
-| `officeworks-au` | Large Australian retailer | Privacy policy (8 January 2026) and contact page on www.officeworks.com.au | 36 004 763 526: OFFICEWORKS LTD, active from 09 Feb 2000 |
+| `officeworks-au` | Large Australian retailer | Privacy policy (2 December 2026, which gives the contact form and phone but no postal address) and contact page on www.officeworks.com.au | 36 004 763 526: OFFICEWORKS LTD, active from 09 Feb 2000 |
 | `target-au` | Large Australian retailer | Privacy policy (December 2026) on www.target.com.au | 75 004 250 944: TARGET AUSTRALIA PTY. LTD., active from 09 Feb 2000 |
 | `chemist-warehouse-au` | Large Australian retailer | Privacy statement (3 June 2025) and contact page on www.chemistwarehouse.com.au | 25 110 869 059: EPHARMACY GROUP PTY LIMITED, active from 08 Sep 2004 |
 | `david-jones-au` | Large Australian retailer | Privacy and security policy on www.davidjones.com | 75 000 074 573: DAVID JONES PTY LIMITED, active from 16 Feb 2000 |
