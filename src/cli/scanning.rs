@@ -69,7 +69,7 @@ pub(super) fn scan(args: &ScanArgs) -> Result<(), String> {
 /// `system_dir` is Windows' System32 directory as the system reports it
 /// (`system_directory`). `rundll32.exe` runs from there by absolute path, never by a name
 /// that a search could resolve to another file, and a missing or relative directory is an error.
-pub(super) fn opener(
+fn opener(
     os: &str,
     url: &str,
     system_dir: Option<&Path>,
@@ -79,7 +79,7 @@ pub(super) fn opener(
         "windows" => {
             let dir = system_dir
                 .filter(|dir| dir.is_absolute())
-                .ok_or("the system directory is unknown, so rundll32.exe cannot be found safely")?;
+                .ok_or_else(|| format!("could not open {url}: the system directory is unknown, so rundll32.exe cannot be found safely"))?;
             (
                 dir.join("rundll32.exe"),
                 vec!["url.dll,FileProtocolHandler".to_owned(), url.to_owned()],
@@ -107,8 +107,7 @@ fn open_page(url: &str) -> Result<(), String> {
     if !url.starts_with("https://") || url.contains(char::is_whitespace) {
         return Err(format!("could not open {url}: not an https:// URL"));
     }
-    let (program, args) = opener(std::env::consts::OS, url, system_directory().as_deref())
-        .map_err(|e| format!("could not open {url}: {e}"))?;
+    let (program, args) = opener(std::env::consts::OS, url, system_directory().as_deref())?;
     let status = std::process::Command::new(&program).args(&args).status();
     let program = program.display();
     match status {
@@ -173,7 +172,13 @@ mod tests {
             Some(Path::new("System32")),
             Some(Path::new(".")),
         ] {
-            assert!(opener("windows", url, bad).is_err(), "{bad:?}");
+            assert_eq!(
+                opener("windows", url, bad),
+                Err(format!(
+                    "could not open {url}: the system directory is unknown, so rundll32.exe cannot be found safely"
+                )),
+                "{bad:?}"
+            );
         }
     }
 

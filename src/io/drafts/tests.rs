@@ -99,6 +99,7 @@ fn cleanup_forgives_an_absent_committed_draft_but_reports_other_read_errors() {
     let name = "example-au-HH-ABCDE.eml";
     let path = write(&drafts, name, "letter").unwrap();
     fs::remove_file(&path).unwrap();
+    add_record(&drafts, PENDING, "other-au-HH-7K3QX.eml").unwrap();
     assert_eq!(clean(&drafts, false).unwrap(), Cleaned::default());
     assert!(!drafts.join(MANIFEST).exists());
 

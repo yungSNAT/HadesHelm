@@ -125,6 +125,10 @@ fn a_bare_page_with_no_fields_is_inconclusive() {
         check(&loopback_agent(), &there, &form),
         Check::Inconclusive(_)
     ));
+    assert_eq!(
+        print_fields(&loopback_agent(), &[form.url], Duration::ZERO),
+        ExitCode::FAILURE
+    );
 }
 
 #[test]
@@ -240,6 +244,8 @@ fn lists_forms_that_carry_a_request_or_are_an_overseas_route() {
         "a-au",
         "\n[[channels]]\nkind = \"web-form\"\naddress = \"https://a.example/request\"\n\
          levers = [\"app7-no-marketing\"]\n\
+         \n[[channels]]\nkind = \"web-form\"\naddress = \"https://a.example/request\"\n\
+         levers = [\"app7-source\"]\n\
          \n[[channels]]\nkind = \"web-form\"\naddress = \"https://a.example/contact\"\n\
          levers = []\n",
     );

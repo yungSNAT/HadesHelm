@@ -67,6 +67,19 @@ fn a_failed_export_deletes_its_plaintext_or_says_where_it_is() {
 }
 
 #[test]
+fn a_manifest_name_too_long_for_the_folder_leaves_no_plaintext() {
+    let home = m2_home();
+    // The export fits a 255 byte filename limit. Its .sha256 companion does not.
+    let path = home.path().join("x".repeat(250));
+    let Err(err) = export(home.path(), m2(), &path, "2026-11-17") else {
+        panic!("a manifest longer than 255 bytes was created");
+    };
+    assert!(err.to_string().contains("was deleted"), "{err}");
+    assert!(!path.try_exists().unwrap());
+    assert_eq!(fs::read(state_path(home.path())).unwrap(), M2_FILE);
+}
+
+#[test]
 fn an_export_reads_back_as_the_state_it_was_made_from() {
     let mut state = State::new(profile());
     let mut letter = message("HH-7K3QX");
