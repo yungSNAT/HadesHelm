@@ -413,4 +413,4 @@ jobs:
           fallback: none
       # A vulnerability, unsound or yanked crate fails every run; an unmaintained crate
       # fails only the weekly scheduled run.
-      - run: cargo +stable audit ${{ github.event_name == 'schedule' && '--deny warnings' || '--deny unsound --deny yanked' }}
+      - run: cargo audit ${{ github.event_name == 'schedule' && '--deny warnings' || '--deny unsound --deny yanked' }}
