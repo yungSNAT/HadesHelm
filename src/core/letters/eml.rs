@@ -278,6 +278,10 @@ mod tests {
 
     #[test]
     fn eml_prevents_crlf_injection_and_uses_quoted_printable_for_long_body_lines() {
+        assert_eq!(
+            sanitise_header_text("\r\n\t Privacy  request "),
+            "Privacy request"
+        );
         let draft = eml(&email_letter(
             "privacy@example.com\r\nBcc: attacker@evil.example",
             "Privacy\0 Act\x07 request\r\nX-Injected: yes",

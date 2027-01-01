@@ -163,6 +163,8 @@ fn a_redirect_to_another_host_is_refused() {
         assert!(redirect_target(from, location).is_err(), "{location}");
     }
     assert!(redirect_target("not a url", "/x").is_err());
+    let error = redirect_target(from, "/bad path").unwrap_err();
+    assert!(error.starts_with("redirect to a bad URL:"));
 }
 
 #[test]

@@ -93,11 +93,11 @@ fn add(tag: &'static str) -> impl FnOnce(&mut State) -> Result<(), String> {
     }
 }
 
-/// Encrypt `text` as the state file in `dir`, with a low work factor to keep tests quick.
-fn put(dir: &Path, text: &str, passphrase: &str) {
+/// Encrypt test data with a low work factor to keep tests quick.
+fn put(dir: &Path, data: impl AsRef<[u8]>, passphrase: &str) {
     let mut recipient = age::scrypt::Recipient::new(secret(passphrase));
     recipient.set_work_factor(10);
-    let bytes = age::encrypt(&recipient, text.as_bytes()).unwrap();
+    let bytes = age::encrypt(&recipient, data.as_ref()).unwrap();
     fs::write(state_path(dir), bytes).unwrap();
 }
 
@@ -450,7 +450,7 @@ fn a_state_file_holding_a_broken_rule_is_refused() {
         .extend([message("HH-7K3QX"), message("HH-7K3QX")]);
     put(
         dir.path(),
-        &toml::to_string(&state).unwrap(),
+        toml::to_string(&state).unwrap(),
         "correct horse",
     );
     let err = load(dir.path(), secret("correct horse")).unwrap_err();
@@ -481,6 +481,10 @@ fn state_reports_non_missing_read_errors_and_rejects_unreadable_contents() {
     fs::write(&path, b"not an age file").unwrap();
     let err = load(dir.path(), secret("test passphrase")).unwrap_err();
     assert!(err.to_string().contains("cannot decrypt"));
+
+    put(dir.path(), b"private\xff", "test passphrase");
+    let err = load(dir.path(), secret("test passphrase")).unwrap_err();
+    assert_eq!(err.to_string(), "cannot read the state: it is not text");
 }
 
 #[test]

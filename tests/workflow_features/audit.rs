@@ -12,6 +12,21 @@ use hadeshelm::core::sha256;
 use hadeshelm::core::tracker::State;
 
 #[test]
+fn an_interrupted_passphrase_stops_audit_and_escalation_before_reading_the_vault() {
+    let home = tempfile::tempdir().unwrap();
+    for args in [
+        &["audit", "--passphrase-stdin"][..],
+        &["export", "--escalation", "HH-7K3QX", "--passphrase-stdin"],
+    ] {
+        let out = hadeshelm(home.path(), args, "");
+        assert!(!out.status.success());
+        assert!(text(&out.stderr).contains("input ended"));
+        assert!(out.stdout.is_empty());
+    }
+    assert!(home.path().read_dir().unwrap().next().is_none());
+}
+
+#[test]
 fn audit_verifies_encrypted_vault_empty_and_populated_states() {
     let tmp = tempfile::tempdir().unwrap();
     let empty_home = tmp.path().join("empty");
@@ -93,19 +108,16 @@ fn audit_verifies_plaintext_export_manifest_presence_and_flag_conflict() {
         (&true.into(), &true.into())
     );
 
-    let text_with = hadeshelm(
-        &home,
-        &["audit", "--export", export_path.to_str().unwrap()],
-        "",
-    );
-    assert!(text(&text_with.stdout).contains("Companion manifest OK:"));
+    let audit = || {
+        done(&hadeshelm(
+            &home,
+            &["audit", "--export", export_path.to_str().unwrap()],
+            "",
+        ))
+    };
+    assert!(audit().contains("Companion manifest OK:"));
     fs::remove_file(&manifest_path).unwrap();
-    let text_without = hadeshelm(
-        &home,
-        &["audit", "--export", export_path.to_str().unwrap()],
-        "",
-    );
-    assert!(text(&text_without.stdout).contains("Companion manifest: absent"));
+    assert!(audit().contains("Companion manifest: absent"));
 }
 
 #[test]

@@ -101,7 +101,7 @@ This panel records what the primary sources said on that date, or on the date a 
 
 ## 5. Architecture
 
-One crate, `hadeshelm`, with a library and a thin `src/main.rs` (house convention: standalone crate, `[lib]` split). Edition 2024, `rust-version = "1.99"`, `rust-toolchain.toml` pinned to `1.99.1`, release profile `lto = true`, `codegen-units = 1`.
+One crate, `hadeshelm`, with a library and a thin `src/main.rs` (house convention: standalone crate, `[lib]` split). Edition 2024, `rust-version = "1.99"`, `rust-toolchain.toml` pinned to `1.101.0`, release profile `lto = true`, `codegen-units = 1`.
 
 The library keeps two layers apart:
 

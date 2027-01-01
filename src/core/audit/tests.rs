@@ -152,7 +152,7 @@ fn manifest_round_trips_and_rejects_bad_lines_and_traversal() {
     assert_eq!(
         parsed,
         vec![ManifestEntry {
-            sha256: digest.clone(),
+            sha256: digest,
             name: "export.toml".to_owned(),
         }]
     );
@@ -168,6 +168,11 @@ fn manifest_round_trips_and_rejects_bad_lines_and_traversal() {
             .unwrap_err()
             .contains("invalid SHA-256")
     );
+}
+
+#[test]
+fn a_manifest_rejects_unsafe_names_without_echoing_control_characters() {
+    let digest = sha256(b"payload");
     for unsafe_name in [
         "",
         ".",
@@ -259,7 +264,7 @@ fn escalation_summary_covers_unsent_and_sent_states() {
         send_detail(date(2026, 10, 10), ChannelKind::Email, false),
     );
     let summary = verify_chain(&chain).unwrap();
-    let meta = demo_entry();
+    let mut meta = demo_entry();
     let sent =
         format_escalation_summary(&message, Some(&meta), &chain, &summary, date(2026, 11, 24));
     for needle in [
@@ -275,6 +280,11 @@ fn escalation_summary_covers_unsent_and_sent_states() {
     ] {
         assert!(sent.contains(needle), "{needle} missing from {sent}");
     }
+    meta.escalation.clear();
+    let no_route =
+        format_escalation_summary(&message, Some(&meta), &chain, &summary, date(2026, 11, 24));
+    assert!(no_route.contains("Legal entity: Demo Broker Pty Ltd"));
+    assert!(!no_route.contains("Escalation bodies:"));
 }
 
 #[test]

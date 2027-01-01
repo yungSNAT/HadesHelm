@@ -6,6 +6,8 @@ fn keeps_main_text_only() {
         <main class=\"x\"><h1>Privacy</h1><p>Email <b>privacy@x.au</b></p></main>\
         <footer>2026</footer></body></html>";
     assert_eq!(main_text(html), "Privacy Email privacy@x.au");
+    let quoted = "<p>&quot;Don&apos;t call&quot;</p>";
+    assert_eq!(main_text(quoted), "\"Don't call\"");
 }
 
 #[test]
@@ -136,6 +138,9 @@ fn a_stray_list_end_cannot_reveal_a_hidden_option() {
         assert!(unsure);
     }
     let html = "<select name=menu><option hidden>skip</datalist><input name=visible></select>";
+    assert_eq!(field_names(html), ["menu", "visible"]);
+    let note = "<select><option hidden><textarea name=note></textarea>";
+    assert_eq!(field_names(note), ["note"]);
     let (shown, unsure) = read_fields(html);
     assert_eq!(shown[1].name, "visible");
     assert!(unsure);
@@ -388,6 +393,7 @@ fn decodes_cloudflare_protected_emails() {
         ["privacy@example.com.au", "help@example.com.au"]
     );
     assert!(cloudflare_emails("<p>privacy@example.com.au</p>").is_empty());
+    assert_eq!(decode_cloudflare("00xz"), None);
 }
 
 #[test]
